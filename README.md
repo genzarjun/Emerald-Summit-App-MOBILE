@@ -2521,7 +2521,9 @@ has it too since Nov 14, 2026; see below.
   BeAMentor application". Ticking it gives full access, so the old "awaiting
   approval" screen no longer shows; a banner ("BeAMentor submitted. It is
   waiting to be verified by a Summit organizer…") stays at the top with an
-  X; once closed it never comes back on any device (the website saves
+  X (since Dec 5, 2026 it goes on: "Until then, you may register for
+  tracks to serve as an expert in.", with a **Register** button that opens
+  Discover); once closed it never comes back on any device (the website saves
   `beamentor_banner_dismissed: true` in the account's auth user_metadata;
   the app should read the same flag). Admins' **Expert approvals** became
   **Expert verification**, with two tabs, Not verified and Verified (only
@@ -2750,6 +2752,20 @@ has it too since Nov 14, 2026; see below.
   - Backend: none.
   - App: put the schedule card's remove action behind a ⋯ (`PopupMenuButton`)
     with the same two items (website: `src/pages/SchedulePage.tsx`).
+- [ ] **A loading screen with a Summit fact, and no blank screens** (website,
+  Dec 5, 2026). Some experts saw a blank screen after sign-up on the website.
+  Wherever a whole screen waits (a page downloading, the account loading
+  after sign-in), the website now shows the Summit logo with the six
+  disciplines' accent colours circling it and a "Did you know?" fact under
+  it that changes every 5 seconds; after 15 seconds it adds "This is taking
+  longer than usual." with **Reload page**. The facts come only from the
+  site's own copy (website: `src/models/loadingFacts.ts`). A crash anywhere
+  now shows "Something went wrong" with Reload instead of an empty page.
+  - Backend: none.
+  - App: use the same loader on the splash and auth-gate waits instead of a
+    bare spinner, sharing the fact list, and set `ErrorWidget.builder` so a
+    build error shows a message instead of a grey or blank screen (website:
+    `src/components/FunFactLoader.tsx`, `src/components/RootErrorBoundary.tsx`).
 - [ ] **+ Add a track under My Day and Your day** (website, Nov 25, 2026).
   Under the last card on My Day, and under the last session in Home's
   **Your day**, is a full-width dashed **+ Add a track** button that opens
