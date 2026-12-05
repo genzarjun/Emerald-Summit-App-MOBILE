@@ -633,6 +633,20 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     2026, after a rolled-back test: the view kept all 21 tracks and 12
     sign-ups, and signed-out visitors could still read it.)*
 
+77. `supabase/summit_metrics_roster.sql`: **metrics leave out test accounts
+    and carry names.** Redefines `fetch_summit_metrics()` (still admins
+    only): every account on `public.test_accounts` (matched on the sign-in
+    email in `auth.users`) and all its registrations are left out, and
+    `test_accounts_excluded` says how many onboarded test accounts that was.
+    Each person now also has `full_name`, `email` (no phone) and
+    `expert_stage` (`verified` / `not_verified` for an expert who ticked
+    BeAMentor, same rule as `fetch_expert_dashboard`, else null), for the
+    website's roster of who signed up for which track. Older clients ignore
+    the new keys. Safe to re-run. *(Run Dec 5, 2026, after a rolled-back
+    test as an admin: 8 test accounts left out, no `@ehs.org` account in the
+    result, experts 0 verified / 3 not verified once the two test experts
+    dropped out; anon still cannot execute it.)*
+
 `qr_checkin_setup.sql` (step 42) was re-run on Nov 22, 2026. The live
 database had an older version: no `fetch_checkin_stats`, no Realtime on
 `summit_checkins`, and a front-desk list and QR scan that still included

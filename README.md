@@ -601,8 +601,10 @@ size, print their number, and show a sentence when tapped. Every count is
 distinct people, so someone in two Tech sessions counts once under Tech. Data
 comes from `fetch_summit_metrics()`
 ([summit_metrics.sql](supabase/summit_metrics.sql), admin only): every
-onboarded account's role, school and grade (no names or contact details) plus
-every registration with its discipline. The counting happens in the app
+onboarded account's role, school and grade plus every registration with its
+discipline; since Dec 5, 2026 ([summit_metrics_roster.sql](supabase/summit_metrics_roster.sql))
+it leaves out every test account and its sign-ups, and also returns names and
+emails (no phones) for the website's roster. The counting happens in the app
 ([metrics.dart](lib/models/metrics.dart)). Grade answers fold into 9–12
 ("11th" and "Junior" both count as 11), Other, or blank. *(Run on the dev
 project 2026-10-20.)*
@@ -2511,6 +2513,27 @@ has it too since Nov 14, 2026; see below.
   - App: in metrics_screen.dart, filter people to those with a non-expert
     registration before counting, and add the expert section (website:
     `registeredPeople` and `expertSummary` in `src/models/metrics.ts`).
+- [ ] **Organizer metrics: two tabs, a roster, and no test accounts**
+  (website, Dec 5, 2026). The website's Metrics page is now two tabs,
+  **Participants & spectators** and **Experts**, with a line saying how many
+  test accounts are left out. Participants & spectators: tiles for people
+  signed up for a track, participating, spectating and schools (each with a
+  one-line explanation; the confusing "track sign-ups" tile is gone), chips
+  Everyone / Participating / Spectating, then **Who is signed up**: every
+  person by name with role, school, grade and tracks, searchable, tap to see
+  their email and their day in time order with each track marked
+  Participating or Spectating. Then Most popular tracks and the existing
+  charts. Experts: the tiles, a list of every expert with a Verified / Not
+  verified / No BeAMentor yet badge and the tracks they serve in, experts by
+  discipline, tracks with no expert.
+  - Backend: done. `summit_metrics_roster.sql` (run Dec 5, 2026) drops test
+    accounts from `fetch_summit_metrics()`, so the app's Metrics counts are
+    already correct; it also adds `full_name`, `email`, `expert_stage` and
+    `test_accounts_excluded`.
+  - App: in metrics_screen.dart, split into the two tabs, add the roster
+    (website: `src/components/MetricsRoster.tsx`, `roster` in
+    `src/models/metrics.ts`), and read verified / not verified from
+    `expert_stage` instead of `fetch_expert_dashboard`.
 - [ ] **Expert BeAMentor clearance** (website, Nov 21, 2026). Expert sign-up
   now also asks for a job title, company or organization, and an optional
   photo (the bio is now "Short bio"). After the Guest Expert Policy comes a
