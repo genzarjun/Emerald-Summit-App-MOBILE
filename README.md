@@ -2522,8 +2522,13 @@ has it too since Nov 14, 2026; see below.
   Everyone / Participating / Spectating, then **Who is signed up**: every
   person by name with role, school, grade and tracks, searchable, tap to see
   their email and their day in time order with each track marked
-  Participating or Spectating. Then Most popular tracks and the existing
-  charts. Experts: the tiles, a list of every expert with a Verified / Not
+  Participating or Spectating. Also **Signed up for the Summit, but not in
+  a track**: participant and spectator accounts in no track, each "of N",
+  with a Show who list; and **How the numbers add up**, the three totals
+  side by side (people, person-and-discipline pairs, track sign-ups) with
+  which chart adds up to which. Then Most popular tracks and the existing
+  charts (the school grids only once a second school signs up). The Experts
+  tab also has a "Not in a track yet" tile. Experts: the tiles, a list of every expert with a Verified / Not
   verified / No BeAMentor yet badge and the tracks they serve in, experts by
   discipline, tracks with no expert.
   - Backend: done. `summit_metrics_roster.sql` (run Dec 5, 2026) drops test
