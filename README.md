@@ -2416,6 +2416,22 @@ has it too since Nov 14, 2026; see below.
     three subtabs, reached from Home (the bottom bar is already full),
     reusing the Sponsors tier list and Support EAF from
     home_about_sections.dart (website: `src/pages/Summit27Page.tsx`).
+  - **Four subtabs, and Team filled in** (website, Nov 24 to Nov 29,
+    2026). The subtabs are now **Keynote**, **Sponsors**, **Experts** (see
+    **Experts page**) and **Team**, in that order (the public Lineup page's
+    order since Nov 25). Team is no longer "Coming soon": 27 profiles in
+    five sections, **Event Organizers** (Riddhi first), **Developers**,
+    **Ambassadors** (Deep and Guhan first), **EAF Team** and **Parent
+    Volunteers** ("Coming soon." until names come in). Each card has a round
+    headshot (a grey silhouette when there is none), the name, the role in
+    its discipline's accent colour (organizers emerald) and the bio, whose
+    track and discipline names are links. Keynote still says "Coming soon".
+    - Backend: none (the team is static content on the website).
+    - App: a Team subtab built from the website's `src/models/team.ts`
+      (order from `sortTeam`, sections from `teamSections` in
+      `src/models/teamLinks.ts`) with the 512px headshots in
+      `public/team/<id>.jpg` copied into the app's assets
+      (website: `src/components/TeamDirectory.tsx`).
 - [ ] **Spelling: Nihtahli Anand** (website, Nov 17, 2026). About the app
   lists "Nihtahli Anand", not "Nithali Anand". Fix `_developersAndTesters`
   in [home_about_sections.dart](lib/widgets/home_about_sections.dart).
@@ -2734,6 +2750,28 @@ has it too since Nov 14, 2026; see below.
   - Backend: none.
   - App: put the schedule card's remove action behind a ⋯ (`PopupMenuButton`)
     with the same two items (website: `src/pages/SchedulePage.tsx`).
+- [ ] **+ Add a track under My Day and Your day** (website, Nov 25, 2026).
+  Under the last card on My Day, and under the last session in Home's
+  **Your day**, is a full-width dashed **+ Add a track** button that opens
+  Explore (Discover in the app). It replaced My Day's small Explore link
+  beside the session count. Volunteers do not get it on Home, since their
+  sessions are assigned. The ⋯ on each My Day card is now a round chip in
+  the verse's accent colour with bold dots, so it reads as a button.
+  - Backend: none.
+  - App: a dashed add button at the end of the schedule list and Home's
+    day card that switches to the Discover tab (website:
+    `src/pages/SchedulePage.tsx`, `src/pages/HomePage.tsx`).
+- [ ] **Disciplines row on Home** (website, Nov 25, 2026). Home has a
+  **Disciplines** section: six boxes, one per discipline in the
+  `disciplines` table's order (two across on phones), each in its verse's
+  colours with its 3D world animating above its name and two-line tagline.
+  A box opens that discipline; **Explore all disciplines** in the header
+  opens Discover. The worlds pause while scrolled off screen.
+  - Backend: none.
+  - App: a grid of discipline tiles on the dashboard using each
+    discipline's vibe colours (and its world, if the app's discipline
+    screen has one), opening discipline_screen.dart (website:
+    `src/components/home/DisciplinesCard.tsx`).
 
 Website-only on purpose, no app work: the public landing page (hero, the
 arrival, the Summit figure, the FAQ, the universes orbit, and since Nov 17,
