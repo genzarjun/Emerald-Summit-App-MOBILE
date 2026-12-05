@@ -2780,6 +2780,19 @@ has it too since Nov 14, 2026; see below.
   - Backend: none.
   - App: put the schedule card's remove action behind a ⋯ (`PopupMenuButton`)
     with the same two items (website: `src/pages/SchedulePage.tsx`).
+- [ ] **Run `supabase/public_experts_verified_only.sql`** (website checkup,
+  Dec 5, 2026; written, not run). Ticking BeAMentor approves an expert at once,
+  so an unverified account could pick a track and show on the public Lineup
+  and track pages under a name, bio and photo it wrote itself. The file
+  changes `public_experts()` and `session_expert_profiles()` to list only
+  verified experts (`beamentor_verified_at` set) and to return a photo only
+  from that expert's own `expert_photos` folder. Same columns, so neither the
+  website nor the app changes. When written, no unverified expert was serving
+  in a track, so nothing visible changes today.
+  - Backend: run the file (Arjun). To undo, re-run `expert_public_profiles.sql`.
+  - App: if the app shows expert photos from `details.photo_url` directly,
+    apply the same folder check (website: `expertPhotoUrl` in
+    `src/services/sessionRegistration.ts`).
 - [ ] **A loading screen with a Summit fact, and no blank screens** (website,
   Dec 5, 2026). Some experts saw a blank screen after sign-up on the website.
   Wherever a whole screen waits (a page downloading, the account loading
