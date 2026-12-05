@@ -19,7 +19,7 @@
 -- photos were in their owners' folders, so nothing visible changes today.
 --
 -- Same return shape as expert_public_profiles.sql (which this replaces); the
--- website and app need no change. Not yet run. Run in the SQL editor or with
+-- website and app need no change. Run on the shared project Dec 5, 2026. Run in the SQL editor or with
 -- `supabase db query --linked -f supabase/public_experts_verified_only.sql`.
 -- Safe to re-run. To undo, re-run expert_public_profiles.sql.
 
