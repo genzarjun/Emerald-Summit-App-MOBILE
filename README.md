@@ -1756,6 +1756,15 @@ the website-only list at the end. Tick an item off here when it lands.
   - App: an Experts subtab on the Summit '27 screen (see **Summit '27 tab**)
     calling `public_experts`, and track links that open the session (website:
     `src/components/ExpertsDirectory.tsx`, `src/services/experts.ts`).
+  - Since Dec 5, 2026 both functions list only experts an organizer has
+    verified (`public_experts_verified_only.sql`). On the website, an expert
+    still waiting sees their own card on a track they serve in, with "Only you
+    can see your card. It shows to everyone once a Summit organizer verifies
+    your BeAMentor clearance.", and the serve-as-an-expert dialog says the
+    card goes public once they are verified. Do the same when the app adds
+    expert cards (website: `ownExpertCard` in
+    `src/services/sessionRegistration.ts`, `expertTrackNotice` in
+    `src/models/expertLinkedIn.ts`).
 - [ ] **Up next for every role, inside the greeting (Nov 23, 2026,
   Akhil).** The website's Home shows **Up next** as a box inside the
   greeting card for every role, admins and volunteers included, reading
