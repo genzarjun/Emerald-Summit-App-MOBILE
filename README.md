@@ -1670,6 +1670,11 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **No track count line on a discipline page (Dec 5, 2026).** The
+  website's discipline page dropped the "7 tracks, 291 seats open. 1 on your
+  day" line under the description; the tracks list below it is unchanged. The
+  app still shows it in `discipline_screen.dart` (the `$open seats open` /
+  `$mine on your day` text). Discover's "on your day" chip is unaffected.
 - [ ] **3D discipline worlds and openings replace the flat motifs (Nov 23,
   2026).** On the website each discipline's panel and page shows a 3D scene
   built from its palette instead of the 2D canvas motif: TechVerse a server
