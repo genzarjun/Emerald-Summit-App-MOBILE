@@ -1077,6 +1077,18 @@ times. It runs once; after that `register_for_session` and the track editor's
 time-change warning keep schedules clean. Only the SQL editor / service role
 can call it.
 
+**Gap (found Dec 10, 2026): the track editor's time-change warning does not
+work on the live database.** `session_time_conflicts` and
+`notify_session_time_conflicts` (from
+[session_participation_setup.sql](supabase/session_participation_setup.sql))
+are not defined there, so both editors (website and app) call them, get an
+error, and quietly carry on: the editor is not warned how many people a new
+time clashes with, and those people get no notice. While times are being
+set this keeps edits quiet. After `resolve_schedule_conflicts(true)` has run,
+moving a track can leave people with overlapping tracks and nobody is told.
+Avoid moving tracks after that, or define the two functions again first
+(test in a rolled-back transaction).
+
 ## Registration lock and hidden session times
 
 **Status (Nov 20, 2026): registration closed, times hidden. Registration is
@@ -1670,6 +1682,11 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **Seats left without the total (Dec 10, 2026).** The website's track
+  cards and track page show only the open seats ("12 seats left", "1 seat
+  left", "Full"), never "12 of 30 seats left" or "Full (30/30)". The app still
+  shows the total in `discipline_screen.dart` (`seatsLeft of capacity seats
+  left`) and `session_detail_screen.dart`.
 - [ ] **No track count line on a discipline page (Dec 5, 2026).** The
   website's discipline page dropped the "7 tracks, 291 seats open. 1 on your
   day" line under the description; the tracks list below it is unchanged. The
