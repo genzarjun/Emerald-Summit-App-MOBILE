@@ -123,7 +123,7 @@ begin
           'Schedule change',
           format('Track times are now final. "%s" (%s) overlaps with "%s" (%s), '
                  || 'which you %s, so "%s" was taken off your day. You can '
-                 || 'add another track that fits from Explore.',
+                 || 'add another track that fits from the Explore tab.',
                  r.title, public.schedule_time_label(r.start_time, r.end_time),
                  k.title, public.schedule_time_label(k.start_time, k.end_time),
                  case k.kind

@@ -1038,9 +1038,17 @@ feedback should open once the last session ends.
 
 ## Participation cap and the time-conflict switch
 
-**Status (Nov 22, 2026): track times are not final, so people can participate
-in up to 3 tracks, spectate as many as they like, and add tracks that
-overlap.** Two more switches on the `summit_settings` row
+**Status (Dec 10, 2026): track times are final, time conflicts are checked,
+and there is no participate cap.** The times were entered through the
+website's track editor from the organizers' Dec 10 schedule PDF, along with
+rooms, capacities set to each room's seats, the 8th-grade tracks, the
+fireside chats and the Civic Deliberative Poll. Then the steps below were run
+on Dec 10, 2026: registrations were backed up to
+`private.registrations_backup_20261210_resolve` (41 rows),
+`schedule_conflicts_on` turned on, `max_participating` set to null, and
+`resolve_schedule_conflicts(true)` removed 6 registrations from 4 people
+(none as experts; 41 left 35), each with a **Schedule change** note. A second
+preview returned no rows. Two switches on the `summit_settings` row
 ([participation_cap.sql](supabase/participation_cap.sql), run Nov 22, 2026):
 
 - `max_participating` (default 3; null = no cap). `register_for_session`
@@ -1055,16 +1063,23 @@ overlap.** Two more switches on the `summit_settings` row
   flows (`assign_volunteer_to_session`, `set_session_manage`) still check
   overlaps either way.
 
-**When times are final** (the organizers say so first):
+**The steps for when times are final** (run Dec 10, 2026; kept for reference), in the SQL editor:
 
+0. Back up registrations, since the resolver deletes rows:
+   `create table private.registrations_backup_<date>_resolve as select * from public.registrations;`
 1. `update public.summit_settings set schedule_conflicts_on = true, max_participating = null;`
+   Do this before the preview, so no new overlaps come in between the
+   preview and the apply.
    The participate cap comes off at the same time (decided Nov 22, 2026):
    once conflicts are checked, people can fit as many tracks as their
    schedule allows.
 2. Preview: `select * from public.resolve_schedule_conflicts();` lists every
    registration it would remove and what it keeps.
 3. Apply: `select * from public.resolve_schedule_conflicts(true);` (refuses to
-   run while the switch is off).
+   run while the switch is off). It returns the same rows the preview did.
+4. Check: run the preview again; it should return no rows. Each removed
+   registration has a personal **Schedule change** announcement
+   (`select count(*) from public.announcements where title = 'Schedule change';`).
 
 `resolve_schedule_conflicts`
 ([schedule_conflict_resolver.sql](supabase/schedule_conflict_resolver.sql),
@@ -1077,17 +1092,18 @@ times. It runs once; after that `register_for_session` and the track editor's
 time-change warning keep schedules clean. Only the SQL editor / service role
 can call it.
 
-**Gap (found Dec 10, 2026): the track editor's time-change warning does not
+**Gap (found Dec 10, 2026): the track editor's time-change warning did not
 work on the live database.** `session_time_conflicts` and
 `notify_session_time_conflicts` (from
 [session_participation_setup.sql](supabase/session_participation_setup.sql))
-are not defined there, so both editors (website and app) call them, get an
-error, and quietly carry on: the editor is not warned how many people a new
-time clashes with, and those people get no notice. While times are being
-set this keeps edits quiet. After `resolve_schedule_conflicts(true)` has run,
-moving a track can leave people with overlapping tracks and nobody is told.
-Avoid moving tracks after that, or define the two functions again first
-(test in a rolled-back transaction).
+were not defined there, so both editors (website and app) called them, got an
+error, and quietly carried on: the editor was not warned, and nobody was told.
+**Fix:** [session_time_conflicts_fix.sql](supabase/session_time_conflicts_fix.sql)
+defines both again (tested Dec 10, 2026 in a rolled-back transaction, then
+**run on the live database Dec 10, 2026**). They now count a track's managers
+as well as its registrants, skip blank times, and judge overlaps like the
+resolver. Moving a track is safe again: the editor is warned and each person
+it clashes for gets a **Schedule change** note.
 
 ## Registration lock and hidden session times
 
@@ -1682,6 +1698,19 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **Spectators must give a school (Dec 10, 2026).** On the website a
+  spectator (`attendee`, the app's parentSpectator) has to pick a school at
+  sign-up ("School", no longer "School (optional)"; a parent gives their
+  student's), and a spectator account with no real school is sent to "Add
+  your school" before going on, like participants. The app still has it
+  optional in `SummitRoleX.onboardingFields` and its auth gate doesn't ask.
+- [ ] **Clashing tracks greyed out before adding (Dec 10, 2026).** While
+  `schedule_conflicts_on` is true, the website greys out a track's + on
+  discipline pages and its "Add to my day" button when its time overlaps
+  anything already on the person's day (participating, spectating, expert or
+  managing). Hovering shows "This track conflicts with the time of another
+  track that is already on your schedule."; tapping shows it as a toast. The
+  app still lets them tap and only shows the server's conflict refusal.
 - [ ] **Seats left without the total (Dec 10, 2026).** The website's track
   cards and track page show only the open seats ("12 seats left", "1 seat
   left", "Full"), never "12 of 30 seats left" or "Full (30/30)". The app still
@@ -2080,7 +2109,8 @@ has it too since Nov 14, 2026; see below.
   website show each discipline's `tagline` from the database. Neither client
   can edit a discipline (the app's editor only creates one), so run
   [universe_subtitles.sql](supabase/universe_subtitles.sql) in the SQL Editor
-  (run Nov 14, 2026). No code change.
+  (run Nov 14, 2026). No code change. (Since Dec 10, 2026 the website's
+  organizers can change a description; see **Discipline descriptions** below.)
 - [ ] **Archie and the FAQ.** The website's FAQ added why the Summit is in
   January, whether a project needs to be perfect, and why there are no awards
   (every participant gets a certificate of participation). Add them to
@@ -2859,6 +2889,57 @@ has it too since Nov 14, 2026; see below.
     discipline's vibe colours (and its world, if the app's discipline
     screen has one), opening discipline_screen.dart (website:
     `src/components/home/DisciplinesCard.tsx`).
+- [ ] **Rooms are shown, and only organizers set them (website, Dec 10,
+  2026).** The website's track editor shows admins a **Room** picker (the
+  `rooms` catalog plus "No room"). Saving writes `room_id` and the room's
+  name to `room`. Other editors see "Only organizers can change the room."
+  and their saves never write a room; an admin's save leaves the room alone
+  if the rooms fail to load. The website also shows rooms again
+  (`SESSION_ROOMS_ENABLED` is true): the track page shows the room, and
+  lists show it or "Room TBD" for a track without one. See
+  [Session rooms: locked](#session-rooms-locked).
+  - Backend: none (admins could already update `sessions`).
+  - App: set `kSessionRoomsEnabled` to true, unlock `_roomDropdown()` in
+    session_editor_screen.dart for admins only, and send `room_id`/`room`
+    only for them (website: `src/components/verse/SharedSessionForm.tsx`,
+    `src/models/sessions.ts`).
+- [ ] **Clearer schedule-clash warning (website, Dec 10, 2026).** The
+  website's track editor now says "N people on this track have another track
+  at the new time. If you save, each of them gets a note asking them to
+  adjust their day. Save anyway?" (1 person: "has"). The app's dialog in
+  session_editor_screen.dart still reads "This new time overlaps another
+  session that N people registered for it ...": reword it to match.
+  - Backend: [session_time_conflicts_fix.sql](supabase/session_time_conflicts_fix.sql)
+    (both editors call these two functions, which were missing live). The
+    new `session_time_conflicts` also returns `other_time`; older builds
+    only count the rows.
+  - App: the dialog text only (website:
+    `src/components/verse/SharedSessionForm.tsx`).
+- [ ] **Discipline descriptions (website, Dec 10, 2026).** Organizers can
+  change a discipline's description (its `tagline`) with **Edit description**
+  under its name on the discipline page. Used to take Robothon out of
+  TechVerse's. The discipline page also reads the live row, so a direct link
+  shows the saved description, not the bundled one.
+  - Backend: none (RLS already lets admins update `disciplines`).
+  - App: an admin-only way to edit an existing discipline's tagline (the
+    discipline editor only creates one today), and make sure the discipline
+    screen shows the database tagline (website:
+    `src/components/verse/DisciplineDescriptionDialog.tsx`,
+    `updateDisciplineTagline` in `src/services/summitContent.ts`).
+- [ ] **Spectate-only tracks (website, Dec 10, 2026).** Each track has a
+  **Spectate only** switch (`sessions.spectate_only`). When it's on, nobody
+  can register to participate; spectating and serving as an expert work as
+  usual. Used for the fireside chats and panels.
+  - Backend: [spectate_only_tracks.sql](supabase/spectate_only_tracks.sql)
+    (the column, the view's last column, and a check in
+    `register_for_session` that returns `participation_closed` with
+    `spectate_only: true`, which older builds already handle).
+  - App: a **Spectate only** switch in session_editor_screen.dart that
+    hides the deadline, 8th-grader and question settings; on the session
+    screen, drop Participate from the "Add to my day" sheet and show
+    "Spectate only" (website:
+    `src/components/verse/SharedSessionForm.tsx`,
+    `src/components/session/SessionView.tsx`).
 - [ ] **Calendar view on Explore (website, Dec 10, 2026).** Explore has a
   **Disciplines / Calendar** toggle above the panels (Disciplines is the
   default; `?view=calendar` opens the other). The calendar lays the day out

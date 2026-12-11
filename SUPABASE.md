@@ -609,9 +609,11 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     defines it; preview with `select * from resolve_schedule_conflicts();`,
     apply with `(true)` after turning `schedule_conflicts_on` on. Not
     callable from the apps. Run after `participation_cap.sql`. Safe to
-    re-run. *(Defined Nov 22, 2026, not called yet; tested in a rolled-back
-    transaction: the preview matched what it removed, one notice per removed
-    track, and a second run found nothing.)*
+    re-run. *(Defined Nov 22, 2026; tested in a rolled-back transaction: the
+    preview matched what it removed, one notice per removed track, and a
+    second run found nothing. Re-run Dec 10, 2026: the notice now ends "from
+    the Explore tab". Called Dec 10, 2026 after the times were final: 6
+    registrations removed from 4 people, and a second preview found none.)*
 75. `supabase/expert_public_profiles.sql`: **expert cards on a track
     page.** `session_expert_profiles(p_session_id)` returns each approved
     expert signed up for the track with their photo, name, title, company,
@@ -646,6 +648,23 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     test as an admin: 8 test accounts left out, no `@ehs.org` account in the
     result, experts 0 verified / 3 not verified once the two test experts
     dropped out; anon still cannot execute it.)*
+78. `supabase/session_time_conflicts_fix.sql`: **the track editor's
+    time-change warning, on the live database.** Defines
+    `session_time_conflicts(id, start, end)` (who on the track would clash
+    at the new time, with the clashing track and its time) and
+    `notify_session_time_conflicts(id)` (a personal **Schedule change** note
+    to each of them after the save) again. `session_participation_setup.sql`
+    (step 24) defined them, but they were missing live, so both editors
+    skipped the warning. Now they count the track's managers as well as its
+    registrants, go through `schedule_time()` like the resolver, and use the
+    current wording. Admins and the discipline's editors only (anyone else
+    gets no rows, and notify is refused); anon cannot execute either. Run
+    after `schedule_conflict_resolver.sql`. Safe to re-run. *(Tested Dec 10,
+    2026 in a rolled-back transaction as an admin: moving a track onto
+    another track's time found 2 people and sent 2 notes, its current time
+    and a blank time found none, a participant got no rows and was refused.
+    Run on the live database Dec 10, 2026: both defined, anon cannot
+    execute, and all 38 tracks at their current times showed no clashes.)*
 
 `qr_checkin_setup.sql` (step 42) was re-run on Nov 22, 2026. The live
 database had an older version: no `fetch_checkin_stats`, no Realtime on
