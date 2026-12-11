@@ -1006,7 +1006,7 @@ the app to see it.
 | My Day on summit day | `_timeline` in [schedule_screen.dart](lib/screens/schedule_screen.dart) | **Now** / **Next** tags; ended sessions move into the collapsed **Past** group. |
 | Volunteer hours, summit day | `summitSessionCounted()` in [models.dart](lib/models/models.dart), [volunteer_hours_screen.dart](lib/screens/volunteer_hours_screen.dart) | Each managed session counts once it ends that day. The screen note names the date. |
 | Hours sheet | `sync-hours-sheet` function | Adds a summit-day row per managed session once it ends (Pacific). |
-| Feedback and "volunteer again?" | `summit_feedback_open()` in [summit_followup_setup.sql](supabase/summit_followup_setup.sql), [summit_followup_screen.dart](lib/screens/summit_followup_screen.dart), Profile → Settings | Opens on summit day once the latest `end_time` across **all** sessions has passed (Pacific); today that's 3:30 PM, set by Engineering Exhibit. Adding a later session moves it. The app re-checks at launch, at sign-in and every time it comes back to the foreground (`didChangeAppLifecycleState` in [root_nav.dart](lib/screens/root_nav.dart)), and the auth gate then asks the question. Planned: a push notification / announcement the moment it opens (see Roadmap). |
+| Feedback and "volunteer again?" | `summit_feedback_open()` in [summit_followup_setup.sql](supabase/summit_followup_setup.sql), [summit_followup_screen.dart](lib/screens/summit_followup_screen.dart), Profile → Settings | Opens on summit day once the latest `end_time` across **all** sessions has passed (Pacific); as of Dec 11, 2026 that's 3:00 PM, set by Psychology and Music Performance. Adding a later session moves it. The app re-checks at launch, at sign-in and every time it comes back to the foreground (`didChangeAppLifecycleState` in [root_nav.dart](lib/screens/root_nav.dart)), and the auth gate then asks the question. Planned: a push notification / announcement the moment it opens (see Roadmap). |
 | Archie's live context | `archie-chat` function | Tells volunteers and admins the date and which sessions count yet; tells experts whether they've sent feedback once it opens. |
 
 **4. Edit these by hand** (done Nov 14, 2026; they said "January 2027"):
@@ -1048,7 +1048,11 @@ on Dec 10, 2026: registrations were backed up to
 `schedule_conflicts_on` turned on, `max_participating` set to null, and
 `resolve_schedule_conflicts(true)` removed 6 registrations from 4 people
 (none as experts; 41 left 35), each with a **Schedule change** note. A second
-preview returned no rows. Two switches on the `summit_settings` row
+preview returned no rows. On Dec 11, 2026 Engineering Exhibits and Computer
+Science Exhibits each became one 9:30–12:00 track (Part 1 renamed and
+stretched to 12:00 in the editor, the empty Part 2 deleted). The one person
+on Engineering Exhibits had nothing else that morning, and the overlap checks
+found no clashes afterwards. Two switches on the `summit_settings` row
 ([participation_cap.sql](supabase/participation_cap.sql), run Nov 22, 2026):
 
 - `max_participating` (default 3; null = no cap). `register_for_session`
