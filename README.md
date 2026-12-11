@@ -2859,6 +2859,21 @@ has it too since Nov 14, 2026; see below.
     discipline's vibe colours (and its world, if the app's discipline
     screen has one), opening discipline_screen.dart (website:
     `src/components/home/DisciplinesCard.tsx`).
+- [ ] **Calendar view on Explore (website, Dec 10, 2026).** Explore has a
+  **Disciplines / Calendar** toggle above the panels (Disciplines is the
+  default; `?view=calendar` opens the other). The calendar lays the day out
+  top to bottom, one column per discipline in its colors (headed by just
+  its name, no logo or track count) with its world behind, each track a
+  block at its time showing only its start time and name; a block opens
+  the track page (no way into a discipline page from there). Tracks at the same time sit side by side, and the shared parts of
+  the day (check-in 7:30, welcome and keynote 8:30, lunch 12:00, closing
+  3:00, from the organizers' Dec 6 draft schedule) run across every column.
+  Phones show one discipline at a time, picked from a row of chips. While
+  times are hidden it says they're coming soon.
+  - Backend: none.
+  - App: a calendar option on the Discover tab (website:
+    `src/components/verse/TrackCalendar.tsx`, `src/models/summitDay.ts`,
+    the toggle in `src/pages/VersesPage.tsx`).
 
 Website-only on purpose, no app work: the public landing page (hero, the
 arrival, the Summit figure, the FAQ, the universes orbit, and since Nov 17,
