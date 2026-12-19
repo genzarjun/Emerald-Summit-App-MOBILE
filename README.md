@@ -1802,8 +1802,8 @@ the website-only list at the end. Tick an item off here when it lands.
   Team" / "Check your Team profile. You can change your bio and photo in Edit
   profile.", which opens that section.
   - Backend: `supabase/team_accounts.sql` (step 82, run Dec 19, 2026) and
-    `supabase/team_link_notification.sql` (step 83, the notification; not
-    run yet):
+    `supabase/team_link_notification.sql` (step 83, the notification; run
+    Dec 19, 2026):
     `public_team_members()` (signed out too), `my_team_member()`,
     `edit_my_team_profile(bio, photo_url)`, and for admins
     `admin_team_members()`, `admin_find_accounts(query)`,

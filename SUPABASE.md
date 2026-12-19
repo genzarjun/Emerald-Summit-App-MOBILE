@@ -741,8 +741,9 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     title. Relinking the same account or unlinking sends nothing. Run after
     step 82. Safe to re-run. *(Tested Dec 19, 2026 in a rolled-back
     transaction: one link sent one notice, relinking and unlinking sent
-    none, and a non-admin was refused. **Not run on the live database
-    yet.**)*
+    none, and a non-admin was refused. Run on the live database Dec 19,
+    2026: the function sends the notice, signed-in users can call it and
+    signed-out visitors cannot.)*
 83. `supabase/expert_tracks_admin.sql`: **admins see and change an expert's
     tracks** (website Expert verification, Dec 19, 2026). Experts now pick
     tracks on a website sign-up step (through `register_for_session`, as
