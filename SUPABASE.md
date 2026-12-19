@@ -728,6 +728,32 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     name, a bad link key, a photo in someone else's folder and every admin
     function called by a non-admin were refused. **Not run on the live
     database yet.**)*
+83. `supabase/expert_tracks_admin.sql`: **admins see and change an expert's
+    tracks** (website Expert verification, Dec 19, 2026). Experts now pick
+    tracks on a website sign-up step (through `register_for_session`, as
+    before). Adds `admin_expert_tracks()` (every expert's expert
+    registrations, with the track title) and
+    `admin_set_expert_tracks(user, session_ids)`, which sets the expert's
+    whole list in one transaction, so a move is one save. Admins only,
+    expert accounts only (`not_expert` otherwise). An organizer's override:
+    it works while website registration is closed and before BeAMentor is
+    verified, clears a `session_removals` row for a track the admin puts them
+    back on, and turns a spectator seat into an expert one. It still returns
+    `full`, `managing`, `on_team`, `track_not_found` or, while
+    `schedule_conflicts_on` is true, `conflict` (with both titles; checked
+    against the expert's whole day afterwards) without changing anything.
+    When something changed it posts the expert one personal notice, **Your
+    tracks changed**, listing what was added and removed. anon cannot execute
+    either. Run after `expert_beamentor.sql`. Safe to re-run. *(Tested Dec 19,
+    2026 in a rolled-back transaction as the test admin on the test expert:
+    adding two tracks saved and posted the notice; a move (one off, one on)
+    saved with 1 added and 1 removed; an overlapping track returned
+    `conflict`; a spectator seat became an expert seat; a removed track was
+    re-added and its removal cleared; a full track returned `full`; the same
+    list again changed nothing and posted no notice; a non-expert returned
+    `not_expert`, an unknown track `track_not_found`; an empty list removed
+    all four; both functions refused a non-admin. Nothing was left behind.
+    **Not run on the live database yet.**)*
 
 `qr_checkin_setup.sql` (step 42) was re-run on Nov 22, 2026. The live
 database had an older version: no `fetch_checkin_stats`, no Realtime on

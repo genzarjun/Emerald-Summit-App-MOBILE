@@ -1766,6 +1766,32 @@ the website-only list at the end. Tick an item off here when it lands.
     app's Team profiles are in `lib/widgets/home_about_sections.dart`; the
     Team tab needs each one's disciplines and tracks, like the website's
     `affiliations` (from `public_team_members()` once the next item is in).
+- [ ] **Experts pick tracks at sign-up; admins see and change them (Dec 19,
+  2026).** After BeAMentor, the website's new last sign-up step, **Pick your
+  tracks** (`/expert/tracks`), lists every track by discipline with its time
+  and a search box; full tracks and (while time conflicts are on) tracks
+  overlapping one already ticked are greyed out with the reason. Ticking one
+  shows the Serve as an expert notice and LinkedIn question once for all of
+  them. **Continue to the app** adds each through `register_for_session` as
+  an expert and lists any the server refused; **Skip for now** goes Home.
+  While registration is closed it only says sign-up is not open yet. An
+  expert who started sign-up from a track's Add to my day skips it. In Expert
+  verification each card lists the expert's tracks, and **Edit tracks**
+  opens the same picker for the admin; Save sets the whole list at once (a
+  move is one save) and the expert gets a **Your tracks changed** notice.
+  - Backend: `supabase/expert_tracks_admin.sql` (step 83, not run yet):
+    `admin_expert_tracks()` and `admin_set_expert_tracks(user, session_ids)`
+    (admins only; outcomes `saved`, `conflict`, `full`, `managing`,
+    `on_team`, `not_expert`, `track_not_found`). The sign-up step needs no
+    backend change.
+  - App: after `mark_beamentor_submitted()`, show a track-picking screen
+    (website: `src/pages/ExpertTracksPage.tsx`, rules in
+    `src/models/expertTracks.ts`, list in `src/components/ExpertTrackPicker.tsx`)
+    that calls `register_for_session` with `p_participation_type: 'expert'`
+    and `p_intent: 'add'` (or `'remove'`) per changed track. If the app gets
+    an admin expert screen, add the tracks list and an Edit tracks sheet
+    calling `admin_set_expert_tracks` (website:
+    `src/components/ExpertTracksDialog.tsx`).
 - [ ] **Team profiles in the database, linked to accounts (Dec 19, 2026).**
   The Team list moved from website code into `public.team_members`. Admins
   edit every field of any profile (name, role, section, listed first, photo,
