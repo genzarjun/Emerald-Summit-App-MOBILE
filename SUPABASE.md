@@ -705,7 +705,8 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     before. Safe to re-run. *(Tested Dec 19, 2026 in a rolled-back
     transaction: an expert's own rename was ignored while their title saved,
     an admin's rename through `admin_edit_expert` saved, and an expert with
-    no name could add one. **Not run on the live database yet.**)*
+    no name could add one. Run on the live database Dec 19, 2026: the
+    trigger is there.)*
 82. `supabase/team_accounts.sql`: **Team profiles in the database, linked to
     accounts** (website Team profiles page, Dec 19, 2026). Creates
     `public.team_members` (RLS on, no direct access) seeded with the
@@ -726,8 +727,22 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     bio and photo edit, and a member keeping a seeded photo all worked as
     intended; an unknown field, an outside photo, a bad section, a blank
     name, a bad link key, a photo in someone else's folder and every admin
-    function called by a non-admin were refused. **Not run on the live
-    database yet.**)*
+    function called by a non-admin were refused. Run on the live database
+    Dec 19, 2026: 27 profiles, none linked, the bucket public with its 8
+    policies, signed-out visitors can call only `public_team_members()`, and
+    nobody can read the table directly. Step 83 replaces its
+    `admin_link_team_member`, so re-run 83 after any re-run of 82.)*
+83. `supabase/team_link_notification.sql`: **linking a Team profile sends a
+    notification** (website, Dec 19, 2026). Replaces
+    `admin_link_team_member`: newly linking an account inserts a `notice`
+    for that person, "You're on the Summit Team" / "Check your Team profile.
+    You can change your bio and photo in Edit profile." The website and app
+    open Edit profile's "Your Team profile" for a notice with exactly that
+    title. Relinking the same account or unlinking sends nothing. Run after
+    step 82. Safe to re-run. *(Tested Dec 19, 2026 in a rolled-back
+    transaction: one link sent one notice, relinking and unlinking sent
+    none, and a non-admin was refused. **Not run on the live database
+    yet.**)*
 83. `supabase/expert_tracks_admin.sql`: **admins see and change an expert's
     tracks** (website Expert verification, Dec 19, 2026). Experts now pick
     tracks on a website sign-up step (through `register_for_session`, as
