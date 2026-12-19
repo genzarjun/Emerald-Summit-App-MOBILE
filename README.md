@@ -1702,11 +1702,21 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **Team track links open a track, never a choice of slots (Dec 19,
+  2026).** On the website a Team bio's track link opens Part 1, or Part 2
+  once Part 1 is full (the earliest slot with a seat left), instead of a
+  "Choose the track you would like to explore" screen. Admins now pick the
+  exact tracks a person leads, every Part listed on its own, saved in
+  `team_members.affiliations` as `session:<id>` alongside the older keys.
+  Wherever the app opens a track from a person (Team profiles, volunteers),
+  it should do the same: go straight to Part 1, or Part 2 if Part 1 is full.
+  Website: `teamTrackDestination` and `expandAffiliations` in
+  `src/models/teamLinks.ts`.
 - [ ] **Wording on tracks, sign-up and the Experts tab (Dec 19, 2026).**
   The website's track page button and the Add to my day chooser's title now
   name the track ("Add <track name> to my day"). On a spectate-only track
-  the chooser explains: "This track is spectate only, so nobody
-  participates in it. You can still spectate." A discipline's empty Experts
+  the chooser explains: "This track only allows spectating since it is a
+  fireside chat." A discipline's empty Experts
   tab says "Expert profiles coming soon, stay tuned!". The grade note at
   sign-up (`_studentGradeNote` in `lib/models/user_profile.dart`) reads "8th
   graders can participate in workshops and spectate any tracks. Middle
