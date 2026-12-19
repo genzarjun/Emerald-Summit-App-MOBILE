@@ -1797,7 +1797,7 @@ the website-only list at the end. Tick an item off here when it lands.
   expert who started sign-up from a track's Add to my day skips it. An
   approved expert in no track sees a dismissible banner at the top of the
   app: "You haven't selected a track to serve as an expert in yet. Please
-  select one and build your schedule." with **Explore tracks** (opens
+  select one that suits your schedule." with **Explore tracks** (opens
   Explore); it hides once they serve in a track, and the X is remembered on
   the account (`expert_no_track_banner_dismissed` in auth user metadata,
   like the BeAMentor banner's flag). In Expert
