@@ -1702,6 +1702,19 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **Browse disciplines and tracks signed out (Dec 19, 2026).** The
+  website's landing page Disciplines section is now the Disciplines tab
+  itself (panels and the Disciplines / Calendar switch), and `/disciplines`,
+  discipline pages and track pages all open without an account. Signed out,
+  **Add to my day** (the card's + or the track page button) asks "Sign up to
+  add this track" and goes to the roles page; the track page is remembered,
+  and once sign-up (profile, Code of Conduct, BeAMentor) is done, Home sends
+  them straight back to that track with **Add to my day** open. In the app
+  this would mean letting signed-out people into the Disciplines tab and
+  returning to the track after sign-up. Website files:
+  `src/components/verse/DisciplinesExplorer.tsx`,
+  `src/components/session/SignUpToAddDialog.tsx`,
+  `src/lib/returnAfterSignUp.ts`, `src/components/ReturnAfterSignUp.tsx`.
 - [ ] **Admins edit every field of an expert (Dec 18 and 19, 2026).** On the
   website's Expert verification page each expert card has **Edit profile**:
   full name, photo, job title, company, area of expertise, bio, mobile
