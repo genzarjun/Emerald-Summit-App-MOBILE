@@ -676,7 +676,9 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     to re-run. *(Tested Dec 18, 2026 in a rolled-back transaction: an admin's
     edit saved the trimmed bio and photo and kept the other details keys, a
     non-expert returned `not_expert`, an outside photo address and a
-    non-admin caller were refused. **Not run on the live database yet.**)*
+    non-admin caller were refused. Run on the live database Dec 18, 2026:
+    the function is defined, anon cannot execute it, and all four policies
+    are there.)*
 
 `qr_checkin_setup.sql` (step 42) was re-run on Nov 22, 2026. The live
 database had an older version: no `fetch_checkin_stats`, no Realtime on

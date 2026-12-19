@@ -1707,10 +1707,9 @@ the website-only list at the end. Tick an item off here when it lands.
   photo**, so an admin can fix a bio or swap or remove a photo before pressing
   Verify (verifying is what puts them on the public experts and track pages).
   It works on verified experts too. The expert is not notified.
-  - Backend: run `supabase/admin_edit_expert_profile.sql` (SUPABASE.md
-    step 79): the `admin_edit_expert_profile` function and admin write
-    policies on `expert_photos`. Not run yet; the website button says so
-    until it is.
+  - Backend: done. `supabase/admin_edit_expert_profile.sql` (SUPABASE.md
+    step 79, the `admin_edit_expert_profile` function and admin write
+    policies on `expert_photos`) was run on the shared project Dec 18, 2026.
   - App: on the admin approvals screen, an edit action with the photo picker
     (upload into `expert_photos/<expert id>/`, no LinkedIn) and the bio, saved
     with `admin_edit_expert_profile` (website:
