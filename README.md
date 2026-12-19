@@ -1704,27 +1704,31 @@ the website-only list at the end. Tick an item off here when it lands.
 
 - [ ] **Admins edit every field of an expert (Dec 18 and 19, 2026).** On the
   website's Expert verification page each expert card has **Edit profile**:
-  full name, photo, job title, company, area of expertise, bio, mobile number
-  and the LinkedIn choice and link (email read-only), so an admin can fix
+  photo, job title, company, area of expertise, bio, mobile number and the
+  LinkedIn choice and link (name and email read-only: only the expert
+  changes their name; the function refuses a blank name, so an expert with
+  no name yet gets "They have not added their name yet…"). The expert's own
+  Edit profile ends with "If something on your profile looks wrong, you can
+  always email support@ehsacademics.org.", so an admin can fix
   them before pressing Verify (verifying is what puts them on the public
   experts, track and discipline pages). Works on verified experts too. The
   expert is not notified. Cards also show the LinkedIn link when attached.
   - Backend: `supabase/admin_edit_expert_profile.sql` (step 79, admin write
-    policies on `expert_photos`) was run Dec 18, 2026; run
+    policies on `expert_photos`) was run Dec 18, 2026, and
     `supabase/admin_edit_expert.sql` (step 80, the `admin_edit_expert`
-    function, which replaces step 79's bio-and-photo function). Not run yet.
+    function, which replaced step 79's bio-and-photo function) Dec 19, 2026.
+    Nothing more to run.
   - App: on the admin approvals screen, an edit action with those fields,
     the photo picker (upload into `expert_photos/<expert id>/`, no LinkedIn)
     and the LinkedIn choice worded for an admin, saved with
     `admin_edit_expert` (website: `src/pages/ExpertApprovalsPage.tsx`,
     `editExpert` in `src/services/organizer.ts`, `uploadExpertPhotoFor` and
     `removeOtherExpertPhotos` in `src/services/auth.ts`).
-- [ ] **Expert LinkedIn wording, four places, and no repeat question (Dec 19,
+- [ ] **Expert LinkedIn wording, where it shows, and no repeat question (Dec 19,
   2026).** The question is now "Do you want your LinkedIn attached to your
   profile so other people joining the Summit can connect with you?", with
-  "It goes on your expert profile in four places: your track pages, your
-  discipline pages, and the Experts page, both on the public Summit website
-  and inside the app." under it (also on Edit profile). Once an expert has
+  "Your expert profile will be shown in various places throughout the
+  site." under it (also on Edit profile). Once an expert has
   attached it, Serve as an expert on a later track shows "Your LinkedIn is
   already on your profile. You added it earlier for others to view, so it
   will show for this track too.", that line, their link and **Change**
@@ -1734,7 +1738,7 @@ the website-only list at the end. Tick an item off here when it lands.
     `LINKEDIN_CHOICE`, `LINKEDIN_PLACES`, `LINKEDIN_ALREADY_ADDED`,
     `expertTrackNotice`) in the app's serve-as-expert sheet and Edit profile.
 - [ ] **Discipline page tabs: Tracks, Experts, Team (Dec 19, 2026).** An open
-  discipline has three tabs with counts. Experts: verified experts serving
+  discipline has three tabs (no counts). Experts: verified experts serving
   in the discipline's tracks (`public_experts()` filtered by the tracks'
   discipline), same cards and See more as the Experts page. Team: the Team
   profiles (website `src/models/team.ts`) whose discipline or tracks are in

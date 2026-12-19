@@ -694,7 +694,9 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     keys; a non-expert returned `not_expert`; an unknown key (`role`), a
     blank name, a non-LinkedIn link, an outside photo, a bad
     linkedin_visible and a non-admin caller were all refused, and the old
-    function was gone. **Not run on the live database yet.**)*
+    function was gone. Run on the live database Dec 19, 2026: the function
+    is defined as security definer, authenticated can execute it, anon
+    cannot, and `admin_edit_expert_profile` is gone.)*
 
 `qr_checkin_setup.sql` (step 42) was re-run on Nov 22, 2026. The live
 database had an older version: no `fetch_checkin_stats`, no Realtime on
