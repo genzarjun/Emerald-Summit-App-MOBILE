@@ -1702,6 +1702,15 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **Wording on tracks, sign-up and the Experts tab (Dec 19, 2026).**
+  The website's track page button and the Add to my day chooser's title now
+  name the track ("Add <track name> to my day"). On a spectate-only track
+  the chooser explains: "This track is spectate only, so nobody
+  participates in it. You can still spectate." A discipline's empty Experts
+  tab says "Expert profiles coming soon, stay tuned!". The grade note at
+  sign-up (`_studentGradeNote` in `lib/models/user_profile.dart`) reads "8th
+  graders can participate in workshops and spectate any tracks. Middle
+  schoolers must come with an adult."
 - [ ] **Browse disciplines and tracks signed out (Dec 19, 2026).** The
   website's landing page Disciplines section is now the Disciplines tab
   itself (panels and the Disciplines / Calendar switch), and `/disciplines`,
