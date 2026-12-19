@@ -2759,9 +2759,10 @@ has it too since Nov 14, 2026; see below.
   BeAMentor application". Ticking it gives full access, so the old "awaiting
   approval" screen no longer shows; a banner ("BeAMentor submitted. It is
   waiting to be verified by a Summit organizer…") stays at the top with an
-  X (since Dec 5, 2026 it goes on: "Until then, you may register for
-  tracks to serve as an expert in.", with a **Register** button that opens
-  Discover); once closed it never comes back on any device (the website saves
+  X (from Dec 5 to Dec 19, 2026 it went on: "Until then, you may register
+  for tracks to serve as an expert in.", with a **Register** button; both
+  were taken out on the website, so leave them out in the app too); once
+  closed it never comes back on any device (the website saves
   `beamentor_banner_dismissed: true` in the account's auth user_metadata;
   the app should read the same flag). Admins' **Expert approvals** became
   **Expert verification**, with two tabs, Not verified and Verified (only
