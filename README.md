@@ -1779,7 +1779,7 @@ the website-only list at the end. Tick an item off here when it lands.
   verification each card lists the expert's tracks, and **Edit tracks**
   opens the same picker for the admin; Save sets the whole list at once (a
   move is one save) and the expert gets a **Your tracks changed** notice.
-  - Backend: `supabase/expert_tracks_admin.sql` (step 83, not run yet):
+  - Backend: `supabase/expert_tracks_admin.sql` (step 83, run Dec 19, 2026):
     `admin_expert_tracks()` and `admin_set_expert_tracks(user, session_ids)`
     (admins only; outcomes `saved`, `conflict`, `full`, `managing`,
     `on_team`, `not_expert`, `track_not_found`). The sign-up step needs no

@@ -768,7 +768,8 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     list again changed nothing and posted no notice; a non-expert returned
     `not_expert`, an unknown track `track_not_found`; an empty list removed
     all four; both functions refused a non-admin. Nothing was left behind.
-    **Not run on the live database yet.**)*
+    Run on the live database Dec 19, 2026: both functions defined as security
+    definer, authenticated can execute them, anon cannot.)*
 
 `qr_checkin_setup.sql` (step 42) was re-run on Nov 22, 2026. The live
 database had an older version: no `fetch_checkin_stats`, no Realtime on
