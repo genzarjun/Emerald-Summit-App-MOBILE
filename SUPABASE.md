@@ -665,6 +665,18 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     and a blank time found none, a participant got no rows and was refused.
     Run on the live database Dec 10, 2026: both defined, anon cannot
     execute, and all 38 tracks at their current times showed no clashes.)*
+79. `supabase/admin_edit_expert_profile.sql`: **admins edit an expert's bio
+    and photo** (website Expert verification, Dec 18, 2026). Adds
+    `admin_edit_expert_profile(user, bio, photo_url)`: admins only, expert
+    accounts only, sets `details.bio` and `details.photo_url` and nothing
+    else (empty removes it; returns `not_expert` otherwise). The photo must be
+    in that expert's own `expert_photos` folder. Also four "Admin ...
+    expert_photos" storage policies so an admin can upload into, list and
+    clean up any folder of the bucket. Run after `expert_beamentor.sql`. Safe
+    to re-run. *(Tested Dec 18, 2026 in a rolled-back transaction: an admin's
+    edit saved the trimmed bio and photo and kept the other details keys, a
+    non-expert returned `not_expert`, an outside photo address and a
+    non-admin caller were refused. **Not run on the live database yet.**)*
 
 `qr_checkin_setup.sql` (step 42) was re-run on Nov 22, 2026. The live
 database had an older version: no `fetch_checkin_stats`, no Realtime on

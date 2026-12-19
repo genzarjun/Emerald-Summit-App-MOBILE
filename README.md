@@ -1702,6 +1702,20 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **Admins edit an expert's bio and photo (Dec 18, 2026).** On the
+  website's Expert verification page each expert card has **Edit bio and
+  photo**, so an admin can fix a bio or swap or remove a photo before pressing
+  Verify (verifying is what puts them on the public experts and track pages).
+  It works on verified experts too. The expert is not notified.
+  - Backend: run `supabase/admin_edit_expert_profile.sql` (SUPABASE.md
+    step 79): the `admin_edit_expert_profile` function and admin write
+    policies on `expert_photos`. Not run yet; the website button says so
+    until it is.
+  - App: on the admin approvals screen, an edit action with the photo picker
+    (upload into `expert_photos/<expert id>/`, no LinkedIn) and the bio, saved
+    with `admin_edit_expert_profile` (website:
+    `src/pages/ExpertApprovalsPage.tsx`, `uploadExpertPhotoFor` and
+    `removeOtherExpertPhotos` in `src/services/auth.ts`).
 - [ ] **Spectators must give a school (Dec 10, 2026).** On the website a
   spectator (`attendee`, the app's parentSpectator) has to pick a school at
   sign-up ("School", no longer "School (optional)"; a parent gives their
