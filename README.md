@@ -1704,12 +1704,15 @@ the website-only list at the end. Tick an item off here when it lands.
 
 - [ ] **Admins edit every field of an expert (Dec 18 and 19, 2026).** On the
   website's Expert verification page each expert card has **Edit profile**:
-  photo, job title, company, area of expertise, bio, mobile number and the
-  LinkedIn choice and link (name and email read-only: only the expert
-  changes their name; the function refuses a blank name, so an expert with
-  no name yet gets "They have not added their name yet…"). The expert's own
-  Edit profile ends with "If something on your profile looks wrong, you can
-  always email support@ehsacademics.org.", so an admin can fix
+  full name, photo, job title, company, area of expertise, bio, mobile
+  number and the LinkedIn choice and link (email read-only). **Only admins
+  change an expert's name**: on the expert's own Edit profile the name is
+  read-only once set ("Your name is shown on your expert profile, so only
+  the Summit team can change it. If it is wrong, email
+  support@ehsacademics.org."), and `supabase/expert_name_lock.sql` (step 81,
+  not run yet) keeps the old name on any write but an admin's. The expert's
+  own Edit profile ends with "If something on your profile looks wrong, you
+  can always email support@ehsacademics.org.", so an admin can fix
   them before pressing Verify (verifying is what puts them on the public
   experts, track and discipline pages). Works on verified experts too. The
   expert is not notified. Cards also show the LinkedIn link when attached.
@@ -1749,7 +1752,33 @@ the website-only list at the end. Tick an item off here when it lands.
     `src/components/verse/DisciplinePeople.tsx`, `ExploreVerses.tsx`). The
     app's Team profiles are in `lib/widgets/home_about_sections.dart`; the
     Team tab needs each one's disciplines and tracks, like the website's
-    `affiliations`.
+    `affiliations` (from `public_team_members()` once the next item is in).
+- [ ] **Team profiles in the database, linked to accounts (Dec 19, 2026).**
+  The Team list moved from website code into `public.team_members`. Admins
+  edit every field of any profile (name, role, section, listed first, photo,
+  bio, disciplines and tracks led), add and remove people, and link each
+  profile to an account (exact-name matches suggested). A linked member edits
+  only their own bio and photo, in a "Your Team profile" section of Edit
+  profile, and sees "You're on the Summit Team. Check your Team profile." on
+  Home and Profile until they dismiss it or save; it opens that section.
+  - Backend: `supabase/team_accounts.sql` (step 82, not run yet):
+    `public_team_members()` (signed out too), `my_team_member()`,
+    `edit_my_team_profile(bio, photo_url)`, and for admins
+    `admin_team_members()`, `admin_find_accounts(query)`,
+    `admin_save_team_member(id, member)`, `admin_delete_team_member(id)`,
+    `admin_link_team_member(id, user)`; the public `team_photos` bucket (own
+    folder `team_photos/<user id>/`; admins any folder).
+  - App: read the Team from `public_team_members()` instead of the list in
+    `lib/widgets/home_about_sections.dart` (keep it as the fallback). Seeded
+    photos are website paths (`/team/<name>.jpg`): prefix the website's
+    address, or use the app's bundled copies. Add the nudge on Home and
+    Profile (dismissal remembered on the device) and the "Your Team profile"
+    section (photo upload to `team_photos/<user id>/`, bio, saved with
+    `edit_my_team_profile`). An admin Team screen is optional; the website's
+    is `src/pages/TeamProfilesPage.tsx` (website: `src/services/team.ts`,
+    `src/components/TeamProfileNudge.tsx`, `TeamProfileSection.tsx`).
+  - App, experts: make the name read-only on an expert's own profile screen
+    once they have one, with the line above (step 81 enforces it anyway).
 - [ ] **Spectators must give a school (Dec 10, 2026).** On the website a
   spectator (`attendee`, the app's parentSpectator) has to pick a school at
   sign-up ("School", no longer "School (optional)"; a parent gives their

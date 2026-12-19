@@ -697,6 +697,37 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     function was gone. Run on the live database Dec 19, 2026: the function
     is defined as security definer, authenticated can execute it, anon
     cannot, and `admin_edit_expert_profile` is gone.)*
+81. `supabase/expert_name_lock.sql`: **experts cannot change their own name**
+    (website, Dec 19, 2026). A trigger on `profiles` keeps an expert's old
+    name on any update unless the caller is an admin (`is_admin()`, which
+    also covers `admin_edit_expert`), there is no signed-in user (SQL editor,
+    service role), or the expert has no name yet. Other fields save as
+    before. Safe to re-run. *(Tested Dec 19, 2026 in a rolled-back
+    transaction: an expert's own rename was ignored while their title saved,
+    an admin's rename through `admin_edit_expert` saved, and an expert with
+    no name could add one. **Not run on the live database yet.**)*
+82. `supabase/team_accounts.sql`: **Team profiles in the database, linked to
+    accounts** (website Team profiles page, Dec 19, 2026). Creates
+    `public.team_members` (RLS on, no direct access) seeded with the
+    website's 27 profiles (`on conflict do nothing`, so re-running never
+    overwrites an edit), the public list `public_team_members()` (no account
+    ids), `my_team_member()` and `edit_my_team_profile(bio, photo_url)` for a
+    linked member (bio and photo only; the photo must be in their own
+    `team_photos` folder or unchanged), the admin functions
+    `admin_team_members()` (with the linked account and an exact-name
+    suggestion), `admin_find_accounts(query)`,
+    `admin_save_team_member(id, member)`, `admin_delete_team_member(id)` and
+    `admin_link_team_member(id, user)` (one profile per account), and the
+    public `team_photos` bucket with own-folder and admin policies. Run after
+    step 81. Safe to re-run. *(Tested Dec 19, 2026 in a rolled-back
+    transaction: 27 seeded, signed-out visitors read the list but not the
+    table or anyone's own profile, 14 exact-name suggestions, create (with a
+    unique id), update, link, the same account linked twice, a member's own
+    bio and photo edit, and a member keeping a seeded photo all worked as
+    intended; an unknown field, an outside photo, a bad section, a blank
+    name, a bad link key, a photo in someone else's folder and every admin
+    function called by a non-admin were refused. **Not run on the live
+    database yet.**)*
 
 `qr_checkin_setup.sql` (step 42) was re-run on Nov 22, 2026. The live
 database had an older version: no `fetch_checkin_stats`, no Realtime on
