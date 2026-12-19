@@ -679,6 +679,22 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     non-admin caller were refused. Run on the live database Dec 18, 2026:
     the function is defined, anon cannot execute it, and all four policies
     are there.)*
+80. `supabase/admin_edit_expert.sql`: **admins edit every field of an
+    expert** (website Expert verification, Dec 19, 2026). Adds
+    `admin_edit_expert(user, full_name, details)` and drops step 79's
+    `admin_edit_expert_profile` (nothing else called it; its storage
+    policies stay). Admins only, expert accounts only. `details` may hold
+    only title, company, expertise, bio, phone, photo_url, linkedin_visible
+    and linkedin_url; each key given is set (empty removes it), the rest of
+    the profile is left alone. The name cannot be blank, the photo must be in
+    the expert's own `expert_photos` folder, linkedin_visible is yes or no,
+    and the link must be on linkedin.com. Run after step 79. Safe to re-run.
+    *(Tested Dec 19, 2026 in a rolled-back transaction: an admin's edit set
+    the name, title and LinkedIn, removed the blank phone and kept the other
+    keys; a non-expert returned `not_expert`; an unknown key (`role`), a
+    blank name, a non-LinkedIn link, an outside photo, a bad
+    linkedin_visible and a non-admin caller were all refused, and the old
+    function was gone. **Not run on the live database yet.**)*
 
 `qr_checkin_setup.sql` (step 42) was re-run on Nov 22, 2026. The live
 database had an older version: no `fetch_checkin_stats`, no Realtime on

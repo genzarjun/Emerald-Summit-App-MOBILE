@@ -1702,19 +1702,50 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
-- [ ] **Admins edit an expert's bio and photo (Dec 18, 2026).** On the
-  website's Expert verification page each expert card has **Edit bio and
-  photo**, so an admin can fix a bio or swap or remove a photo before pressing
-  Verify (verifying is what puts them on the public experts and track pages).
-  It works on verified experts too. The expert is not notified.
-  - Backend: done. `supabase/admin_edit_expert_profile.sql` (SUPABASE.md
-    step 79, the `admin_edit_expert_profile` function and admin write
-    policies on `expert_photos`) was run on the shared project Dec 18, 2026.
-  - App: on the admin approvals screen, an edit action with the photo picker
-    (upload into `expert_photos/<expert id>/`, no LinkedIn) and the bio, saved
-    with `admin_edit_expert_profile` (website:
-    `src/pages/ExpertApprovalsPage.tsx`, `uploadExpertPhotoFor` and
+- [ ] **Admins edit every field of an expert (Dec 18 and 19, 2026).** On the
+  website's Expert verification page each expert card has **Edit profile**:
+  full name, photo, job title, company, area of expertise, bio, mobile number
+  and the LinkedIn choice and link (email read-only), so an admin can fix
+  them before pressing Verify (verifying is what puts them on the public
+  experts, track and discipline pages). Works on verified experts too. The
+  expert is not notified. Cards also show the LinkedIn link when attached.
+  - Backend: `supabase/admin_edit_expert_profile.sql` (step 79, admin write
+    policies on `expert_photos`) was run Dec 18, 2026; run
+    `supabase/admin_edit_expert.sql` (step 80, the `admin_edit_expert`
+    function, which replaces step 79's bio-and-photo function). Not run yet.
+  - App: on the admin approvals screen, an edit action with those fields,
+    the photo picker (upload into `expert_photos/<expert id>/`, no LinkedIn)
+    and the LinkedIn choice worded for an admin, saved with
+    `admin_edit_expert` (website: `src/pages/ExpertApprovalsPage.tsx`,
+    `editExpert` in `src/services/organizer.ts`, `uploadExpertPhotoFor` and
     `removeOtherExpertPhotos` in `src/services/auth.ts`).
+- [ ] **Expert LinkedIn wording, four places, and no repeat question (Dec 19,
+  2026).** The question is now "Do you want your LinkedIn attached to your
+  profile so other people joining the Summit can connect with you?", with
+  "It goes on your expert profile in four places: your track pages, your
+  discipline pages, and the Experts page, both on the public Summit website
+  and inside the app." under it (also on Edit profile). Once an expert has
+  attached it, Serve as an expert on a later track shows "Your LinkedIn is
+  already on your profile. You added it earlier for others to view, so it
+  will show for this track too.", that line, their link and **Change**
+  instead of the question. The track notice names the discipline page too.
+  - Backend: none.
+  - App: same strings (website `src/models/expertLinkedIn.ts`:
+    `LINKEDIN_CHOICE`, `LINKEDIN_PLACES`, `LINKEDIN_ALREADY_ADDED`,
+    `expertTrackNotice`) in the app's serve-as-expert sheet and Edit profile.
+- [ ] **Discipline page tabs: Tracks, Experts, Team (Dec 19, 2026).** An open
+  discipline has three tabs with counts. Experts: verified experts serving
+  in the discipline's tracks (`public_experts()` filtered by the tracks'
+  discipline), same cards and See more as the Experts page. Team: the Team
+  profiles (website `src/models/team.ts`) whose discipline or tracks are in
+  this discipline, discipline leads first (`teamForDiscipline` in
+  `src/models/teamLinks.ts`). The tab stays chosen while a track is open.
+  - Backend: none.
+  - App: add the same tabs to the discipline screen (website:
+    `src/components/verse/DisciplinePeople.tsx`, `ExploreVerses.tsx`). The
+    app's Team profiles are in `lib/widgets/home_about_sections.dart`; the
+    Team tab needs each one's disciplines and tracks, like the website's
+    `affiliations`.
 - [ ] **Spectators must give a school (Dec 10, 2026).** On the website a
   spectator (`attendee`, the app's parentSpectator) has to pick a school at
   sign-up ("School", no longer "School (optional)"; a parent gives their
