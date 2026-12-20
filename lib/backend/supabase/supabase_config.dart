@@ -66,7 +66,7 @@ class SupabaseConfig {
   ///      [linkedInRedirect].
   /// Then set this to true. The app's URL scheme is already registered in
   /// ios/Runner/Info.plist and android/app/src/main/AndroidManifest.xml.
-  static const bool linkedInSignInEnabled = false;
+  static const bool linkedInSignInEnabled = true;
 
   /// Where LinkedIn sends the browser back to; Supabase reads the session
   /// from this link when the app opens it.
