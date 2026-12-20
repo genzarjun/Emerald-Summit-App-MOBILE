@@ -7,7 +7,6 @@ import 'package:emerald_summit/screens/summit27_screen.dart';
 import 'package:emerald_summit/screens/team_editor_screen.dart';
 import 'package:emerald_summit/theme.dart';
 import 'package:emerald_summit/app_state.dart';
-import 'package:emerald_summit/widgets/holiday_snow.dart';
 import 'package:emerald_summit/screens/dashboard_screen.dart';
 import 'package:emerald_summit/widgets/home_about_sections.dart';
 
@@ -72,13 +71,6 @@ void main() {
     final team = await peopleRepository.publicTeam();
     expect(team.single.role, 'TechVerse Lead');
     expect(team.single.section, TeamSection.ambassadors);
-  });
-
-  testWidgets('snow draws nothing where web views are unavailable', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_app(HomeSnow(now: DateTime(2026, 12, 20))));
-    expect(find.byType(SizedBox), findsWidgets);
   });
 
   testWidgets('no empty band between the Disciplines heading and grid', (

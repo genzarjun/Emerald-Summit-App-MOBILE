@@ -50,7 +50,6 @@ dependencies:
   app_settings: ^9.0.1
   package_info_plus: ^10.2.2
   device_info_plus: ^13.3.0
-  webview_flutter: ^4.14.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -98,7 +97,6 @@ flutter:
     # The EHS Academic Foundation seal, on the sign-in screen.
     - assets/branding/eaf_logo.png
     # Home's holiday snow: a trimmed three.js build (MIT) and the scene.
-    - assets/snow/
 
   fonts:
     # Phosphor duotone icons (phosphoricons.com, MIT; license beside the

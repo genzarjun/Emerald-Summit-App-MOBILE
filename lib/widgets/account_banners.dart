@@ -81,7 +81,7 @@ class _Banner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
       decoration: BoxDecoration(
-        // Solid, so Home's snow stays behind it.
+        // Solid: the tint blended onto the page color.
         color: Color.alphaBlend(
           tint.withValues(alpha: 0.1),
           theme.scaffoldBackgroundColor,

@@ -1539,11 +1539,13 @@ class IntroPainter extends CustomPainter {
     }
     // Lettering.
     if (letters > 0) {
+      // Letters [text] along the band from [from] to [to], shrunk to fit
+      // inside it and centred, so it never runs off the band's end.
       void sign(String text, Offset from, Offset to, Color color) {
         final shown = (text.length * letters).ceil();
-        final tp = TextPainter(
+        TextPainter painter(String s) => TextPainter(
           text: TextSpan(
-            text: text.substring(0, shown),
+            text: s,
             style: TextStyle(
               fontSize: 34,
               fontWeight: FontWeight.w800,
@@ -1553,13 +1555,24 @@ class IntroPainter extends CustomPainter {
           ),
           textDirection: TextDirection.ltr,
         )..layout();
+        final full = painter(text);
+        final length = (to - from).distance;
+        final fit = math.min(1.0, length * .92 / full.width);
+        final start = (length - full.width * fit) / 2;
+        full.dispose();
+        final tp = painter(text.substring(0, shown));
         canvas.save();
         canvas.translate(from.dx, from.dy);
         canvas.rotate((to - from).direction);
+        canvas.translate(start, 0);
+        canvas.scale(fit);
         tp.paint(canvas, Offset(0, -tp.height / 2));
-        tp.dispose();
         canvas.restore();
-        if (letters < 1) brush = from + (to - from) * letters;
+        if (letters < 1) {
+          final along = (start + tp.width * fit) / length;
+          brush = from + (to - from) * along;
+        }
+        tp.dispose();
       }
 
       sign(

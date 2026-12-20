@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 import 'package:emerald_summit/widgets/discipline_intros.dart';
 import 'package:emerald_summit/widgets/discipline_vibe.dart';
 import 'package:emerald_summit/widgets/discipline_worlds.dart';
-import 'package:emerald_summit/widgets/holiday_snow.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,12 +41,5 @@ void main() {
         paintOnce(IntroPainter(kind, v, p, p * 2), const Size(393, 852));
       }
     }
-  });
-
-  test('snow falls through January 9 and is gone from January 10', () {
-    expect(holidaySnowOn(DateTime(2026, 12, 19)), isTrue);
-    expect(holidaySnowOn(DateTime(2027, 1, 9, 23)), isTrue);
-    expect(holidaySnowOn(DateTime(2027, 1, 10)), isFalse);
-    expect(holidaySnowOn(DateTime(2027, 6, 1)), isFalse);
   });
 }

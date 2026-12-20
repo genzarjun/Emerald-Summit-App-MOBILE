@@ -12,7 +12,6 @@ import '../theme.dart';
 import '../widgets/account_banners.dart';
 import '../widgets/home_day.dart';
 import 'summit27_screen.dart';
-import '../widgets/holiday_snow.dart';
 import '../widgets/home_about_sections.dart';
 import '../widgets/summit_logo.dart';
 import 'announcement_detail_screen.dart';
@@ -34,51 +33,45 @@ class DashboardScreen extends StatelessWidget {
     // change repaints it. A single outer ListenableBuilder with const children
     // wouldn't — Flutter skips rebuilding identical const widgets.
     return Scaffold(
-      body: Stack(
-        children: [
-          // Holiday snow, behind everything on Home.
-          const Positioned.fill(child: HomeSnow()),
-          RefreshIndicator(
-            onRefresh: () async {
-              await appState.loadCatalog();
-              await appState.loadAnnouncements();
-              await appState.loadGallery();
-            },
-            child: ListView(
-              // Room at the end for the floating tab bar.
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom,
-              ),
-              children: const [
-                _Header(),
-                SizedBox(height: 16),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20),
-                  child: AccountBanners(),
-                ),
-                _PhotoSlideshow(),
-                _QuoteCard(),
-                SizedBox(height: 20),
-                YourDayCard(),
-                SizedBox(height: 24),
-                Summit27Card(),
-                SizedBox(height: 28),
-                DisciplinesRow(),
-                SizedBox(height: 24),
-                _LatestNews(),
-                SizedBox(height: 28),
-                SupportEafSection(),
-                SizedBox(height: 28),
-                HomeFaqSection(),
-                SizedBox(height: 28),
-                _LinksCard(),
-                SizedBox(height: 28),
-                AboutAppSection(),
-                SizedBox(height: 32),
-              ],
-            ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          await appState.loadCatalog();
+          await appState.loadAnnouncements();
+          await appState.loadGallery();
+        },
+        child: ListView(
+          // Room at the end for the floating tab bar.
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom,
           ),
-        ],
+          children: const [
+            _Header(),
+            SizedBox(height: 16),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: AccountBanners(),
+            ),
+            _PhotoSlideshow(),
+            _QuoteCard(),
+            SizedBox(height: 20),
+            YourDayCard(),
+            SizedBox(height: 24),
+            Summit27Card(),
+            SizedBox(height: 28),
+            DisciplinesRow(),
+            SizedBox(height: 24),
+            _LatestNews(),
+            SizedBox(height: 28),
+            SupportEafSection(),
+            SizedBox(height: 28),
+            HomeFaqSection(),
+            SizedBox(height: 28),
+            _LinksCard(),
+            SizedBox(height: 28),
+            AboutAppSection(),
+            SizedBox(height: 32),
+          ],
+        ),
       ),
     );
   }
@@ -761,7 +754,7 @@ class _QuoteCardState extends State<_QuoteCard>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              // Solid tints, so Home's snow stays behind the card.
+              // Solid tints, blended onto the page color.
               colors: [
                 Color.alphaBlend(
                   scheme.primary.withValues(alpha: .10),

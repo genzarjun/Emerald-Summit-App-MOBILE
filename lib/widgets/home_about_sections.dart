@@ -155,7 +155,7 @@ class SupportEafSection extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                // Solid tints, so Home's snow stays behind the card.
+                // Solid tints, blended onto the page color.
                 colors: [
                   Color.alphaBlend(
                     scheme.primary.withValues(alpha: 0.10),
