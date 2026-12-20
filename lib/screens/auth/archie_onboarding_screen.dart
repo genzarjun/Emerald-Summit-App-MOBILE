@@ -56,7 +56,9 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   @override
   void initState() {
     super.initState();
-    _name.text = appState.profile?.fullName ?? '';
+    // A saved name first, else the one Google or LinkedIn gave at sign-in.
+    final saved = appState.profile?.fullName.trim() ?? '';
+    _name.text = saved.isNotEmpty ? saved : authService.currentUser?.name ?? '';
     final pending = appState.pendingSignUpRole;
     _role = pending ?? appState.profile?.role ?? SummitRole.participant;
     _askRole = pending == null;
@@ -94,17 +96,25 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
     return n.isEmpty ? '' : n.split(RegExp(r'\s+')).first;
   }
 
-  /// What Archie asks on [step].
-  String _question(_Step step) {
+  /// What Archie says on the step at [index]: the step right after the name
+  /// greets the person by the first name they just gave.
+  String _question(int index) {
+    final ask = _ask(_steps[index]);
+    return index == 1 && _first.isNotEmpty ? 'Hi $_first! $ask' : ask;
+  }
+
+  /// The question for [step] on its own.
+  String _ask(_Step step) {
     switch (step.kind) {
       case _Kind.name:
-        return "Hi, I'm Archie! I'll get your account set up. What's your "
-            'name?';
+        return "Hi there! Let's get your experience for the Emerald Summit "
+            "'27 started. What is your full name?";
       case _Kind.role:
-        return 'Nice to meet you, $_first! How are you joining the Summit?';
+        return 'How are you joining the Summit?';
       case _Kind.photo:
         return 'Add a headshot so students can recognize you. You can skip '
-            'this and add one later in Edit profile.';
+            "this and add one later in the 'Edit profile' section of the "
+            'app.';
       case _Kind.field:
         final f = step.field!;
         return switch (f.key) {
@@ -354,7 +364,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
                         children: [
-                          _ArchieSays(text: _question(step)),
+                          _ArchieSays(text: _question(_index)),
                           const SizedBox(height: 24),
                           _answer(step, theme),
                           if (_error != null) ...[
@@ -517,7 +527,8 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
           controller: c,
           autofocus: c.text.isEmpty,
           enabled: !_busy,
-          keyboardType: f.keyboard,
+          // A Return key that adds a line needs the multiline keyboard.
+          keyboardType: f.lines > 1 ? TextInputType.multiline : f.keyboard,
           inputFormatters: f.inputFormatters,
           minLines: f.lines,
           maxLines: math.max(f.lines, f.key == 'bio' ? 5 : 1),

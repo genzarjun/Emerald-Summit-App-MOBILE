@@ -14,6 +14,9 @@ class TriValleySchool {
   final List<String> aliases;
 }
 
+/// The Summit's host school. The school picker lists it first.
+const hostSchool = 'Emerald High School';
+
 /// Alphabetical, with public, private, and charter schools together.
 const triValleySchools = <TriValleySchool>[
   TriValleySchool(

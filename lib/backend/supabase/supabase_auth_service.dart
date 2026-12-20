@@ -35,7 +35,27 @@ class SupabaseAuthService implements LinkedInSignIn {
   @override
   AuthUser? get currentUser {
     final u = _client.auth.currentUser;
-    return u == null ? null : AuthUser(id: u.id, email: u.email);
+    return u == null
+        ? null
+        : AuthUser(
+            id: u.id,
+            email: u.email,
+            name: nameFromMetadata(u.userMetadata),
+          );
+  }
+
+  /// The person's name from the sign-in provider: Google sends `full_name`
+  /// and `name`, LinkedIn `name` or `given_name` + `family_name`. Null when
+  /// there is none, as after an emailed code.
+  @visibleForTesting
+  static String? nameFromMetadata(Map<String, dynamic>? m) {
+    if (m == null) return null;
+    String s(String key) => (m[key] is String ? m[key] as String : '').trim();
+    for (final key in const ['full_name', 'name']) {
+      if (s(key).isNotEmpty) return s(key);
+    }
+    final joined = '${s('given_name')} ${s('family_name')}'.trim();
+    return joined.isEmpty ? null : joined;
   }
 
   @override

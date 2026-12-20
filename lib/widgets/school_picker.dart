@@ -67,7 +67,11 @@ class _SchoolPickerState extends State<SchoolPicker> {
     );
     final values = [
       if (!widget.field.required) _none,
-      for (final s in triValleySchools) s.name,
+      // The host school first, then the rest A to Z.
+      for (final s in triValleySchools)
+        if (s.name == hostSchool) s.name,
+      for (final s in triValleySchools)
+        if (s.name != hostSchool) s.name,
       _other,
     ];
     String labelOf(String v) => switch (v) {

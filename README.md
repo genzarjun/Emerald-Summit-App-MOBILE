@@ -968,7 +968,29 @@ Times, time display and clash checks are unchanged. Setting the constant to
 - **Archie sign-up** (`kArchieSignUpEnabled` in
   [archie_onboarding_screen.dart](lib/screens/auth/archie_onboarding_screen.dart),
   on): Archie asks the sign-up questions one per screen with a progress bar.
-  Off, the gate uses the one-page `OnboardingScreen`.
+  Off, the gate uses the one-page `OnboardingScreen`. Since Dec 20, 2026:
+  - The first screen says "Hi there! Let's get your experience for the
+    Emerald Summit '27 started. What is your full name?" The name box is
+    already filled in with the name Google or LinkedIn sent at sign-in
+    (`AuthUser.name`, read from the auth metadata by
+    `SupabaseAuthService.nameFromMetadata`). An emailed code carries no name,
+    so after an email sign-in the box starts empty.
+  - The next screen greets them by the first name they typed: "Hi Maya!
+    Which school do you go to?" (or "Hi Maya! How are you joining the
+    Summit?" when Archie asks the role). Later screens ask the question alone.
+  - The school list starts with Emerald High School (`hostSchool` in
+    [schools.dart](lib/models/schools.dart)), then the rest A to Z. This is
+    the shared `SchoolPicker`, so Edit profile and the one-page form match.
+  - The expert headshot screen says they can skip it "and add one later in
+    the 'Edit profile' section of the app."
+  - Multi-line answers (the expert bio) use the multi-line keyboard. Before
+    this, debug builds showed a red error screen on the bio step.
+  - **Try it without an account:** `flutter run -t lib/dev_archie_preview.dart`
+    runs only the sign-up on demo data (no Supabase). Pick a role, or let
+    Archie ask; a switch fills in the name as Google or LinkedIn would. After
+    the questions it shows the Code of Conduct, then a summary with "Try
+    another role". It skips BeAMentor and Pick your tracks. Dev only; the app
+    never opens it. Tests: `test/archie_signup_test.dart`.
 - **Archie chat** (`kArchieChatEnabled` in
   [archie_coming_screen.dart](lib/screens/archie_coming_screen.dart), off):
   the Archie tab shows "Archie is coming". The chat code is unchanged; set it
@@ -3765,6 +3787,11 @@ See [TESTFLIGHT.md](TESTFLIGHT.md). Bundle ID: `com.emeraldsummit.emeraldSummit`
     feedback opens** (on summit day once the last session ends, i.e. when
     `summit_feedback_open()` turns true). Until then the app finds out on its
     own at launch or when it comes back to the foreground.
+- **Archie sign-up on the website (later; asked Dec 20, 2026, not built).**
+  The website should ask the sign-up questions the way the app's Archie
+  sign-up does (one per screen, the same wording, name filled in from Google
+  or LinkedIn, Emerald High first). Not yet: the website keeps its one-page
+  form until the organizers say to switch.
 - Per-session **attendance roster marking stays toggle-based** (no QR) — QR
   is only for summit-wide front-desk check-in.
 - **Per-subtype volunteer onboarding** — tailor the sign-up questionnaire to the

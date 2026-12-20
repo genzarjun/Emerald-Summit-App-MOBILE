@@ -8,10 +8,14 @@ library;
 
 /// A signed-in user, stripped of any backend-specific type.
 class AuthUser {
-  const AuthUser({required this.id, this.email});
+  const AuthUser({required this.id, this.email, this.name});
 
   final String id;
   final String? email;
+
+  /// The full name Google or LinkedIn sent at sign-in, or null (an emailed
+  /// code carries no name). Fills in the first sign-up question.
+  final String? name;
 }
 
 /// Thrown by [AuthService] when a sign-in step fails, carrying a message that is
