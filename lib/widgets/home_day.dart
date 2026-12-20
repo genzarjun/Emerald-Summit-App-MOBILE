@@ -283,6 +283,7 @@ class YourDayCard extends StatelessWidget {
                     vertical: 26,
                   ),
                   decoration: BoxDecoration(
+                    color: theme.scaffoldBackgroundColor,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: scheme.outlineVariant),
                   ),

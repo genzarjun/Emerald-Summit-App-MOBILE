@@ -75,6 +75,47 @@ class SupabasePeopleRepository implements PeopleRepository {
   }
 
   @override
+  Future<List<AdminTeamMember>> adminTeam() async {
+    final data = await _client.rpc('admin_team_members');
+    return [
+      for (final r in _rows(data))
+        AdminTeamMember.fromMap(r, photoBase: photoBase),
+    ];
+  }
+
+  @override
+  Future<String?> saveTeamMember(
+    String? id, {
+    required String name,
+    required String role,
+    required TeamSection section,
+    required bool leadsSection,
+    required String? photoUrl,
+    required String bio,
+  }) async {
+    final res = await _client.rpc(
+      'admin_save_team_member',
+      params: {
+        'p_id': id,
+        'p_member': {
+          'name': name,
+          'role': role,
+          'section': section.name,
+          'leads_section': leadsSection,
+          'photo_url': (photoUrl ?? '').isEmpty ? null : photoUrl,
+          'bio': bio,
+        },
+      },
+    );
+    return res == 'not_found' ? null : '$res';
+  }
+
+  @override
+  Future<void> deleteTeamMember(String id) async {
+    await _client.rpc('admin_delete_team_member', params: {'p_id': id});
+  }
+
+  @override
   Future<String> uploadPhoto(
     String bucket,
     String folder,

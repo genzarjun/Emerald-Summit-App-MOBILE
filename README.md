@@ -973,10 +973,15 @@ Times, time display and clash checks are unchanged. Setting the constant to
   [archie_coming_screen.dart](lib/screens/archie_coming_screen.dart), off):
   the Archie tab shows "Archie is coming". The chat code is unchanged; set it
   to `true` to bring the chat back.
-- **Holiday snow** ([holiday_snow.dart](lib/widgets/holiday_snow.dart)): light
-  snow falls over the app in December and through January 9. It turns itself
-  off on January 10 with no update needed, and stays still under Reduce
-  Motion.
+- **Holiday snow** ([holiday_snow.dart](lib/widgets/holiday_snow.dart),
+  [assets/snow/](assets/snow/)): on Home only, behind the content, in
+  December and through January 9 (off by itself on January 10). Drawn with
+  three.js in a see-through web view (`webview_flutter`); `three.min.js` is
+  a trimmed three.js 0.186 build (MIT), bundled with esbuild from the
+  website's copy. All motion runs in the shader: each flake falls, sways and
+  drifts on a gusting breeze, far ones small and faint. It pauses on other
+  tabs and stays off under Reduce Motion. Home cards have solid backgrounds
+  so the snow only shows between them.
 - **3D discipline worlds and openings**
   ([discipline_worlds.dart](lib/widgets/discipline_worlds.dart),
   [discipline_intros.dart](lib/widgets/discipline_intros.dart)): each

@@ -13,6 +13,7 @@ import 'expert_approvals_screen.dart';
 import 'metrics_screen.dart';
 import 'photo_permission_screen.dart';
 import 'report_screen.dart';
+import 'team_editor_screen.dart';
 import 'team_profile_screen.dart';
 import 'front_desk_screen.dart';
 import 'my_assignments_screen.dart';
@@ -361,8 +362,10 @@ class _VisibilityCard extends StatelessWidget {
                       color: theme.colorScheme.primary,
                     ),
                     title: const Text('Expert verification'),
-                    subtitle: const Text('Verify BeAMentor, edit experts and '
-                        'their tracks'),
+                    subtitle: const Text(
+                      'Verify BeAMentor, edit experts and '
+                      'their tracks',
+                    ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -379,6 +382,21 @@ class _VisibilityCard extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const ExpertApprovalsScreen(),
+                      ),
+                    ),
+                  ),
+                if (appState.isAdmin)
+                  ListTile(
+                    leading: Icon(
+                      Icons.groups_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: const Text('Team page'),
+                    subtitle: const Text('Add people, photos and bios'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const TeamEditorScreen(),
                       ),
                     ),
                   ),

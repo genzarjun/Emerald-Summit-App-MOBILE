@@ -23,7 +23,9 @@ bool _introPlayed = false;
 
 /// Opens Summit '27. The first time per launch, an intro plays over the
 /// blurred screen behind (website `Summit27Intro.tsx`).
-void openSummit27(BuildContext context) {
+///
+/// [tab]: 0 Keynote, 1 Sponsors, 2 Experts, 3 Team.
+void openSummit27(BuildContext context, {int tab = 0}) {
   HapticFeedback.selectionClick();
   final still = MediaQuery.disableAnimationsOf(context);
   final intro = !_introPlayed && !still;
@@ -34,62 +36,146 @@ void openSummit27(BuildContext context) {
             opaque: false,
             transitionDuration: Duration.zero,
             reverseTransitionDuration: const Duration(milliseconds: 220),
-            pageBuilder: (_, _, _) => const Summit27Screen(intro: true),
+            pageBuilder: (_, _, _) =>
+                Summit27Screen(intro: true, initialTab: tab),
             transitionsBuilder: (_, animation, _, child) =>
                 FadeTransition(opacity: animation, child: child),
           )
-        : MaterialPageRoute<void>(builder: (_) => const Summit27Screen()),
+        : MaterialPageRoute<void>(
+            builder: (_) => Summit27Screen(initialTab: tab),
+          ),
   );
 }
 
-/// Home's way into Summit '27 (the bottom bar is full).
+/// Home's Summit '27 section (the bottom bar is full): a header that opens
+/// the Keynote, and a tile for each of its four parts.
 class Summit27Card extends StatelessWidget {
   const Summit27Card({super.key});
+
+  static const _parts = [
+    (Icons.mic_none_rounded, 'Keynote', 'Who opens the day'),
+    (Icons.handshake_outlined, 'Sponsors', 'Who makes it happen'),
+    (Icons.school_outlined, 'Experts', 'Who gives feedback'),
+    (Icons.groups_outlined, 'Team', 'Who runs the Summit'),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final base = dark ? EmeraldTheme.nightHero : EmeraldTheme.deepEmerald;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Material(
-        color: dark ? EmeraldTheme.nightHero : EmeraldTheme.deepEmerald,
+        color: base,
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => openSummit27(context),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                const SummitLogo(size: 48),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => openSummit27(context),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Row(
                     children: [
-                      const Text(
-                        "Summit '27",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                      const SummitLogo(size: 48),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: const Text(
+                                "Summit '27",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Saturday, January 23, 2027 · Emerald High',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .8),
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Keynote, sponsors, experts and the team',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: .8),
-                          fontSize: 13,
-                        ),
-                      ),
+                      const Icon(Icons.chevron_right, color: Colors.white),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: Colors.white),
+              ),
+              const SizedBox(height: 12),
+              for (var row = 0; row < 2; row++) ...[
+                if (row > 0) const SizedBox(height: 10),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var col = 0; col < 2; col++) ...[
+                        if (col > 0) const SizedBox(width: 10),
+                        Expanded(child: _PartTile(index: row * 2 + col)),
+                      ],
+                    ],
+                  ),
+                ),
               ],
-            ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PartTile extends StatelessWidget {
+  const _PartTile({required this.index});
+
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, title, line) = Summit27Card._parts[index];
+    return Material(
+      color: Colors.white.withValues(alpha: .1),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => openSummit27(context, tab: index),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: Colors.white, size: 22),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                line,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: .75),
+                  fontSize: 12,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -101,7 +187,10 @@ class Summit27Card extends StatelessWidget {
 /// Experts and Team, with Support EAF under each (website
 /// `src/pages/Summit27Page.tsx`).
 class Summit27Screen extends StatefulWidget {
-  const Summit27Screen({super.key, this.intro = false});
+  const Summit27Screen({super.key, this.intro = false, this.initialTab = 0});
+
+  /// The section it opens on: 0 Keynote, 1 Sponsors, 2 Experts, 3 Team.
+  final int initialTab;
 
   /// Plays the opening: blur, a rising sun, the logo, the heading rolling in.
   final bool intro;
@@ -113,7 +202,7 @@ class Summit27Screen extends StatefulWidget {
 class _Summit27ScreenState extends State<Summit27Screen>
     with SingleTickerProviderStateMixin {
   static const _tabs = ['Keynote', 'Sponsors', 'Experts', 'Team'];
-  int _tab = 0;
+  late int _tab = widget.initialTab.clamp(0, _tabs.length - 1);
 
   late final AnimationController _intro = AnimationController(
     vsync: this,

@@ -44,20 +44,20 @@ class RegistrationResult {
     this.outcome, [
     this.conflictingTitle,
     this.conflictKind = ConflictKind.registered,
-  ])  : teamCode = null,
-        message = null;
+  ]) : teamCode = null,
+       message = null;
 
   const RegistrationResult.added({this.teamCode})
-      : outcome = RegistrationOutcome.added,
-        conflictingTitle = null,
-        conflictKind = ConflictKind.registered,
-        message = null;
+    : outcome = RegistrationOutcome.added,
+      conflictingTitle = null,
+      conflictKind = ConflictKind.registered,
+      message = null;
 
   const RegistrationResult.invalidProject(String this.message)
-      : outcome = RegistrationOutcome.invalidProject,
-        conflictingTitle = null,
-        conflictKind = ConflictKind.registered,
-        teamCode = null;
+    : outcome = RegistrationOutcome.invalidProject,
+      conflictingTitle = null,
+      conflictKind = ConflictKind.registered,
+      teamCode = null;
 
   final RegistrationOutcome outcome;
   final String? conflictingTitle;
@@ -70,25 +70,26 @@ class RegistrationResult {
 
 /// User-facing text for the project/team outcomes the backend can return.
 String? projectProblemMessage(String? outcome) => switch (outcome) {
-      'team_not_found' || 'no_team' =>
-        "That team doesn't exist anymore. Check the code with your teammate.",
-      'team_wrong_session' => 'That team code is for a different track.',
-      'team_full' => 'That team is already full.',
-      'teams_not_allowed' => "This track is solo only. Teams are not allowed.",
-      'removed_from_team' =>
-        "That team's owner removed you from it, so you can't rejoin it.",
-      'project_name_required' => 'Please enter your project name.',
-      'choose_new_owner' =>
-        'You own this team. Choose a teammate to take over before you leave.',
-      'invalid_new_owner' =>
-        "That person isn't on your team anymore. Pick someone else.",
-      'expert_not_approved' =>
-        'Only approved expert accounts can serve as an expert.',
-      _ => null,
-    };
+  'team_not_found' || 'no_team' =>
+    "That team doesn't exist anymore. Check the code with your teammate.",
+  'team_wrong_session' => 'That team code is for a different track.',
+  'team_full' => 'That team is already full.',
+  'teams_not_allowed' => "This track is solo only. Teams are not allowed.",
+  'removed_from_team' =>
+    "That team's owner removed you from it, so you can't rejoin it.",
+  'project_name_required' => 'Please enter your project name.',
+  'choose_new_owner' =>
+    'You own this team. Choose a teammate to take over before you leave.',
+  'invalid_new_owner' =>
+    "That person isn't on your team anymore. Pick someone else.",
+  'expert_not_approved' =>
+    'Only approved expert accounts can serve as an expert.',
+  _ => null,
+};
 
 /// Shown when the participate cap is reached and the server's hint is empty.
-const participationLimitMessage = 'You have reached the most tracks you can '
+const participationLimitMessage =
+    'You have reached the most tracks you can '
     'participate in for now. You can still spectate as many as you like.';
 
 /// The title of the dialog for a refused participant sign-up past the cap.
@@ -96,7 +97,8 @@ const participationLimitTitle = 'Participation limit reached';
 
 /// Shown on a track that overlaps something already on the person's day,
 /// while time conflicts are on (the website's words).
-const clashNote = 'This track conflicts with the time of another track that '
+const clashNote =
+    'This track conflicts with the time of another track that '
     'is already on your schedule.';
 
 /// Shown while `website_registration_open` is off and the server refuses a
@@ -164,11 +166,11 @@ enum ConflictKind {
 }
 
 ConflictKind conflictKindFrom(Object? raw) => switch (raw) {
-      'managing' => ConflictKind.managing,
-      'managing_this' => ConflictKind.managingThis,
-      'registered_this' => ConflictKind.registeredThis,
-      _ => ConflictKind.registered,
-    };
+  'managing' => ConflictKind.managing,
+  'managing_this' => ConflictKind.managingThis,
+  'registered_this' => ConflictKind.registeredThis,
+  _ => ConflictKind.registered,
+};
 
 /// A newly-posted announcement delivered over a live feed. Backends without
 /// realtime simply never emit these.
@@ -327,16 +329,16 @@ class ExpertRequest {
   final DateTime? requestedAt;
 
   factory ExpertRequest.fromMap(Map<String, dynamic> row) => ExpertRequest(
-        userId: row['user_id'] as String,
-        fullName: (row['full_name'] ?? '') as String,
-        email: (row['email'] ?? '') as String,
-        expertise: row['expertise'] as String?,
-        bio: row['bio'] as String?,
-        phone: row['phone'] as String?,
-        requestedAt: row['requested_at'] == null
-            ? null
-            : DateTime.parse(row['requested_at'] as String).toLocal(),
-      );
+    userId: row['user_id'] as String,
+    fullName: (row['full_name'] ?? '') as String,
+    email: (row['email'] ?? '') as String,
+    expertise: row['expertise'] as String?,
+    bio: row['bio'] as String?,
+    phone: row['phone'] as String?,
+    requestedAt: row['requested_at'] == null
+        ? null
+        : DateTime.parse(row['requested_at'] as String).toLocal(),
+  );
 }
 
 /// Expert approval and the experts shown on a session page. The backend
@@ -383,14 +385,14 @@ class RoleChangeItem {
   final RoleChangeTeam? team;
 
   factory RoleChangeItem.fromMap(Map<String, dynamic> m) => RoleChangeItem(
-        sessionId: m['session_id'] as String,
-        title: (m['title'] ?? '') as String,
-        from: (m['from'] ?? '') as String,
-        to: (m['to'] ?? 'spectator') as String,
-        team: m['team'] == null
-            ? null
-            : RoleChangeTeam.fromMap((m['team'] as Map).cast()),
-      );
+    sessionId: m['session_id'] as String,
+    title: (m['title'] ?? '') as String,
+    from: (m['from'] ?? '') as String,
+    to: (m['to'] ?? 'spectator') as String,
+    team: m['team'] == null
+        ? null
+        : RoleChangeTeam.fromMap((m['team'] as Map).cast()),
+  );
 }
 
 /// The team side of a [RoleChangeItem].
@@ -410,11 +412,11 @@ class RoleChangeTeam {
   final String? code;
 
   factory RoleChangeTeam.fromMap(Map<String, dynamic> m) => RoleChangeTeam(
-        action: (m['action'] ?? 'left') as String,
-        projectName: (m['project_name'] ?? '') as String,
-        toName: m['to_name'] as String?,
-        code: m['code'] as String?,
-      );
+    action: (m['action'] ?? 'left') as String,
+    projectName: (m['project_name'] ?? '') as String,
+    toName: m['to_name'] as String?,
+    code: m['code'] as String?,
+  );
 }
 
 /// The signed-in user's own profile row.
@@ -468,7 +470,9 @@ abstract interface class AnnouncementsRepository {
   /// passes the result to [create]). Only admins and volunteers who may post
   /// announcements can upload (enforced by the backend). Throws on failure.
   Future<AnnouncementAttachment> uploadAttachment(
-      Uint8List bytes, String fileName);
+    Uint8List bytes,
+    String fileName,
+  );
 
   /// Removes uploaded attachments, e.g. when posting fails after the upload.
   /// Best-effort — never throws.
@@ -564,7 +568,10 @@ abstract interface class SessionMediaRepository {
   /// Uploads [bytes] (a JPEG/PNG) under [sessionId]'s folder as [fileName] and
   /// returns the stored photo (with its public URL). Throws on a rejected write.
   Future<GalleryPhoto> uploadPhoto(
-      String sessionId, Uint8List bytes, String fileName);
+    String sessionId,
+    Uint8List bytes,
+    String fileName,
+  );
 
   /// Deletes [fileName] from [sessionId]'s folder. Throws on a rejected delete.
   Future<void> deletePhoto(String sessionId, String fileName);
@@ -615,8 +622,11 @@ abstract interface class AssignmentRepository {
   /// [AssignmentOutcome.registeredConfirm] if they're already registered for
   /// this very session and [confirmRegistered] is false — call again with
   /// [confirmRegistered] true to proceed.
-  Future<AssignmentResult> assign(String sessionId, String userId,
-      {bool confirmRegistered = false});
+  Future<AssignmentResult> assign(
+    String sessionId,
+    String userId, {
+    bool confirmRegistered = false,
+  });
 
   Future<void> unassign(String sessionId, String userId);
 
@@ -631,13 +641,17 @@ abstract interface class AssignmentRepository {
   /// their day (volunteer_conflict_override.sql). Null when the backend
   /// doesn't have it yet, so callers keep the old refusal.
   Future<List<ReplacedItem>?> previewManagerAssignment(
-      String sessionId, String userId);
+    String sessionId,
+    String userId,
+  );
 
   /// Admin only: makes [userId] a manager of [sessionId], removing their
   /// sign-up for it and anything that overlaps it, and tells them. Pass your
   /// own id to manage it yourself. Returns what was replaced.
   Future<List<ReplacedItem>> assignManagerReplacingConflicts(
-      String sessionId, String userId);
+    String sessionId,
+    String userId,
+  );
 }
 
 /// What one item a manager assignment replaces is.
@@ -665,35 +679,35 @@ class ReplacedItem {
   });
 
   factory ReplacedItem.fromMap(Map<String, dynamic> m) => ReplacedItem(
-        sessionId: m['session_id'].toString(),
-        title: switch (m['title']) {
-          final String t when t.isNotEmpty => t,
-          _ => 'a track',
-        },
-        kind: switch (m['kind']) {
-          'registered_this' => ReplacedKind.registeredThis,
-          'managing' => ReplacedKind.managing,
-          _ => ReplacedKind.registered,
-        },
-        participationType: switch (m['participation_type']) {
-          'participant' => ParticipationType.participant,
-          'spectator' => ParticipationType.spectator,
-          'expert' => ParticipationType.expert,
-          _ => null,
-        },
-        teamName: switch (m['team_name']) {
-          final String t when t.isNotEmpty => t,
-          _ => null,
-        },
-        teamOwner: m['team_owner'] == true,
-        teammates: (m['teammates'] as num?)?.toInt() ?? 0,
-      );
+    sessionId: m['session_id'].toString(),
+    title: switch (m['title']) {
+      final String t when t.isNotEmpty => t,
+      _ => 'a track',
+    },
+    kind: switch (m['kind']) {
+      'registered_this' => ReplacedKind.registeredThis,
+      'managing' => ReplacedKind.managing,
+      _ => ReplacedKind.registered,
+    },
+    participationType: switch (m['participation_type']) {
+      'participant' => ParticipationType.participant,
+      'spectator' => ParticipationType.spectator,
+      'expert' => ParticipationType.expert,
+      _ => null,
+    },
+    teamName: switch (m['team_name']) {
+      final String t when t.isNotEmpty => t,
+      _ => null,
+    },
+    teamOwner: m['team_owner'] == true,
+    teammates: (m['teammates'] as num?)?.toInt() ?? 0,
+  );
 
   static List<ReplacedItem> listFrom(Object? raw) => [
-        if (raw is List)
-          for (final r in raw)
-            ReplacedItem.fromMap((r as Map).cast<String, dynamic>()),
-      ];
+    if (raw is List)
+      for (final r in raw)
+        ReplacedItem.fromMap((r as Map).cast<String, dynamic>()),
+  ];
 
   final String sessionId;
   final String title;
@@ -707,24 +721,26 @@ class ReplacedItem {
 }
 
 String _doing(ParticipationType? t) => switch (t) {
-      ParticipationType.spectator => 'spectate',
-      ParticipationType.expert => 'serve as an expert',
-      _ => 'participate',
-    };
+  ParticipationType.spectator => 'spectate',
+  ParticipationType.expert => 'serve as an expert',
+  _ => 'participate',
+};
 
 /// One line of the replace dialog, about someone else ([self] false) or the
 /// admin themselves. Same wording as the website's `describeReplacement`.
 String describeReplacement(ReplacedItem item, {required bool self}) {
   final doing = _doing(item.participationType);
   final line = switch (item.kind) {
-    ReplacedKind.managing => '"${item.title}", which '
-        '${self ? 'you manage' : 'they manage'}. '
-        "${self ? 'You' : 'They'}'ll stop managing it.",
+    ReplacedKind.managing =>
+      '"${item.title}", which '
+          '${self ? 'you manage' : 'they manage'}. '
+          "${self ? 'You' : 'They'}'ll stop managing it.",
     ReplacedKind.registeredThis =>
       '${self ? 'Your' : 'Their'} sign-up to $doing in this track. '
           "${self ? "You'll" : "They'll"} manage it instead.",
-    ReplacedKind.registered => '"${item.title}", where '
-        "${self ? "you're" : "they're"} signed up to $doing.",
+    ReplacedKind.registered =>
+      '"${item.title}", where '
+          "${self ? "you're" : "they're"} signed up to $doing.",
   };
   final team = describeTeamEffect(item, self: self);
   return team == null ? line : '$line $team';
@@ -799,21 +815,21 @@ class SessionRemoval {
   });
 
   factory SessionRemoval.fromMap(Map<String, dynamic> m) => SessionRemoval(
-        userId: m['user_id'].toString(),
-        name: (m['full_name'] as String?) ?? '',
-        email: (m['email'] as String?) ?? '',
-        participationType: switch (m['participation_type']) {
-          'participant' => ParticipationType.participant,
-          'spectator' => ParticipationType.spectator,
-          'expert' => ParticipationType.expert,
-          _ => null,
-        },
-        removedBy: m['removed_by_name'] as String?,
-        removedAt: switch (m['removed_at']) {
-          final String t => DateTime.tryParse(t)?.toLocal(),
-          _ => null,
-        },
-      );
+    userId: m['user_id'].toString(),
+    name: (m['full_name'] as String?) ?? '',
+    email: (m['email'] as String?) ?? '',
+    participationType: switch (m['participation_type']) {
+      'participant' => ParticipationType.participant,
+      'spectator' => ParticipationType.spectator,
+      'expert' => ParticipationType.expert,
+      _ => null,
+    },
+    removedBy: m['removed_by_name'] as String?,
+    removedAt: switch (m['removed_at']) {
+      final String t => DateTime.tryParse(t)?.toLocal(),
+      _ => null,
+    },
+  );
 
   final String userId;
   final String name;
@@ -832,13 +848,18 @@ abstract interface class AttendanceRepository {
   Future<List<RosterEntry>> fetchSessionRoster(String sessionId);
 
   Future<void> markSessionAttendance(
-      String sessionId, String userId, bool attended);
+    String sessionId,
+    String userId,
+    bool attended,
+  );
 
   /// Takes [userId] off [sessionId] (session_participant_removal.sql): deletes
   /// their registration, blocks them from signing up for it again and sends
   /// them a notice. Open to everyone who can see the roster.
   Future<SessionRemovalOutcome> removeFromSession(
-      String sessionId, String userId);
+    String sessionId,
+    String userId,
+  );
 
   /// Lifts the block from [removeFromSession]; it doesn't re-register them.
   Future<void> allowBackToSession(String sessionId, String userId);
@@ -1041,20 +1062,20 @@ class PhotoPermission {
   });
 
   factory PhotoPermission.fromMap(Map<String, dynamic> m) => PhotoPermission(
-        userId: m['user_id'].toString(),
-        name: (m['full_name'] as String?) ?? '',
-        email: (m['email'] as String?) ?? '',
-        role: SummitRoleX.fromId(m['role'] as String?),
-        school: switch ((m['school'] as String?)?.trim()) {
-          final String s when s.isNotEmpty => s,
-          _ => null,
-        },
-        granted: m['photo_consent'] as bool?,
-        agreedAt: switch (m['agreed_at']) {
-          final String t => DateTime.tryParse(t)?.toLocal(),
-          _ => null,
-        },
-      );
+    userId: m['user_id'].toString(),
+    name: (m['full_name'] as String?) ?? '',
+    email: (m['email'] as String?) ?? '',
+    role: SummitRoleX.fromId(m['role'] as String?),
+    school: switch ((m['school'] as String?)?.trim()) {
+      final String s when s.isNotEmpty => s,
+      _ => null,
+    },
+    granted: m['photo_consent'] as bool?,
+    agreedAt: switch (m['agreed_at']) {
+      final String t => DateTime.tryParse(t)?.toLocal(),
+      _ => null,
+    },
+  );
 
   final String userId;
   final String name;
@@ -1135,21 +1156,21 @@ class BugReport {
   });
 
   factory BugReport.fromMap(Map<String, dynamic> m) => BugReport(
-        id: m['id'].toString(),
-        ticketNo: (m['ticket_no'] as num?)?.toInt() ?? 0,
-        kind: m['kind'] == 'feedback' ? ReportKind.feedback : ReportKind.bug,
-        reporterName: (m['reporter_name'] as String?) ?? '',
-        description: (m['description'] as String?) ?? '',
-        screenshots: [
-          for (final s in (m['screenshots'] as List?) ?? const []) '$s',
-        ],
-        client: (m['client'] as Map?)?.cast<String, dynamic>() ?? const {},
-        snapshot: (m['snapshot'] as Map?)?.cast<String, dynamic>() ?? const {},
-        resolved: m['status'] == 'resolved',
-        createdAt:
-            DateTime.tryParse('${m['created_at']}')?.toLocal() ?? DateTime.now(),
-        emailError: m['email_error'] as String?,
-      );
+    id: m['id'].toString(),
+    ticketNo: (m['ticket_no'] as num?)?.toInt() ?? 0,
+    kind: m['kind'] == 'feedback' ? ReportKind.feedback : ReportKind.bug,
+    reporterName: (m['reporter_name'] as String?) ?? '',
+    description: (m['description'] as String?) ?? '',
+    screenshots: [
+      for (final s in (m['screenshots'] as List?) ?? const []) '$s',
+    ],
+    client: (m['client'] as Map?)?.cast<String, dynamic>() ?? const {},
+    snapshot: (m['snapshot'] as Map?)?.cast<String, dynamic>() ?? const {},
+    resolved: m['status'] == 'resolved',
+    createdAt:
+        DateTime.tryParse('${m['created_at']}')?.toLocal() ?? DateTime.now(),
+    emailError: m['email_error'] as String?,
+  );
 
   final String id;
   final int ticketNo;
@@ -1164,18 +1185,18 @@ class BugReport {
   final String? emailError;
 
   BugReport withResolved(bool value) => BugReport(
-        id: id,
-        ticketNo: ticketNo,
-        kind: kind,
-        reporterName: reporterName,
-        description: description,
-        screenshots: screenshots,
-        client: client,
-        snapshot: snapshot,
-        resolved: value,
-        createdAt: createdAt,
-        emailError: emailError,
-      );
+    id: id,
+    ticketNo: ticketNo,
+    kind: kind,
+    reporterName: reporterName,
+    description: description,
+    screenshots: screenshots,
+    client: client,
+    snapshot: snapshot,
+    resolved: value,
+    createdAt: createdAt,
+    emailError: emailError,
+  );
 }
 
 /// Bug reports and feedback (bug_reports_setup.sql and the bug-report-email
@@ -1219,7 +1240,7 @@ String reportErrorMessage(Object error) {
     'too_long': 'That description is too long. Please shorten it.',
     'too_many_reports':
         "You've sent a lot of reports in the last hour. Please try again "
-            'later.',
+        'later.',
   };
   for (final e in refusals.entries) {
     if (text.contains(e.key)) return e.value;
@@ -1278,7 +1299,6 @@ String newUuid() {
   return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-${hex(10, 16)}';
 }
 
-
 /// Experts and Team profiles as the public pages show them, expert
 /// verification for organizers, Team profile editing, deleting one's own
 /// account, and the auth flags that keep closed banners closed. The backend
@@ -1301,6 +1321,25 @@ abstract interface class PeopleRepository {
 
   /// Saves the member's own bio and photo. False if no longer linked.
   Future<bool> editMyTeamProfile(String bio, String? photoUrl);
+
+  /// Organizers: every Team profile, with the account linked to it.
+  Future<List<AdminTeamMember>> adminTeam();
+
+  /// Organizers: creates ([id] null) or updates a Team profile and returns
+  /// its id, or null when it was removed meanwhile. Links to tracks and
+  /// disciplines are left as they are.
+  Future<String?> saveTeamMember(
+    String? id, {
+    required String name,
+    required String role,
+    required TeamSection section,
+    required bool leadsSection,
+    required String? photoUrl,
+    required String bio,
+  });
+
+  /// Organizers: removes a Team profile.
+  Future<void> deleteTeamMember(String id);
 
   /// Uploads a photo (already shrunk to a JPEG) into [bucket]/[folder]/ and
   /// returns its public URL.
@@ -1326,14 +1365,19 @@ abstract interface class PeopleRepository {
   /// Organizers: edits an expert's name and sign-up answers. False when the
   /// account is no longer an expert.
   Future<bool> adminEditExpert(
-      String userId, String fullName, Map<String, String> details);
+    String userId,
+    String fullName,
+    Map<String, String> details,
+  );
 
   /// Organizers: each expert's tracks, by expert id.
   Future<Map<String, List<ExpertTrack>>> adminExpertTracks();
 
   /// Organizers: sets an expert's tracks to exactly [sessionIds].
   Future<ExpertTracksResult> adminSetExpertTracks(
-      String userId, List<String> sessionIds);
+    String userId,
+    List<String> sessionIds,
+  );
 
   /// Organizers: changes a discipline's description (its tagline).
   Future<void> updateDisciplineTagline(String disciplineId, String tagline);

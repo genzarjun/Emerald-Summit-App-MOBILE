@@ -668,3 +668,25 @@ List<(TeamSection, List<TeamProfile>)> teamSections(
 
 /// The title of the notice a linked Team member gets.
 const teamNoticeTitle = "You're on the Summit Team";
+
+/// A Team profile as organizers see it: plus the account linked to it.
+class AdminTeamMember {
+  const AdminTeamMember({
+    required this.profile,
+    this.accountName,
+    this.accountEmail,
+  });
+
+  final TeamProfile profile;
+  final String? accountName;
+  final String? accountEmail;
+
+  factory AdminTeamMember.fromMap(
+    Map<String, dynamic> r, {
+    String? photoBase,
+  }) => AdminTeamMember(
+    profile: TeamProfile.fromMap(r, photoBase: photoBase),
+    accountName: _text(r['account_name']),
+    accountEmail: _text(r['account_email']),
+  );
+}

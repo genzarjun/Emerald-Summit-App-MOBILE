@@ -155,9 +155,16 @@ class SupportEafSection extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
+                // Solid tints, so Home's snow stays behind the card.
                 colors: [
-                  scheme.primary.withValues(alpha: 0.10),
-                  scheme.primary.withValues(alpha: 0.03),
+                  Color.alphaBlend(
+                    scheme.primary.withValues(alpha: 0.10),
+                    Theme.of(context).scaffoldBackgroundColor,
+                  ),
+                  Color.alphaBlend(
+                    scheme.primary.withValues(alpha: 0.03),
+                    Theme.of(context).scaffoldBackgroundColor,
+                  ),
                 ],
               ),
             ),
@@ -590,6 +597,279 @@ class AboutAppSection extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// ---- FAQ ----------------------------------------------------------------------
+
+const _eafVolunteerUrl =
+    'https://www.ehsacademics.org/get-involved/parent-volunteering';
+const _contactEmail = 'contact@ehsacademics.org';
+
+/// One FAQ answer: plain paragraphs, and optionally a link under them.
+typedef HomeFaq = ({
+  String q,
+  List<String> a,
+  ({String label, String url})? link,
+});
+
+/// The website's FAQ (src/components/FaqSection.tsx), worded for the app.
+const List<HomeFaq> homeFaqs = [
+  (
+    q: 'Who can attend Emerald Summit?',
+    a: [
+      "Any Tri-Valley high schooler can participate, and 8th graders can in "
+          "some tracks. Last year's Summit drew 225+ signups from six "
+          'schools. Bring a project or an idea to share, or come to look '
+          'around as a spectator: curious minds of all ages are welcome. '
+          'Middle schoolers and younger need a parent with them.',
+    ],
+    link: null,
+  ),
+  (
+    q: 'When and where is the next Summit?',
+    a: [
+      'Saturday, January 23, 2027, at Emerald High School, 3600 Central '
+          'Pkwy, Dublin, CA.',
+    ],
+    link: null,
+  ),
+  (
+    q: 'Why is the Summit so early, in January?',
+    a: [
+      'So you have time to use what you learn. The feedback you get at the '
+          'Summit leaves room to improve your research or project before '
+          'Capstone, PLTW, and the competitions in March and April.',
+    ],
+    link: null,
+  ),
+  (
+    q: 'Does my project or research need to be perfect?',
+    a: [
+      'No. Do the best you can. Present your idea or project, where it '
+          'stands so far, and your next steps toward the final goal, then get '
+          'feedback and advice from experts. Use it as a stepping stone for '
+          'Capstone, PLTW, or the March and April competitions, or put what '
+          'you learn toward a passion project.',
+    ],
+    link: null,
+  ),
+  (
+    q: "Why doesn't the Summit give out awards?",
+    a: [
+      "Awards would only tell you who won. You'd lose the raw feedback: what "
+          'you did well, where you can improve, and whether your roadmap '
+          'needs a pivot. The Summit is about learning, picking up knowledge, '
+          'and meeting experts and peers, so collaborate, share ideas, and '
+          'grow. Every participant does receive a certificate of '
+          'participation.',
+    ],
+    link: null,
+  ),
+  (
+    q: 'What will I take away from the Summit?',
+    a: [
+      'Personal feedback from industry professionals, educators, and mentors '
+          'on what you did well and where to go next, new connections across '
+          'schools and disciplines, and a clearer sense of direction for your '
+          'project. Families and guests get to see interdisciplinary learning '
+          'in action.',
+    ],
+    link: null,
+  ),
+  (
+    q: 'What are the six disciplines?',
+    a: [
+      'TechVerse, BioSphere, NovaSphere, ImagineX, VentureVerse, and '
+          'CivicVerse, with 20+ tracks and 30+ visiting experts across them.',
+    ],
+    link: null,
+  ),
+  (
+    q: 'Do I need a team?',
+    a: ['No. Come on your own or with friends. A team is never required.'],
+    link: null,
+  ),
+  (q: 'Is it free?', a: ['Yes. Emerald Summit is free.'], link: null),
+  (
+    q: 'Do I need to be technical to join?',
+    a: [
+      'Not at all. The six disciplines span arts, business, civics, and '
+          'science, as well as tech.',
+    ],
+    link: null,
+  ),
+  (
+    q: "What's the difference between participating and spectating?",
+    a: [
+      'Participants book a seat in a track to share their work and get '
+          'feedback. Spectators sit in and watch. Both book seats on a '
+          "track's page.",
+    ],
+    link: null,
+  ),
+  (
+    q: 'How can I get involved with Emerald Summit?',
+    a: [
+      'Emerald students: sign up as a Volunteer to help organize and run the '
+          'event.',
+      'EHS parents and community members: volunteer through EAF on the '
+          'Parent Volunteering page to support event operations. It also '
+          'walks you through the required Be A Mentor sign-up. You can also '
+          'sign up as an Expert to lead a track.',
+      'Professionals and subject-matter experts: sign up as an Expert in '
+          'this app to lead a track, share your knowledge, and give students '
+          'feedback.',
+      'Questions about any of these? Email $_contactEmail.',
+    ],
+    link: (label: 'Parent Volunteering page', url: _eafVolunteerUrl),
+  ),
+];
+
+/// Home's FAQ: tap a question to open its answer, one at a time.
+class HomeFaqSection extends StatefulWidget {
+  const HomeFaqSection({super.key});
+
+  @override
+  State<HomeFaqSection> createState() => _HomeFaqSectionState();
+}
+
+class _HomeFaqSectionState extends State<HomeFaqSection> {
+  int? _open;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(header: true, child: const _Title('FAQ')),
+          Material(
+            color: scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < homeFaqs.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      indent: 16,
+                      endIndent: 16,
+                      color: scheme.outlineVariant.withValues(alpha: .5),
+                    ),
+                  _FaqRow(
+                    faq: homeFaqs[i],
+                    open: _open == i,
+                    onTap: () => setState(() => _open = _open == i ? null : i),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FaqRow extends StatelessWidget {
+  const _FaqRow({required this.faq, required this.open, required this.onTap});
+
+  final HomeFaq faq;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final still = MediaQuery.disableAnimationsOf(context);
+    final link = faq.link;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          expanded: open,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      faq.q,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  AnimatedRotation(
+                    turns: open ? .5 : 0,
+                    duration: Duration(milliseconds: still ? 0 : 200),
+                    child: Icon(
+                      Icons.expand_more,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: Duration(milliseconds: still ? 0 : 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: !open
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final p in faq.a)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            p,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              height: 1.45,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      if (link != null)
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: () => _openUrl(context, link.url),
+                              icon: const Icon(Icons.open_in_new, size: 18),
+                              label: Text(link.label),
+                            ),
+                            TextButton.icon(
+                              onPressed: () => _open(
+                                context,
+                                Uri(scheme: 'mailto', path: _contactEmail),
+                              ),
+                              icon: const Icon(Icons.mail_outline, size: 18),
+                              label: const Text('Email EAF'),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
     );
   }
 }

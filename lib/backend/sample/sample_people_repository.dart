@@ -19,8 +19,49 @@ class SamplePeopleRepository implements PeopleRepository {
   Future<List<PublicExpert>> sessionExpertProfiles(String sessionId) async =>
       const [];
 
+  final _team = <TeamProfile>[];
+
   @override
-  Future<List<TeamProfile>> publicTeam() async => const [];
+  Future<List<TeamProfile>> publicTeam() async => List.of(_team);
+
+  @override
+  Future<List<AdminTeamMember>> adminTeam() async => [
+    for (final t in _team) AdminTeamMember(profile: t),
+  ];
+
+  @override
+  Future<String?> saveTeamMember(
+    String? id, {
+    required String name,
+    required String role,
+    required TeamSection section,
+    required bool leadsSection,
+    required String? photoUrl,
+    required String bio,
+  }) async {
+    final i = id == null ? -1 : _team.indexWhere((t) => t.id == id);
+    if (id != null && i < 0) return null;
+    final saved = TeamProfile(
+      id: id ?? 'member-${_team.length + 1}',
+      name: name,
+      role: role,
+      section: section,
+      leadsSection: leadsSection,
+      photoUrl: photoUrl,
+      bio: bio,
+      affiliations: i < 0 ? const [] : _team[i].affiliations,
+    );
+    if (i < 0) {
+      _team.add(saved);
+    } else {
+      _team[i] = saved;
+    }
+    return saved.id;
+  }
+
+  @override
+  Future<void> deleteTeamMember(String id) async =>
+      _team.removeWhere((t) => t.id == id);
 
   @override
   Future<TeamProfile?> myTeamMember() async => null;

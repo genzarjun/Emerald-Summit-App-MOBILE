@@ -11,7 +11,6 @@ import 'widgets/in_app_banner.dart';
 import 'screens/auth/auth_gate.dart';
 import 'screens/root_nav.dart';
 import 'screens/splash_screen.dart';
-import 'widgets/holiday_snow.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -98,8 +97,7 @@ class EmeraldSummitApp extends StatelessWidget {
             ),
           ),
           // Host the Instagram-style in-app banner above every screen.
-          // December to January 9: light snow over everything.
-          child: HolidaySnow(child: InAppBannerHost(child: child!)),
+          child: InAppBannerHost(child: child!),
         );
       },
       // The animated splash runs first, then hands off to the real first
