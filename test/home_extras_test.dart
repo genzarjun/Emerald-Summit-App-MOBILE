@@ -6,7 +6,9 @@ import 'package:emerald_summit/models/people.dart';
 import 'package:emerald_summit/screens/summit27_screen.dart';
 import 'package:emerald_summit/screens/team_editor_screen.dart';
 import 'package:emerald_summit/theme.dart';
+import 'package:emerald_summit/app_state.dart';
 import 'package:emerald_summit/widgets/holiday_snow.dart';
+import 'package:emerald_summit/screens/dashboard_screen.dart';
 import 'package:emerald_summit/widgets/home_about_sections.dart';
 
 Widget _app(Widget child) => MaterialApp(
@@ -77,5 +79,28 @@ void main() {
   ) async {
     await tester.pumpWidget(_app(HomeSnow(now: DateTime(2026, 12, 20))));
     expect(find.byType(SizedBox), findsWidgets);
+  });
+
+  testWidgets('no empty band between the Disciplines heading and grid', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await appState.loadCatalog();
+      await appState.loadSchedule();
+    });
+    // A phone with a notch and a home bar.
+    tester.view.physicalSize = const Size(402, 6000);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 62, bottom: 34);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(theme: EmeraldTheme.dark(), home: const DashboardScreen()),
+    );
+    await tester.pump(const Duration(seconds: 2));
+    final grid = find.byType(GridView);
+    final firstTile = find
+        .descendant(of: grid, matching: find.byType(GestureDetector))
+        .first;
+    expect(tester.getTopLeft(firstTile).dy, tester.getTopLeft(grid).dy);
   });
 }

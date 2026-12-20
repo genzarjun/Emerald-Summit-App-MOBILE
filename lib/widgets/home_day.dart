@@ -430,6 +430,9 @@ class DisciplinesRow extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               GridView.count(
+                // Without this the grid adds the screen's safe-area insets
+                // as padding, leaving empty bands above and below it.
+                padding: EdgeInsets.zero,
                 crossAxisCount: 2,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
