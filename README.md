@@ -1702,6 +1702,17 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **Experts page cards show About and tracks (Dec 19, 2026).** The
+  website's Experts page dropped its count line ("N experts are sharing
+  their time with Summit students this year."). Each card there now shows
+  the expert's About (six lines at most) and **Serving as an expert in**
+  with their tracks, without opening See more. Tracks are tiles, not
+  bullets: the discipline's icon in its color, the track name, the
+  discipline under it, and an arrow, opening the track. The See more
+  profile uses the same tiles (heading "Serving as an expert in", no count).
+  Track pages' cards stay compact. When the app builds its Experts subtab,
+  do the same (website: `ExpertTracks` and `ExpertCard`'s `detailed` in
+  `src/components/session/SessionExperts.tsx`).
 - [ ] **Team track links open a track, never a choice of slots (Dec 19,
   2026).** On the website a Team bio's track link opens Part 1, or Part 2
   once Part 1 is full (the earliest slot with a seat left), instead of a
@@ -1943,7 +1954,7 @@ the website-only list at the end. Tick an item off here when it lands.
 - [ ] **Experts page (Nov 23, 2026).** Every approved expert serving in at
   least one track, filled in by itself, with the same cards as a track page
   (photo, name, title, company, expertise, See more with bio, tracks and
-  LinkedIn), in name order, a count line, and discipline filter chips once
+  LinkedIn), in name order, and discipline filter chips once
   experts span more than one discipline. Empty: "Our experts will show up
   here as they sign up for tracks. Check back soon." On the website it's the
   public `/experts` page (landing nav **Experts**) and an **Experts** tab on
