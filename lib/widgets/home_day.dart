@@ -24,9 +24,20 @@ String dayKind(ScheduleEntry e) {
   };
 }
 
-/// The entry for [appState.upNext], or null.
+/// Whether Home shows Up next at [now]: from the day before the Summit
+/// (January 22 for Summit '27) on. Never while the Summit date is unset.
+bool upNextShownOn(DateTime now) {
+  final date = appState.summitStatus.date;
+  if (date == null) return false;
+  return !now.isBefore(DateTime(date.year, date.month, date.day - 1));
+}
+
+/// The entry for [appState.upNext], or null. Null before the day before the
+/// Summit, so nothing is marked Up next until then.
 ScheduleEntry? _nextEntry() {
-  final next = appState.upNext(DateTime.now());
+  final now = DateTime.now();
+  if (!upNextShownOn(now)) return null;
+  final next = appState.upNext(now);
   if (next == null) return null;
   for (final e in appState.scheduleEntries) {
     if (e.session.id == next.id) return e;
@@ -66,6 +77,7 @@ class _HeaderUpNextState extends State<HeaderUpNext> {
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
+        if (!upNextShownOn(DateTime.now())) return const SizedBox.shrink();
         final entry = _nextEntry();
         final hasDay = appState.scheduleEntries.isNotEmpty;
         const mint = Color(0xFF6EE7B7);
@@ -236,36 +248,42 @@ class YourDayCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Flexible(
-                    child: Text(
-                      'Your day',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                  // All the room the button leaves goes to the heading.
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Your day',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (entries.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.primary.withValues(alpha: .12),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              '${entries.length}',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: scheme.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  if (entries.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.primary.withValues(alpha: .12),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        '${entries.length}',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  const Spacer(),
                   TextButton(
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 8),

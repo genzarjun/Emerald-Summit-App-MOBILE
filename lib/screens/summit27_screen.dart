@@ -390,7 +390,15 @@ class _Summit27ScreenState extends State<Summit27Screen>
                 SegmentedButton<int>(
                   segments: [
                     for (var i = 0; i < _tabs.length; i++)
-                      ButtonSegment(value: i, label: Text(_tabs[i])),
+                      ButtonSegment(
+                        value: i,
+                        // One line always: shrink rather than wrap on
+                        // narrow phones or large text.
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(_tabs[i], maxLines: 1, softWrap: false),
+                        ),
+                      ),
                   ],
                   selected: {_tab},
                   showSelectedIcon: false,
