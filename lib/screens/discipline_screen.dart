@@ -9,7 +9,6 @@ import '../models/people.dart';
 import '../widgets/discipline_effects.dart';
 import '../widgets/discipline_intros.dart';
 import '../widgets/discipline_vibe.dart';
-import '../widgets/duotone_icon.dart';
 import '../widgets/eighth_grade_badge.dart';
 import '../widgets/expert_card.dart';
 import '../widgets/team_card.dart';
@@ -57,21 +56,12 @@ class DisciplineScreen extends StatefulWidget {
   State<DisciplineScreen> createState() => _DisciplineScreenState();
 }
 
-/// The session list filters.
-enum _Filter { all, open, morning, afternoon }
-
 /// The page's tabs, like the website's discipline page (no counts).
 enum _Tab { tracks, experts, team }
 
 class _DisciplineScreenState extends State<DisciplineScreen>
     with TickerProviderStateMixin {
   late final DisciplineVibe _vibe = DisciplineVibe.of(widget.discipline);
-
-  /// Pours the border in once the portal has opened.
-  late final AnimationController _intro = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  );
 
   /// Fades the session list in; replayed quickly when the filter changes.
   late final AnimationController _list = AnimationController(
@@ -88,7 +78,6 @@ class _DisciplineScreenState extends State<DisciplineScreen>
   static const double _worldRoom = 190;
   final _titleShown = ValueNotifier(false);
 
-  _Filter _filter = _Filter.all;
   _Tab _tab = _Tab.tracks;
   double _swipe = 0;
 
@@ -183,7 +172,6 @@ class _DisciplineScreenState extends State<DisciplineScreen>
     _scroll.addListener(() => _titleShown.value = _scroll.offset > 120);
     Future<void>.delayed(const Duration(milliseconds: 280), () {
       if (!mounted) return;
-      _intro.forward();
       _list.forward();
     });
   }
@@ -196,27 +184,10 @@ class _DisciplineScreenState extends State<DisciplineScreen>
 
   @override
   void dispose() {
-    _intro.dispose();
     _list.dispose();
     _scroll.dispose();
     _titleShown.dispose();
     super.dispose();
-  }
-
-  void _setFilter(_Filter f) {
-    if (f == _filter) return;
-    HapticFeedback.selectionClick();
-    setState(() => _filter = f);
-    _list.forward(from: 0);
-  }
-
-  bool _matches(Session s) {
-    return switch (_filter) {
-      _Filter.all => true,
-      _Filter.open => !s.isFull,
-      _Filter.morning => s.startMinutes < 12 * 60,
-      _Filter.afternoon => s.startMinutes >= 12 * 60,
-    };
   }
 
   @override
@@ -247,7 +218,7 @@ class _DisciplineScreenState extends State<DisciplineScreen>
         final byTime = a.startMinutes.compareTo(b.startMinutes);
         return byTime != 0 ? byTime : a.title.compareTo(b.title);
       });
-    final shown = sessions.where(_matches).toList();
+    final shown = sessions;
 
     // Group by start time, the way event listings do.
     final groups = <String, List<Session>>{};
@@ -321,7 +292,6 @@ class _DisciplineScreenState extends State<DisciplineScreen>
           : null,
       body: Stack(
         children: [
-          Positioned.fill(child: AmbientMotif(vibe: _vibe)),
           // The discipline's world above the title. It rises and dims as
           // the page scrolls, like the website's.
           Positioned(
@@ -393,9 +363,6 @@ class _DisciplineScreenState extends State<DisciplineScreen>
                 ),
               if (_tab == _Tab.tracks) ...[
                 SliverToBoxAdapter(
-                  child: _FilterBar(filter: _filter, onFilter: _setFilter),
-                ),
-                SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
                     child: Column(
@@ -427,10 +394,6 @@ class _DisciplineScreenState extends State<DisciplineScreen>
                 if (sessions.isEmpty)
                   const SliverToBoxAdapter(
                     child: _EmptyNote('No tracks in this discipline yet.'),
-                  )
-                else if (shown.isEmpty)
-                  const SliverToBoxAdapter(
-                    child: _EmptyNote('No tracks match this filter.'),
                   ),
               ],
               ...slivers,
@@ -440,11 +403,6 @@ class _DisciplineScreenState extends State<DisciplineScreen>
                 ),
               ),
             ],
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: FlowingBorder(vibe: _vibe, intro: _intro),
-            ),
           ),
           // Swipe back from the left edge (the portal route has no built-in
           // back gesture).
@@ -568,20 +526,15 @@ class DisciplineBadge extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Color.lerp(vibe.background, vibe.accent, .18),
+        color: vibe.background,
         borderRadius: BorderRadius.circular(size * .28),
         border: Border.all(color: vibe.accent.withValues(alpha: .45)),
       ),
-      child: switch (vibe.mark) {
-        final DuotoneIconData mark => DuotoneIcon(
-          mark,
-          size: size * .58,
-          color: vibe.accent,
-          fillColor: vibe.accent2,
-          fillOpacity: .4,
-        ),
-        null => Icon(discipline.icon, size: size * .52, color: vibe.accent),
-      },
+      clipBehavior: Clip.antiAlias,
+      // The discipline's own 3D world in miniature, never an icon.
+      child: ExcludeSemantics(
+        child: DisciplineWorld(vibe: vibe, focus: Alignment.center),
+      ),
     );
   }
 }
@@ -676,50 +629,6 @@ class _TabBar extends StatelessWidget {
             item(_Tab.team, 'Team'),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _FilterBar extends StatelessWidget {
-  const _FilterBar({required this.filter, required this.onFilter});
-  final _Filter filter;
-  final void Function(_Filter) onFilter;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget chip(String label, bool selected, VoidCallback onTap) => Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        showCheckmark: false,
-        onSelected: (_) => onTap(),
-      ),
-    );
-    return SizedBox(
-      height: 60,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(20, 10, 12, 10),
-        children: [
-          chip('All', filter == _Filter.all, () => onFilter(_Filter.all)),
-          chip(
-            'Open seats',
-            filter == _Filter.open,
-            () => onFilter(_Filter.open),
-          ),
-          chip(
-            'Morning',
-            filter == _Filter.morning,
-            () => onFilter(_Filter.morning),
-          ),
-          chip(
-            'Afternoon',
-            filter == _Filter.afternoon,
-            () => onFilter(_Filter.afternoon),
-          ),
-        ],
       ),
     );
   }

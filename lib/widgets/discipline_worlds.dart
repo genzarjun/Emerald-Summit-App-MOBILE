@@ -464,20 +464,6 @@ class WorldPainter extends CustomPainter {
         1,
       );
     }
-    // Data bits rising around it.
-    final n = compact ? 10 : 22;
-    for (var i = 0; i < n; i++) {
-      final x = (_seeds[i + 40] - .5) * 2.4;
-      final z = (_seeds[i + 80] - .5) * 2.4;
-      final y =
-          _fract(t * (.12 + _seeds[i + 120] * .15) + _seeds[i]) * 2.6 - 1.2;
-      sc.dot(
-        V3(x, y, z),
-        1.4,
-        vibe.accent.withValues(alpha: .7 * (1 - (y + 1.2) / 2.6)),
-        glow: .5,
-      );
-    }
     sc.paint(canvas);
   }
 

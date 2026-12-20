@@ -743,7 +743,7 @@ class DisciplinePortalRoute<T> extends PageRouteBuilder<T> {
     );
     final contentIn = CurvedAnimation(
       parent: animation,
-      curve: const Interval(.35, 1, curve: Curves.easeOut),
+      curve: const Interval(.15, .6, curve: Curves.easeOut),
     );
     return AnimatedBuilder(
       animation: grow,

@@ -23,7 +23,7 @@ int _sceneMs(WorldKind k) => switch (k) {
   _ => 2000,
 };
 
-const _blurInMs = 250;
+const _fadeInMs = 160;
 const _clearMs = 1300;
 
 /// Whether opening [disciplineId] should play its scene now.
@@ -119,14 +119,15 @@ class DisciplineIntro extends StatefulWidget {
     required this.disciplineId,
     required this.vibe,
     required this.onDone,
-    this.delay = const Duration(milliseconds: 420),
+    this.delay = Duration.zero,
   });
 
   final String disciplineId;
   final DisciplineVibe vibe;
   final VoidCallback onDone;
 
-  /// Wait for the page's circle reveal before starting.
+  /// How long to wait before the scene starts. By default it starts at
+  /// once, while the page's circle reveal is still growing.
   final Duration delay;
 
   @override
@@ -154,11 +155,16 @@ class _DisciplineIntroState extends State<DisciplineIntro>
     _c.addStatusListener((s) {
       if (s == AnimationStatus.completed) widget.onDone();
     });
-    Future<void>.delayed(widget.delay, () {
-      if (!mounted) return;
-      setState(() => _started = true);
+    if (widget.delay == Duration.zero) {
+      _started = true;
       _c.forward();
-    });
+    } else {
+      Future<void>.delayed(widget.delay, () {
+        if (!mounted) return;
+        setState(() => _started = true);
+        _c.forward();
+      });
+    }
   }
 
   void _onTick() {
@@ -205,27 +211,23 @@ class _DisciplineIntroState extends State<DisciplineIntro>
         animation: _c,
         builder: (context, _) {
           final ms = _c.value * (_scene + _clearMs);
-          final blurIn = _started ? (ms / _blurInMs).clamp(0.0, 1.0) : 0.0;
+          final sceneIn = _started ? (ms / _fadeInMs).clamp(0.0, 1.0) : 0.0;
           final clear = Curves.easeInOut.transform(
             ((ms - _scene) / _clearMs).clamp(0, 1),
           );
           final p = (ms / _scene).clamp(0.0, 1.0);
-          final sigma = 16 * blurIn * (1 - clear);
           return Stack(
             fit: StackFit.expand,
             children: [
-              if (sigma > .2)
-                BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-                  child: ColoredBox(
-                    color: widget.vibe.background.withValues(
-                      alpha: .55 * blurIn * (1 - clear),
-                    ),
-                  ),
+              // The page stays hidden behind the scene, then shows through
+              // as the scene clears: the opening first, then the tracks.
+              if (clear < 1)
+                ColoredBox(
+                  color: widget.vibe.background.withValues(alpha: 1 - clear),
                 ),
               if (_started && clear < 1)
                 Opacity(
-                  opacity: (1 - clear) * blurIn,
+                  opacity: (1 - clear) * sceneIn,
                   child: Transform.scale(
                     scale: 1 + .08 * clear,
                     child: ImageFiltered(

@@ -219,7 +219,7 @@ class _DisciplineListingState extends State<_DisciplineListing> {
                 children: [
                   Positioned.fill(child: ColoredBox(color: vibe.background)),
                   Positioned.fill(
-                    child: AmbientMotif(vibe: vibe, compact: true),
+                    child: DisciplineWorld(vibe: vibe, compact: true),
                   ),
                   // Keep the text side calm so it always reads.
                   Positioned.fill(

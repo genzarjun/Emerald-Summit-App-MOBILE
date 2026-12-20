@@ -8,7 +8,10 @@ import 'package:emerald_summit/screens/discipline_screen.dart';
 import 'package:emerald_summit/screens/discover_screen.dart';
 import 'package:emerald_summit/screens/schedule_screen.dart';
 import 'package:emerald_summit/theme.dart';
+import 'package:emerald_summit/widgets/discipline_effects.dart';
+import 'package:emerald_summit/widgets/discipline_intros.dart';
 import 'package:emerald_summit/widgets/discipline_vibe.dart';
+import 'package:emerald_summit/widgets/discipline_worlds.dart';
 
 void main() {
   setUp(() async {
@@ -53,18 +56,67 @@ void main() {
     expect(find.textContaining('No tracks match'), findsOneWidget);
   });
 
-  testWidgets('each discipline page renders and filters without errors', (
+  // Runs first: an opening plays only once per discipline per run.
+  testWidgets('a discipline opening covers the page from the first frame', (
+    tester,
+  ) async {
+    final d = appState.disciplines.firstWhere(
+      (d) => worldFor(DisciplineVibe.of(d)) != WorldKind.emerald,
+    );
+    await tester.pumpWidget(host(DisciplineScreen(discipline: d)));
+    await tester.pump(const Duration(milliseconds: 16));
+    // The scene is already drawing, over a solid cover that hides the
+    // tracks until it clears.
+    expect(find.byType(DisciplineIntro), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(DisciplineIntro),
+        matching: find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is IntroPainter,
+        ),
+      ),
+      findsOneWidget,
+    );
+    final cover = tester.widget<ColoredBox>(
+      find
+          .descendant(
+            of: find.byType(DisciplineIntro),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    );
+    expect(cover.color.a, 1);
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.byType(DisciplineIntro), findsNothing);
+  });
+
+  testWidgets('discipline cards and badges show 3D worlds, never icons', (
+    tester,
+  ) async {
+    await tester.pumpWidget(host(const DiscoverScreen()));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(AmbientMotif), findsNothing);
+    expect(find.byType(DisciplineWorld), findsWidgets);
+    final badges = find.byType(DisciplineBadge);
+    expect(badges, findsWidgets);
+    expect(
+      find.descendant(of: badges, matching: find.byType(Icon)),
+      findsNothing,
+    );
+  });
+
+  testWidgets('each discipline page renders without filters or side border', (
     tester,
   ) async {
     for (final Discipline d in appState.disciplines) {
       await tester.pumpWidget(host(DisciplineScreen(discipline: d)));
-      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 4));
       expect(tester.takeException(), isNull, reason: d.name);
-      expect(find.text('Open seats'), findsOneWidget);
-
-      await tester.tap(find.text('Afternoon'));
-      await tester.pump(const Duration(seconds: 1));
-      expect(tester.takeException(), isNull, reason: '${d.name} afternoon');
+      expect(find.text('Tracks'), findsOneWidget, reason: d.name);
+      expect(find.text('Open seats'), findsNothing, reason: d.name);
+      expect(find.text('Afternoon'), findsNothing, reason: d.name);
+      expect(find.byType(FlowingBorder), findsNothing, reason: d.name);
+      expect(find.byType(AmbientMotif), findsNothing, reason: d.name);
     }
   });
 

@@ -6,7 +6,7 @@ import '../app_state.dart';
 import '../models/people.dart';
 import '../screens/session_detail_screen.dart';
 import 'discipline_vibe.dart';
-import 'duotone_icon.dart';
+import 'discipline_effects.dart';
 
 /// One expert card, the same everywhere (Experts page, a discipline's Experts
 /// tab, track pages), like the website's `ExpertCard`: photo, name, title,
@@ -225,25 +225,14 @@ class ExpertTrackTile extends StatelessWidget {
                 Container(
                   width: 32,
                   height: 32,
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
-                    color: vibe.accent.withValues(alpha: .16),
+                    color: vibe.background,
                     borderRadius: BorderRadius.circular(9),
                   ),
-                  child: Center(
-                    child: switch (vibe.mark) {
-                      final DuotoneIconData mark => DuotoneIcon(
-                        mark,
-                        size: 18,
-                        color: vibe.accent,
-                        fillColor: vibe.accent2,
-                        fillOpacity: .4,
-                      ),
-                      null => Icon(
-                        discipline?.icon ?? Icons.category,
-                        size: 18,
-                        color: vibe.accent,
-                      ),
-                    },
+                  // The discipline's 3D world in miniature, never an icon.
+                  child: ExcludeSemantics(
+                    child: DisciplineWorld(vibe: vibe, focus: Alignment.center),
                   ),
                 ),
                 const SizedBox(width: 10),

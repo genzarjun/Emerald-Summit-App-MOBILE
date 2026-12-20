@@ -169,7 +169,7 @@ class _TrackCalendarState extends State<TrackCalendar> {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: AmbientMotif(vibe: vibe, compact: true),
+                    child: DisciplineWorld(vibe: vibe, compact: true),
                   ),
                   Positioned.fill(
                     child: ColoredBox(

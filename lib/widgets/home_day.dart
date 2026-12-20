@@ -472,7 +472,11 @@ class _DisciplineTile extends StatelessWidget {
               Positioned.fill(child: ColoredBox(color: vibe.background)),
               Positioned.fill(
                 bottom: 50,
-                child: AmbientMotif(vibe: vibe, compact: true),
+                child: DisciplineWorld(
+                  vibe: vibe,
+                  compact: true,
+                  focus: const Alignment(0, .1),
+                ),
               ),
               Positioned.fill(
                 child: DecoratedBox(

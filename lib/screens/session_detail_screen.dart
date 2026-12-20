@@ -203,12 +203,8 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           ),
           body: Stack(
             children: [
-              Positioned.fill(child: AmbientMotif(vibe: vibe)),
               Positioned.fill(
                 child: single ? views.first : TabBarView(children: views),
-              ),
-              Positioned.fill(
-                child: IgnorePointer(child: FlowingBorder(vibe: vibe)),
               ),
               // Swipe back from the left edge (the portal route has no
               // built-in back gesture).
