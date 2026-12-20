@@ -257,6 +257,9 @@ No. Present your idea or project, where it stands so far, and your next steps, t
 **Why doesn't the Summit give out awards?**
 Awards would only tell you who won. You'd lose the feedback: what you did well, where you can improve, and whether your plan needs to change. The Summit is about learning and meeting experts and peers. Every participant gets a certificate of participation.
 
+**What will I take away from the Summit?**
+Personal feedback from industry professionals, educators, and mentors on what you did well and where to go next, new connections across schools and disciplines, and a clearer sense of direction for your project. Families and guests get to see interdisciplinary learning in action.
+
 **Do I have to go to a Tri-Valley school?**
 No. It's open to all high school students who want to take part. Past attendance has come mostly from Tri-Valley schools.
 

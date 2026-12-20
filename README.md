@@ -2318,8 +2318,9 @@ has it too since Nov 14, 2026; see below.
   away from the Summit?** (personal feedback from industry professionals,
   educators and mentors, new connections across schools and disciplines, a
   clearer direction for the project; families see interdisciplinary
-  learning in action). It is not in knowledge.md yet.
-  **Not live yet:** upload the knowledge file and redeploy `archie-chat`.
+  learning in action). Added to knowledge.md on Dec 20, 2026.
+  `archie-chat` was redeployed on Dec 20, 2026. **Not live yet:** upload
+  knowledge.md to the private `archie` Storage bucket.
 - [x] **Home: smaller slideshow, no Tracks or Explore rows, three new sections.** The
   website's dashboard slideshow is now 2:1 (was 16:9) and takes less of the
   row beside the quote card. The Tracks strip under Your day, with its
