@@ -647,7 +647,13 @@ List<(TeamSection, List<TeamProfile>)> teamSections(
     return best;
   }
 
-  final sorted = [...members]..sort((a, b) => rank(a).compareTo(rank(b)));
+  // Ties keep the order they came in (Dart's sort isn't stable past 32).
+  final order = {for (var i = 0; i < members.length; i++) members[i]: i};
+  final sorted = [...members]
+    ..sort((a, b) {
+      final byRank = rank(a).compareTo(rank(b));
+      return byRank != 0 ? byRank : order[a]!.compareTo(order[b]!);
+    });
   return [
     for (final s in TeamSection.values)
       (

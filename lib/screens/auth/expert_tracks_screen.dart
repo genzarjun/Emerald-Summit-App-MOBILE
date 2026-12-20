@@ -46,10 +46,31 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
       for (final id in [...removed, ...added]) {
         final s = byId[id];
         if (s == null) continue;
+        final adding = added.contains(id);
+        var wasSpectating = false;
+        // A track they spectate is already on their day; toggling it would
+        // remove that seat. Swap it: leave as spectator, then join as expert.
+        if (adding &&
+            appState.participationOf(id) == ParticipationType.spectator) {
+          final left = await appState.toggle(
+            s,
+            type: ParticipationType.spectator,
+          );
+          if (left.outcome != AddOutcome.removed) {
+            failed.add(
+              '${s.title}: ${left.message ?? 'This track could not be added.'}',
+            );
+            continue;
+          }
+          wasSpectating = true;
+        }
         final res = await appState.toggle(s, type: ParticipationType.expert);
         final ok =
-            res.outcome == AddOutcome.added ||
-            res.outcome == AddOutcome.removed;
+            res.outcome == (adding ? AddOutcome.added : AddOutcome.removed);
+        if (!ok && wasSpectating) {
+          // Put their spectator seat back so the track stays on their day.
+          await appState.toggle(s, type: ParticipationType.spectator);
+        }
         if (!ok) {
           failed.add(
             '${s.title}: ${switch (res.outcome) {

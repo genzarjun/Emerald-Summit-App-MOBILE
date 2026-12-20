@@ -44,7 +44,8 @@ class ExpertCard extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: EdgeInsets.only(
-                            right: e.linkedInUrl != null ? 28 : 0),
+                          right: e.linkedInUrl != null ? 28 : 0,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -52,24 +53,31 @@ class ExpertCard extends StatelessWidget {
                               e.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w700),
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             if (e.title != null)
-                              Text(e.title!,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall),
+                              Text(
+                                e.title!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
                             if (e.company != null)
-                              Text(e.company!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: muted),
+                              Text(
+                                e.company!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: muted,
+                              ),
                             if (e.expertise != null) ...[
                               const SizedBox(height: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 2),
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: accent.withValues(alpha: .14),
                                   borderRadius: BorderRadius.circular(20),
@@ -95,8 +103,10 @@ class ExpertCard extends StatelessWidget {
                 ],
                 if (e.tracks.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Text('Serving as an expert in',
-                      style: theme.textTheme.labelLarge),
+                  Text(
+                    'Serving as an expert in',
+                    style: theme.textTheme.labelLarge,
+                  ),
                   const SizedBox(height: 6),
                   for (final t in e.tracks) ExpertTrackTile(track: t),
                 ],
@@ -110,8 +120,10 @@ class ExpertCard extends StatelessWidget {
               child: IconButton(
                 tooltip: '${e.name} on LinkedIn',
                 visualDensity: VisualDensity.compact,
-                onPressed: () => launchUrl(Uri.parse(e.linkedInUrl!),
-                    mode: LaunchMode.externalApplication),
+                onPressed: () => launchUrl(
+                  Uri.parse(e.linkedInUrl!),
+                  mode: LaunchMode.externalApplication,
+                ),
                 icon: const LinkedInIcon(size: 20),
               ),
             ),
@@ -138,38 +150,41 @@ class _ExpertAboutState extends State<_ExpertAbout> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final style = theme.textTheme.bodyMedium;
-    return LayoutBuilder(builder: (context, box) {
-      final painter = TextPainter(
-        text: TextSpan(text: widget.bio, style: style),
-        maxLines: 6,
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout(maxWidth: box.maxWidth);
-      final long = painter.didExceedMaxLines;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('About', style: theme.textTheme.labelLarge),
-          const SizedBox(height: 4),
-          Text(
-            widget.bio,
-            style: style,
-            maxLines: _open ? null : 6,
-            overflow: _open ? null : TextOverflow.ellipsis,
-          ),
-          if (long)
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(0, 32),
-                foregroundColor: widget.accent,
-              ),
-              onPressed: () => setState(() => _open = !_open),
-              child: Text(_open ? 'See less' : 'See more'),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final painter = TextPainter(
+          text: TextSpan(text: widget.bio, style: style),
+          maxLines: 6,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: box.maxWidth);
+        final long = painter.didExceedMaxLines;
+        painter.dispose();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('About', style: theme.textTheme.labelLarge),
+            const SizedBox(height: 4),
+            Text(
+              widget.bio,
+              style: style,
+              maxLines: _open ? null : 6,
+              overflow: _open ? null : TextOverflow.ellipsis,
             ),
-        ],
-      );
-    });
+            if (long)
+              TextButton(
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 32),
+                  foregroundColor: widget.accent,
+                ),
+                onPressed: () => setState(() => _open = !_open),
+                child: Text(_open ? 'See less' : 'See more'),
+              ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -186,10 +201,13 @@ class ExpertTrackTile extends StatelessWidget {
     final discipline = appState.disciplines
         .where((d) => d.id == track.disciplineId)
         .firstOrNull;
-    final vibe =
-        DisciplineVibe.forKey(track.disciplineId, name: discipline?.name ?? '');
-    final session =
-        appState.allSessions.where((s) => s.id == track.id).firstOrNull;
+    final vibe = DisciplineVibe.forKey(
+      track.disciplineId,
+      name: discipline?.name ?? '',
+    );
+    final session = appState.allSessions
+        .where((s) => s.id == track.id)
+        .firstOrNull;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
@@ -213,13 +231,18 @@ class ExpertTrackTile extends StatelessWidget {
                   ),
                   child: Center(
                     child: switch (vibe.mark) {
-                      final DuotoneIconData mark => DuotoneIcon(mark,
-                          size: 18,
-                          color: vibe.accent,
-                          fillColor: vibe.accent2,
-                          fillOpacity: .4),
-                      null => Icon(discipline?.icon ?? Icons.category,
-                          size: 18, color: vibe.accent),
+                      final DuotoneIconData mark => DuotoneIcon(
+                        mark,
+                        size: 18,
+                        color: vibe.accent,
+                        fillColor: vibe.accent2,
+                        fillOpacity: .4,
+                      ),
+                      null => Icon(
+                        discipline?.icon ?? Icons.category,
+                        size: 18,
+                        color: vibe.accent,
+                      ),
                     },
                   ),
                 ),
@@ -228,20 +251,29 @@ class ExpertTrackTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(track.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w600)),
+                      Text(
+                        track.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       if (discipline != null)
-                        Text(discipline.name,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant)),
+                        Text(
+                          discipline.name,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                     ],
                   ),
                 ),
-                Icon(Icons.arrow_forward,
-                    size: 18, color: theme.colorScheme.onSurfaceVariant),
+                Icon(
+                  Icons.arrow_forward,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ],
             ),
           ),
@@ -347,11 +379,15 @@ class ExpertList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodyMedium
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     if (error) {
-      return Text("Couldn't load the experts. Check your connection and try "
-          'again.', style: muted);
+      return Text(
+        "Couldn't load the experts. Check your connection and try "
+        'again.',
+        style: muted,
+      );
     }
     final list = experts;
     if (list == null) {

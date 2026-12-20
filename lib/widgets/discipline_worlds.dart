@@ -293,6 +293,7 @@ class Scene3D {
             textDirection: TextDirection.ltr,
           )..layout();
           tp.paint(canvas, p.pts.first - Offset(tp.width / 2, tp.height / 2));
+          tp.dispose();
         case _PrimKind.leaf:
           canvas.save();
           canvas.translate(p.pts.first.dx, p.pts.first.dy);

@@ -366,7 +366,7 @@ class AnnouncementActionsMenu extends StatelessWidget {
             builder: (_) => AnnouncementComposeScreen(editing: item),
           ),
         );
-        if (closePage) navigator.pop();
+      // The detail page reads the live list, so it shows the saved edit.
       case _Action.hide:
         final confirmed = await showDialog<bool>(
           context: context,

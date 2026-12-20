@@ -423,6 +423,7 @@ class IntroPainter extends CustomPainter {
             Paint()..color = vibe.accent,
           );
         }
+        tp.dispose();
       }
       // Scanlines.
       final scan = Paint()..color = Colors.black.withValues(alpha: .18);
@@ -650,6 +651,7 @@ class IntroPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, Offset(-tp.width / 2, -u * .42 - tp.height / 2));
+    tp.dispose();
   }
 
   // ---- BioSphere: a brain taking shape -------------------------------------
@@ -1553,6 +1555,7 @@ class IntroPainter extends CustomPainter {
         canvas.translate(from.dx, from.dy);
         canvas.rotate((to - from).direction);
         tp.paint(canvas, Offset(0, -tp.height / 2));
+        tp.dispose();
         canvas.restore();
         if (letters < 1) brush = from + (to - from) * letters;
       }

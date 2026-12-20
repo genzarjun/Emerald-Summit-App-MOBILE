@@ -145,6 +145,7 @@ class _TeamProfileScreenState extends State<TeamProfileScreen> {
         _photoUrl,
       );
       if (!ok) {
+        if (!mounted) return;
         setState(() {
           _busy = false;
           _error = 'Your account is no longer linked to this Team profile.';

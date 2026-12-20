@@ -104,13 +104,14 @@ class _ConfirmByEmailState extends State<_ConfirmByEmail> {
       _error = null;
     });
     try {
-      // The headshot is public; take it down with the account. Team photos
-      // stay, since the Team page belongs to the organizers.
       final uid = appState.profile?.id;
+      await peopleRepository.deleteMyAccount();
+      // The headshot is public, so take it down too, but only once the
+      // account is really gone. The session token still works for this
+      // call. Team photos stay, since the Team page is the organizers'.
       if (uid != null && uid.isNotEmpty) {
         await peopleRepository.removeOtherPhotos('expert_photos', uid, null);
       }
-      await peopleRepository.deleteMyAccount();
       if (mounted) Navigator.pop(context, true);
     } on AccountDeleteException catch (e) {
       if (mounted) {

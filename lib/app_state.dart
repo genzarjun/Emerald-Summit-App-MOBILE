@@ -530,6 +530,11 @@ class AppState extends ChangeNotifier {
   List<ExpertFeedback> myFeedback = const [];
   bool? myEafInterest;
 
+  /// Whether the user holds any expert seat. Reads registrations only, so it
+  /// is right before the catalog finishes loading.
+  bool get hasExpertRegistration =>
+      _myRegistrations.values.contains(ParticipationType.expert);
+
   /// Sessions the signed-in user registered for as an expert.
   List<Session> get myExpertSessions => [
     for (final s in allSessions)
@@ -1547,6 +1552,7 @@ class AppState extends ChangeNotifier {
     await _unsubscribeAnnouncements();
     await _unsubscribeNotifications();
     await authService.signOut();
+    signInOnlyExisting = false;
     profile = null;
     profileLoadFailed = false;
     summitStatus = SummitStatus.unknown;

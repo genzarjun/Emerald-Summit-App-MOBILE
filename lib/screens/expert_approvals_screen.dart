@@ -432,6 +432,7 @@ class _AdminEditExpertState extends State<_AdminEditExpert> {
         details,
       );
       if (!ok) {
+        if (!mounted) return;
         setState(() {
           _busy = false;
           _error = 'This account is no longer an expert.';
@@ -543,6 +544,7 @@ class _AdminEditTracksState extends State<_AdminEditTracks> {
         navigator.pop(true);
         return;
       }
+      if (!mounted) return;
       setState(() {
         _busy = false;
         _error = res.outcome.message(res.trackTitle);

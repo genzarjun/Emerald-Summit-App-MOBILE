@@ -156,35 +156,10 @@ class _DisciplineScreenState extends State<DisciplineScreen>
 
   /// Organizers: changes the discipline's description (its tagline).
   Future<void> _editDescription(Discipline d) async {
-    final text = TextEditingController(text: d.tagline);
     final saved = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Edit description'),
-        content: TextField(
-          controller: text,
-          autofocus: true,
-          minLines: 2,
-          maxLines: 5,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            hintText: 'What this discipline covers',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(text.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (_) => _TaglineDialog(initial: d.tagline),
     );
-    text.dispose();
     if (saved == null || saved == d.tagline || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -984,6 +959,55 @@ class _EmptyNote extends StatelessWidget {
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodyLarge,
       ),
+    );
+  }
+}
+
+/// The organizer's description editor. Owns its controller so the field can
+/// still rebuild while the dialog animates out.
+class _TaglineDialog extends StatefulWidget {
+  const _TaglineDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_TaglineDialog> createState() => _TaglineDialogState();
+}
+
+class _TaglineDialogState extends State<_TaglineDialog> {
+  late final _text = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit description'),
+      content: TextField(
+        controller: _text,
+        autofocus: true,
+        minLines: 2,
+        maxLines: 5,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(
+          hintText: 'What this discipline covers',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_text.text.trim()),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

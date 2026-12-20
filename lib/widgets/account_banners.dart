@@ -24,7 +24,7 @@ class AccountBanners extends StatelessWidget {
         final showNoTrack =
             !appState.needsExpertApproval &&
             appState.scheduleLoaded &&
-            appState.myExpertSessions.isEmpty &&
+            !appState.hasExpertRegistration &&
             !appState.bannerDismissed(expertNoTrackBannerDismissedKey);
         if (!showBeamentor && !showNoTrack) return const SizedBox.shrink();
         return Column(

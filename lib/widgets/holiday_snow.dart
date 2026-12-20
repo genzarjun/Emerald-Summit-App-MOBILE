@@ -54,9 +54,12 @@ class _Snowfall extends StatefulWidget {
 class _SnowfallState extends State<_Snowfall>
     with SingleTickerProviderStateMixin {
   final _clock = ValueNotifier<double>(0);
-  late final Ticker _ticker = createTicker(
-    (e) => _clock.value = e.inMicroseconds / 1e6,
-  );
+  // Snow drifts slowly, so 30 frames a second looks the same as 60 and
+  // halves the drawing work while it's on screen all month.
+  late final Ticker _ticker = createTicker((e) {
+    final t = e.inMicroseconds / 1e6;
+    if (t - _clock.value >= 1 / 30) _clock.value = t;
+  });
   static final _flakes = () {
     final r = math.Random(1210);
     return [for (var i = 0; i < 42; i++) _Flake(r)];
