@@ -13,7 +13,7 @@ import 'supabase_config.dart';
 /// Supabase implementation of [AuthService] (passwordless email OTP). Maps
 /// Supabase's [AuthException] onto the neutral [AuthFailure] so callers never
 /// see a backend-specific error type.
-class SupabaseAuthService implements AuthService {
+class SupabaseAuthService implements LinkedInSignIn {
   SupabaseAuthService(this._client);
 
   final SupabaseClient _client;
@@ -26,8 +26,8 @@ class SupabaseAuthService implements AuthService {
   // emitted during that re-subscribe gap was lost — leaving the app stuck on the
   // sign-in screen (black over the splash background) until an app resume made
   // Supabase re-emit. A stable instance keeps one live subscription throughout.
-  late final Stream<void> _authStateChanges =
-      _client.auth.onAuthStateChange.map((_) {});
+  late final Stream<void> _authStateChanges = _client.auth.onAuthStateChange
+      .map((_) {});
 
   @override
   Stream<void> get authStateChanges => _authStateChanges;
@@ -44,14 +44,18 @@ class SupabaseAuthService implements AuthService {
   @override
   Future<void> sendEmailOtp(String email, {bool createAccount = true}) async {
     try {
-      await _client.auth
-          .signInWithOtp(email: email, shouldCreateUser: createAccount);
+      await _client.auth.signInWithOtp(
+        email: email,
+        shouldCreateUser: createAccount,
+      );
     } on AuthException catch (e) {
       // Supabase's answer when shouldCreateUser is false and the email is new.
       if (!createAccount &&
           (e.code == 'otp_disabled' ||
-              RegExp('signups not allowed', caseSensitive: false)
-                  .hasMatch(e.message))) {
+              RegExp(
+                'signups not allowed',
+                caseSensitive: false,
+              ).hasMatch(e.message))) {
         throw const NoAccountFailure();
       }
       throw AuthFailure(e.message);
@@ -136,6 +140,30 @@ class SupabaseAuthService implements AuthService {
   }
 
   @override
+  bool get supportsLinkedInSignIn => SupabaseConfig.linkedInSignInEnabled;
+
+  @override
+  Future<void> signInWithLinkedIn() async {
+    if (!SupabaseConfig.linkedInSignInEnabled) {
+      throw const AuthFailure('LinkedIn sign-in is not set up yet.');
+    }
+    try {
+      // Same as the website: Supabase joins a LinkedIn identity to an
+      // existing account with the same verified email.
+      final opened = await _client.auth.signInWithOAuth(
+        OAuthProvider.linkedinOidc,
+        redirectTo: SupabaseConfig.linkedInRedirect,
+        authScreenLaunchMode: LaunchMode.externalApplication,
+      );
+      if (!opened) {
+        throw const AuthFailure("Couldn't open LinkedIn. Try again.");
+      }
+    } on AuthException catch (e) {
+      throw AuthFailure(e.message);
+    }
+  }
+
+  @override
   bool get supportsGoogleSignIn => SupabaseConfig.googleSignInEnabled;
 
   @override
@@ -208,7 +236,9 @@ class SupabaseAuthService implements AuthService {
         'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
     final random = Random.secure();
     return List.generate(
-        length, (_) => charset[random.nextInt(charset.length)]).join();
+      length,
+      (_) => charset[random.nextInt(charset.length)],
+    ).join();
   }
 
   @override

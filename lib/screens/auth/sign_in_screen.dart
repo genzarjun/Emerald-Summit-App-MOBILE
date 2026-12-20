@@ -234,6 +234,36 @@ class _SignInScreenState extends State<SignInScreen> {
     });
   }
 
+  /// Experts can bring their name and photo from LinkedIn (the website's
+  /// button). The browser takes over; the auth gate picks up the session
+  /// when LinkedIn sends them back.
+  bool get _offerLinkedIn {
+    final auth = authService;
+    return widget.role == SummitRole.expert &&
+        auth is LinkedInSignIn &&
+        auth.supportsLinkedInSignIn;
+  }
+
+  Future<void> _signInWithLinkedIn() async {
+    final auth = authService;
+    if (auth is! LinkedInSignIn) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    appState.signInOnlyExisting = !_createAccount;
+    try {
+      await auth.signInWithLinkedIn();
+    } on AuthFailure catch (e) {
+      appState.signInOnlyExisting = false;
+      if (!mounted) return;
+      setState(() => _error = e.message);
+    }
+    // The browser is open (or failed to open); keep the screen usable in
+    // case they come back without signing in.
+    if (mounted) setState(() => _busy = false);
+  }
+
   Future<void> _signInWithGoogle() async {
     setState(() {
       _busy = true;
@@ -457,7 +487,7 @@ class _SignInScreenState extends State<SignInScreen> {
           onPressed: _busy ? null : _sendCode,
           child: _busy ? const _ButtonSpinner() : const Text('Email me a code'),
         ),
-        if (authService.supportsGoogleSignIn) ...[
+        if (authService.supportsGoogleSignIn || _offerLinkedIn) ...[
           const SizedBox(height: 20),
           Row(
             children: [
@@ -475,11 +505,24 @@ class _SignInScreenState extends State<SignInScreen> {
             ],
           ),
           const SizedBox(height: 20),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _signInWithGoogle,
-            icon: const Icon(Icons.g_mobiledata, size: 28),
-            label: const Text('Continue with Google'),
-          ),
+          if (_offerLinkedIn) ...[
+            FilledButton.icon(
+              onPressed: _busy ? null : _signInWithLinkedIn,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF0A66C2),
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.work_outline),
+              label: const Text('Continue with LinkedIn'),
+            ),
+            if (authService.supportsGoogleSignIn) const SizedBox(height: 12),
+          ],
+          if (authService.supportsGoogleSignIn)
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _signInWithGoogle,
+              icon: const Icon(Icons.g_mobiledata, size: 28),
+              label: const Text('Continue with Google'),
+            ),
         ],
       ],
     );

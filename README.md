@@ -988,6 +988,15 @@ Times, time display and clash checks are unchanged. Setting the constant to
 - **Loading screen** ([summit_loading.dart](lib/widgets/summit_loading.dart)):
   the account load shows the logo, the six discipline colors and a Summit
   fact that changes every 5 seconds, with Try again after 15 seconds.
+- **LinkedIn sign-in** (`linkedInSignInEnabled` in
+  [supabase_config.dart](lib/backend/supabase/supabase_config.dart), off):
+  see the LinkedIn item in the website backlog for the dashboard step.
+- **Announcement file check**
+  ([announcement_attachment_check.sql](supabase/announcement_attachment_check.sql),
+  not run yet): a database check that a post's files are the poster's own
+  uploads in this project's bucket. The app already ignores other files when
+  it reads posts (`Announcement.storageRoot`). Run it in the SQL editor after
+  announcement_edits.sql; it changes no rows.
 
 ## Summit date: what changes when it's set
 
@@ -2841,6 +2850,13 @@ has it too since Nov 14, 2026; see below.
     `src/components/LinkedInSignInButton.tsx`,
     `src/components/ExpertPhotoInput.tsx`, `linkedInDetails` and
     `importLinkedInPhoto` in `src/services/auth.ts`).
+  - **App, Dec 19, 2026:** the sign-in button is built and off. Experts see
+    **Continue with LinkedIn** above Google once
+    `SupabaseConfig.linkedInSignInEnabled` is true. It opens LinkedIn in the
+    browser and comes back on `com.emeraldsummit.app://login-callback` (URL
+    scheme registered for iOS and Android). Before turning it on, add that
+    redirect under Authentication > URL Configuration in the Supabase
+    dashboard. Still to do: Connect LinkedIn and the LinkedIn photo copy.
 - [x] **Tracks in each discipline's description order** (website, Nov 20,
   2026, from Akhil's branch). A discipline's tracks are no longer listed
   purely by start time: they're grouped the way the discipline's description

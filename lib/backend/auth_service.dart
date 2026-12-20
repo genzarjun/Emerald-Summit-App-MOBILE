@@ -30,7 +30,7 @@ class AuthFailure implements Exception {
 /// with an email that has no account yet.
 class NoAccountFailure extends AuthFailure {
   const NoAccountFailure()
-      : super("There's no account with that email yet. Sign up to create one.");
+    : super("There's no account with that email yet. Sign up to create one.");
 }
 
 /// Passwordless (email one-time-code) auth surface the app needs.
@@ -91,4 +91,16 @@ abstract interface class AuthService {
 
   /// Ends the current session.
   Future<void> signOut();
+}
+
+/// Sign-in through LinkedIn in the browser. Optional: only some backends
+/// offer it, so screens check `authService is LinkedInSignIn`.
+abstract interface class LinkedInSignIn implements AuthService {
+  /// Whether LinkedIn sign-in is set up; the button shows only when true.
+  bool get supportsLinkedInSignIn;
+
+  /// Opens LinkedIn's sign-in page. Returns once the page is open; the
+  /// session (if any) arrives later through the auth-state stream when
+  /// LinkedIn sends the user back. Throws [AuthFailure] if it can't start.
+  Future<void> signInWithLinkedIn();
 }

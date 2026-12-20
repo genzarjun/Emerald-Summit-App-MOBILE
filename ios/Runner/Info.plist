@@ -16,6 +16,16 @@
 				<string>com.googleusercontent.apps.665674617320-khlsuoh94tehbcp6uugqtnkcohnlh6uh</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- LinkedIn sign-in: Supabase sends the browser back to
+				     com.emeraldsummit.app://login-callback (SupabaseConfig). -->
+				<string>com.emeraldsummit.app</string>
+			</array>
+		</dict>
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
