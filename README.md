@@ -2304,7 +2304,7 @@ has it too since Nov 14, 2026; see below.
   [universe_subtitles.sql](supabase/universe_subtitles.sql) in the SQL Editor
   (run Nov 14, 2026). No code change. (Since Dec 10, 2026 the website's
   organizers can change a description; see **Discipline descriptions** below.)
-- [ ] **Archie and the FAQ.** The website's FAQ added why the Summit is in
+- [x] **Archie and the FAQ.** The website's FAQ added why the Summit is in
   January, whether a project needs to be perfect, and why there are no awards
   (every participant gets a certificate of participation). Add them to
   Archie's knowledge if Archie should answer them.
@@ -2319,8 +2319,8 @@ has it too since Nov 14, 2026; see below.
   educators and mentors, new connections across schools and disciplines, a
   clearer direction for the project; families see interdisciplinary
   learning in action). Added to knowledge.md on Dec 20, 2026.
-  `archie-chat` was redeployed on Dec 20, 2026. **Not live yet:** upload
-  knowledge.md to the private `archie` Storage bucket.
+  **Live since Dec 20, 2026:** `archie-chat` redeployed and knowledge.md
+  uploaded to the private `archie` Storage bucket.
 - [x] **Home: smaller slideshow, no Tracks or Explore rows, three new sections.** The
   website's dashboard slideshow is now 2:1 (was 16:9) and takes less of the
   row beside the quote card. The Tracks strip under Your day, with its
