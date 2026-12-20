@@ -1702,17 +1702,23 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
-- [ ] **Experts page cards show About and tracks (Dec 19, 2026).** The
-  website's Experts page dropped its count line ("N experts are sharing
-  their time with Summit students this year."). Each card there now shows
-  the expert's About (six lines at most) and **Serving as an expert in**
-  with their tracks, without opening See more. Tracks are tiles, not
-  bullets: the discipline's icon in its color, the track name, the
-  discipline under it, and an arrow, opening the track. The See more
-  profile uses the same tiles (heading "Serving as an expert in", no count).
-  Track pages' cards stay compact. When the app builds its Experts subtab,
-  do the same (website: `ExpertTracks` and `ExpertCard`'s `detailed` in
+- [ ] **One expert card everywhere, no See more popup (Dec 19, 2026).** On
+  the website the expert card is now the same on the Experts page, a
+  discipline's Experts tab and track pages: photo, name, title, company,
+  expertise, the About (six lines, then See more / See less in place only
+  when it is longer), and **Serving as an expert in** with each track as a
+  tile, not a bullet (the discipline's icon in its color, the track name,
+  the discipline under it, an arrow; opens the track). A small LinkedIn icon
+  in the card's top right corner opens their LinkedIn when they attached it.
+  The See more profile popup is gone, since the card shows the whole public
+  profile. The count lines are gone too ("N experts are sharing their time
+  with Summit students this year." on the Experts page, "...in <discipline>
+  tracks." on the discipline tab). The app's track-page expert cards and
+  bottom sheet should match (website: `ExpertCard` and `ExpertTracks` in
   `src/components/session/SessionExperts.tsx`).
+- [ ] **Track page button says Add to my day (Dec 19, 2026).** The button is
+  plain **Add to my day** again; the chooser it opens keeps the track in its
+  title ("Add Drama and Improv Fireside Chat to my day").
 - [ ] **Team track links open a track, never a choice of slots (Dec 19,
   2026).** On the website a Team bio's track link opens Part 1, or Part 2
   once Part 1 is full (the earliest slot with a seat left), instead of a
