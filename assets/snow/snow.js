@@ -4,8 +4,8 @@
 // Flakes sit at different depths in front of the camera. All motion runs in
 // the vertex shader from a few uniforms, so a frame costs almost nothing:
 // each flake falls at its own speed, sways on its own rhythm, tumbles a
-// little, and rides a slow wind that gusts and eases. Far flakes are tiny
-// and faint; near ones are a bit larger and softer.
+// little, and rides a slow wind that gusts and eases. Flakes are small and
+// faint and drift down slowly; near ones are a little larger and softer.
 //
 // Flutter calls window.snow.setDark(bool), .pause() and .resume().
 (function () {
@@ -29,7 +29,7 @@
   var FOV = 55;
   var NEAR_Z = 3.5;
   var FAR_Z = 20;
-  var COUNT = 240;
+  var COUNT = 200;
 
   var scene = new THREE.Scene();
   var camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
@@ -45,10 +45,10 @@
     start[i * 3] = rand() * 2 - 1;
     start[i * 3 + 1] = rand() * 2 - 1;
     start[i * 3 + 2] = -depth;
-    look[i * 4] = 0.024 + Math.pow(rand(), 2.2) * 0.05; // size, world units
-    look[i * 4 + 1] = 0.35 + rand() * 0.45; // fall, world units a second
+    look[i * 4] = 0.012 + Math.pow(rand(), 2.6) * 0.022; // size, world units
+    look[i * 4 + 1] = 0.1 + rand() * 0.16; // fall, world units a second
     look[i * 4 + 2] = rand() * Math.PI * 2; // sway phase
-    look[i * 4 + 3] = 0.35 + rand() * 0.6; // sway speed
+    look[i * 4 + 3] = 0.18 + rand() * 0.3; // sway speed
   }
   var geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(start, 3));
@@ -81,13 +81,13 @@
       '  float halfW = halfH * uAspect + 0.4;',
       '  float y = position.y * halfH - uTime * look.y;',
       '  y = mod(y + halfH, 2.0 * halfH) - halfH;',
-      '  float sway = sin(uTime * look.w + look.z) * (0.12 + look.x * 3.0)',
-      '            + sin(uTime * look.w * 2.3 + look.z * 1.7) * 0.04;',
-      '  float x = position.x * halfW + sway + uWind * (0.7 + look.y * 0.6);',
+      '  float sway = sin(uTime * look.w + look.z) * (0.1 + look.x * 3.0)',
+      '            + sin(uTime * look.w * 2.3 + look.z * 1.7) * 0.03;',
+      '  float x = position.x * halfW + sway + uWind * (0.7 + look.y * 1.5);',
       '  x = mod(x + halfW, 2.0 * halfW) - halfW;',
       '  vec4 mv = modelViewMatrix * vec4(x, y, position.z, 1.0);',
       '  gl_Position = projectionMatrix * mv;',
-      '  gl_PointSize = max(2.5, look.x * uViewH / (2.0 * uTanHalf * z));',
+      '  gl_PointSize = max(2.0, look.x * uViewH / (2.0 * uTanHalf * z));',
       '  float d = (z - ' + NEAR_Z.toFixed(1) + ') / ' + (FAR_Z - NEAR_Z).toFixed(1) + ';',
       // Far: faint. Near: soft edges, like a flake slightly out of focus.
       '  vFade = mix(1.0, 0.4, d);',
@@ -134,7 +134,7 @@
     last = now;
     time += dt;
     // A light breeze that gusts and eases, never steady.
-    var wind = 0.08 + 0.22 * Math.sin(time * 0.05) + 0.1 * Math.sin(time * 0.17 + 1.3);
+    var wind = 0.03 + 0.07 * Math.sin(time * 0.05) + 0.03 * Math.sin(time * 0.17 + 1.3);
     drift += wind * dt;
     uniforms.uTime.value = time;
     uniforms.uWind.value = drift;
@@ -146,12 +146,12 @@
     setDark: function (dark) {
       if (dark) {
         uniforms.uColor.value.setRGB(1, 1, 1);
-        uniforms.uAlpha.value = 0.85;
+        uniforms.uAlpha.value = 0.6;
       } else {
         // White flakes vanish on a light page; a cool grey-blue reads as
         // snow without shouting.
         uniforms.uColor.value.setRGB(0.55, 0.64, 0.75);
-        uniforms.uAlpha.value = 0.7;
+        uniforms.uAlpha.value = 0.5;
       }
     },
     pause: function () {

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -28,7 +29,7 @@ class V3 {
   static V3 lerp(V3 a, V3 b, double t) => a + (b - a) * t;
 }
 
-enum _PrimKind { poly, ball, line, dot, text, leaf }
+enum _PrimKind { poly, ball, line, dot, text, decal, leaf }
 
 class _Prim {
   _Prim(this.kind, this.depth);
@@ -208,6 +209,21 @@ class Scene3D {
     );
   }
 
+  /// Text printed on a surface, like a flag's lettering: it fills the patch
+  /// from [topLeft] across to [topRight] and down to [bottomLeft], and turns,
+  /// tilts and waves with it. Seen from behind it still reads left to right,
+  /// like a flag printed on both sides.
+  void decal(V3 topLeft, V3 topRight, V3 bottomLeft, String s, Color color) {
+    final a = _view(topLeft), b = _view(topRight), c = _view(bottomLeft);
+    _prims.add(
+      // Just in front of the surface it sits on.
+      _Prim(_PrimKind.decal, (a.z + b.z + c.z) / 3 - .02)
+        ..pts = [_project(a), _project(b), _project(c)]
+        ..text = s
+        ..color = color,
+    );
+  }
+
   /// A falling leaf: an ellipse turned [angle].
   void leaf(V3 p, double r, double angle, Color color) {
     final v = _view(p);
@@ -293,6 +309,42 @@ class Scene3D {
             textDirection: TextDirection.ltr,
           )..layout();
           tp.paint(canvas, p.pts.first - Offset(tp.width / 2, tp.height / 2));
+          tp.dispose();
+        case _PrimKind.decal:
+          var [o, u, v] = p.pts;
+          final across = u - o, down = v - o;
+          // From behind, run the text the other way so it isn't mirrored.
+          final flipped = across.dx * down.dy - across.dy * down.dx < 0;
+          if (flipped) {
+            final w = across;
+            o = u;
+            u = o - w;
+            v = v + w;
+          }
+          final tp = TextPainter(
+            text: TextSpan(
+              text: p.text,
+              style: TextStyle(
+                color: p.color,
+                fontSize: 20,
+                height: 1,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          final ax = (u - o) / tp.width, ay = (v - o) / tp.height;
+          canvas.save();
+          canvas.transform(
+            Float64List.fromList([
+              ax.dx, ax.dy, 0, 0, //
+              ay.dx, ay.dy, 0, 0, //
+              0, 0, 1, 0, //
+              o.dx, o.dy, 0, 1,
+            ]),
+          );
+          tp.paint(canvas, Offset.zero);
+          canvas.restore();
           tp.dispose();
         case _PrimKind.leaf:
           canvas.save();
@@ -572,11 +624,14 @@ class WorldPainter extends CustomPainter {
       for (final w in wave.reversed) V3(w.x, w.y - .16, w.z),
     ];
     sc.poly(flag, const Color(0xFF10B981), twoSided: true);
-    sc.text(
-      V3(f.x + .14, pole + .37, f.z - .01),
+    // Printed on the cloth, between the second and fourth wave points, so
+    // it moves with the flag.
+    sc.decal(
+      V3(wave[1].x, wave[1].y - .035, wave[1].z),
+      V3(wave[3].x, wave[3].y - .035, wave[3].z),
+      V3(wave[1].x, wave[1].y - .125, wave[1].z),
       'EHS',
-      7,
-      Colors.white.withValues(alpha: .9),
+      Colors.white.withValues(alpha: .92),
     );
     // Traffic along the streets.
     final cars = compact ? 8 : 16;
