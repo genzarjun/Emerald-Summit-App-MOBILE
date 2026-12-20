@@ -114,3 +114,37 @@ String? canonicalSchoolName(String? raw) {
         '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}',
   ].join(' ');
 }
+
+/// Answers people type in the "Other" box to get past it.
+const _notASchool = {
+  'none',
+  'na',
+  'n/a',
+  'no',
+  'nope',
+  'idk',
+  'null',
+  'nil',
+  'school',
+  'other',
+  'test',
+  'asdf',
+  'noschool',
+  'nothing',
+};
+
+/// What the Other box says when its answer doesn't name a school.
+const notASchoolMessage = "Type your school's full name.";
+
+/// Whether a school answer names a school: a listed one, or a typed name with
+/// at least 3 characters, 2 of them letters, that is not "none", "n/a" and
+/// the like (website `isRealSchoolName`).
+bool isRealSchoolName(Object? raw) {
+  if (raw is! String) return false;
+  final s = raw.trim();
+  if (matchTriValleySchool(s) != null) return true;
+  final letters = RegExp(r'\p{L}', unicode: true).allMatches(s).length;
+  return s.length >= 3 &&
+      letters >= 2 &&
+      !_notASchool.contains(s.toLowerCase().replaceAll(RegExp(r'[.\s]'), ''));
+}

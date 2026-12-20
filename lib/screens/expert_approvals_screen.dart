@@ -1,13 +1,20 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_state.dart';
-import '../backend/repositories.dart';
 import '../backend/service_locator.dart';
-import '../models/models.dart';
+import '../models/people.dart';
+import '../models/user_profile.dart';
+import '../widgets/expert_linkedin.dart';
+import '../widgets/expert_track_picker.dart';
 
-/// Admins approve or decline expert accounts here. An expert account can't
-/// use the app until it's approved; a declined one becomes a participant.
-/// `fetch_expert_requests` / `review_expert` enforce admin-only server-side.
+/// Organizers' Expert verification (website `ExpertApprovalsPage.tsx`): every
+/// expert who ticked BeAMentor, in Not verified and Verified tabs, with their
+/// photo, title, company, LinkedIn and tracks. **Verify** confirms their
+/// BeAMentor clearance (which puts them on the public pages and sends "Your
+/// BeAMentor clearance is verified"), **Edit profile** changes any field and
+/// **Edit tracks** sets the tracks they serve in. The RPCs are admin-only.
 class ExpertApprovalsScreen extends StatefulWidget {
   const ExpertApprovalsScreen({super.key});
 
@@ -18,10 +25,10 @@ class ExpertApprovalsScreen extends StatefulWidget {
 class _ExpertApprovalsScreenState extends State<ExpertApprovalsScreen> {
   bool _loading = true;
   String? _error;
-  List<ExpertRequest> _requests = const [];
-
-  /// Requests with a review in flight, so their buttons can't be hit twice.
+  List<ExpertDashboardRow> _rows = const [];
+  Map<String, List<ExpertTrack>> _tracks = const {};
   final Set<String> _busy = {};
+  bool _verifiedTab = false;
 
   @override
   void initState() {
@@ -31,229 +38,321 @@ class _ExpertApprovalsScreenState extends State<ExpertApprovalsScreen> {
 
   Future<void> _load() async {
     setState(() {
-      _loading = _requests.isEmpty;
+      _loading = _rows.isEmpty;
       _error = null;
     });
     try {
-      final list = await expertsRepository.fetchRequests();
-      appState.expertRequests = list;
+      final rows = await peopleRepository.expertDashboard();
+      Map<String, List<ExpertTrack>> tracks;
+      try {
+        tracks = await peopleRepository.adminExpertTracks();
+      } catch (_) {
+        tracks = const {};
+      }
       if (!mounted) return;
       setState(() {
-        _requests = list;
+        _rows = rows;
+        _tracks = tracks;
         _loading = false;
       });
-    } catch (e) {
+      appState.loadExpertRequests();
+    } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = "Couldn't load expert sign-ups. Check your connection and "
-            'try again.';
+        _error =
+            "Couldn't load the experts. Check your connection and try "
+            'again.';
         _loading = false;
       });
     }
   }
 
-  Future<void> _review(ExpertRequest r, {required bool approve}) async {
-    final name = r.fullName.isEmpty ? r.email : r.fullName;
-    if (!approve) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text('Decline $name?'),
-          content: const Text(
-            'Their account becomes a participant account, and any sessions '
-            "they signed up for as an expert are removed. They'll see a note "
-            'saying their expert request was not approved.',
+  String _nameOf(ExpertDashboardRow r) =>
+      r.fullName.isEmpty ? r.email : r.fullName;
+
+  Future<void> _verify(ExpertDashboardRow r) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Verify ${_nameOf(r)}?'),
+        content: const Text(
+          'Check BeAMentor first: EHS should show in their '
+          'My Activities with a clearance level. Verifying puts their '
+          'profile on the track, discipline and Experts pages, and tells '
+          'them it is verified.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(ctx).colorScheme.error,
-                foregroundColor: Theme.of(ctx).colorScheme.onError,
-              ),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Decline'),
-            ),
-          ],
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Verify'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy.add(r.userId));
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final done = await peopleRepository.verifyExpert(r.userId);
+      HapticFeedback.mediumImpact();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            done
+                ? '${_nameOf(r)} is verified.'
+                : 'Someone else already verified ${_nameOf(r)}.',
+          ),
         ),
       );
-      if (confirmed != true || !mounted) return;
-    }
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy.add(r.userId));
-    try {
-      final done = await expertsRepository.review(r.userId, approve: approve);
-      // Keeps the counts on Profile and the Home avatar in step.
-      appState.loadExpertRequests();
-      if (!mounted) return;
-      setState(() {
-        _busy.remove(r.userId);
-        _requests = [
-          for (final x in _requests)
-            if (x.userId != r.userId) x,
-        ];
-      });
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              !done
-                  ? '$name was already reviewed or changed roles.'
-                  : approve
-                      ? 'Approved $name.'
-                      : 'Declined $name.',
-            ),
+      await _load();
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't verify. Check your connection and try "
+            'again.',
           ),
-        );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _busy.remove(r.userId));
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text("Couldn't save that. Try again.")),
-        );
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy.remove(r.userId));
     }
+  }
+
+  Future<void> _editProfile(ExpertDashboardRow r) async {
+    final saved = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (_) => _AdminEditExpert(row: r)));
+    if (saved == true) _load();
+  }
+
+  Future<void> _editTracks(ExpertDashboardRow r) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => _AdminEditTracks(
+          row: r,
+          current: [for (final t in _tracks[r.userId] ?? const []) t.id],
+        ),
+      ),
+    );
+    if (saved == true) _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final shown = [
+      for (final r in _rows)
+        if (r.verified == _verifiedTab) r,
+    ];
+    final notVerified = _rows.where((r) => !r.verified).length;
+    final verified = _rows.length - notVerified;
     return Scaffold(
-      appBar: AppBar(title: const Text('Expert approvals')),
-      body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-                ? _Message(
-                    text: _error!,
-                    action: FilledButton(
+      appBar: AppBar(title: const Text('Expert verification')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton(
                       onPressed: _load,
                       child: const Text('Try again'),
                     ),
-                  )
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                      children: [
-                        Text(
-                          'Expert accounts stay on a waiting screen until '
-                          'you approve them. Check that each person is who '
-                          'they say they are before approving.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        if (_requests.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 48),
-                            child: Text(
-                              'No one is waiting for approval.',
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodyLarge,
-                            ),
-                          ),
-                        for (final r in _requests)
-                          _RequestCard(
-                            request: r,
-                            busy: _busy.contains(r.userId),
-                            onApprove: () => _review(r, approve: true),
-                            onDecline: () => _review(r, approve: false),
-                          ),
-                      ],
-                    ),
+                  ],
+                ),
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        label: Text('Not verified ($notVerified)'),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: Text('Verified ($verified)'),
+                      ),
+                    ],
+                    selected: {_verifiedTab},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (v) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _verifiedTab = v.first);
+                    },
                   ),
-      ),
+                  const SizedBox(height: 16),
+                  if (shown.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Text(
+                        _verifiedTab
+                            ? 'No verified experts yet.'
+                            : 'Every expert who submitted BeAMentor is '
+                                  'verified.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  for (final r in shown)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _ExpertRowCard(
+                        row: r,
+                        tracks: _tracks[r.userId] ?? const [],
+                        busy: _busy.contains(r.userId),
+                        onVerify: () => _verify(r),
+                        onEdit: () => _editProfile(r),
+                        onTracks: () => _editTracks(r),
+                      ),
+                    ),
+                ],
+              ),
+            ),
     );
   }
 }
 
-class _RequestCard extends StatelessWidget {
-  const _RequestCard({
-    required this.request,
+class _ExpertRowCard extends StatelessWidget {
+  const _ExpertRowCard({
+    required this.row,
+    required this.tracks,
     required this.busy,
-    required this.onApprove,
-    required this.onDecline,
+    required this.onVerify,
+    required this.onEdit,
+    required this.onTracks,
   });
 
-  final ExpertRequest request;
+  final ExpertDashboardRow row;
+  final List<ExpertTrack> tracks;
   final bool busy;
-  final VoidCallback onApprove;
-  final VoidCallback onDecline;
+  final VoidCallback onVerify;
+  final VoidCallback onEdit;
+  final VoidCallback onTracks;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    final r = request;
-    Widget line(IconData icon, String text) => Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(width: 8),
-              Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
-            ],
-          ),
-        );
+    final scheme = theme.colorScheme;
+    final r = row;
+    final line = [r.title, r.company].whereType<String>().join(' at ');
+    final photo = expertPhotoUrl(r.photoUrl, peopleRepository.photoBase);
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        padding: const EdgeInsets.all(14),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              r.fullName.isEmpty ? 'No name given' : r.fullName,
-              style: theme.textTheme.titleMedium,
-            ),
-            if (r.expertise != null)
-              Text(
-                r.expertise!,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            if (r.bio != null) line(Icons.format_quote_outlined, r.bio!),
-            line(Icons.mail_outline, r.email),
-            if (r.phone != null) line(Icons.phone_outlined, r.phone!),
-            if (r.requestedAt != null) ...[
-              const SizedBox(height: 6),
-              Text('Signed up ${formatDeadline(r.requestedAt!)}',
-                  style: muted),
-            ],
-            const SizedBox(height: 12),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: busy ? null : onDecline,
-                    child: const Text('Decline'),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox.square(
+                    dimension: 56,
+                    child: photo == null
+                        ? ColoredBox(
+                            color: scheme.primary.withValues(alpha: .12),
+                            child: Icon(
+                              Icons.person_outline,
+                              color: scheme.primary,
+                            ),
+                          )
+                        : CachedNetworkImage(
+                            imageUrl: photo,
+                            fit: BoxFit.cover,
+                          ),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton.icon(
-                    onPressed: busy ? null : onApprove,
-                    icon: busy
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.check),
-                    label: const Text('Approve'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        r.fullName.isEmpty ? r.email : r.fullName,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      if (line.isNotEmpty)
+                        Text(line, style: theme.textTheme.bodySmall),
+                      Text(
+                        r.email,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (r.linkedInUrl != null)
+                        Text(
+                          r.linkedInUrl!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.primary,
+                          ),
+                        ),
+                    ],
                   ),
+                ),
+                Chip(
+                  visualDensity: VisualDensity.compact,
+                  label: Text(r.verified ? 'Verified' : 'Not verified'),
+                  backgroundColor: r.verified
+                      ? scheme.primary.withValues(alpha: .14)
+                      : const Color(0xFFD97706).withValues(alpha: .14),
+                ),
+              ],
+            ),
+            if (r.expertise != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Expertise: ${r.expertise}',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              tracks.isEmpty
+                  ? 'Not in a track yet'
+                  : 'Tracks: ${tracks.map((t) => t.title).join(', ')}',
+              style: theme.textTheme.bodySmall,
+            ),
+            if (r.verified && r.verifiedByName != null)
+              Text(
+                'Verified by ${r.verifiedByName}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (!r.verified)
+                  FilledButton(
+                    onPressed: busy ? null : onVerify,
+                    child: const Text('Verify'),
+                  ),
+                OutlinedButton(
+                  onPressed: busy ? null : onEdit,
+                  child: const Text('Edit profile'),
+                ),
+                OutlinedButton(
+                  onPressed: busy ? null : onTracks,
+                  child: const Text('Edit tracks'),
                 ),
               ],
             ),
@@ -264,25 +363,238 @@ class _RequestCard extends StatelessWidget {
   }
 }
 
-class _Message extends StatelessWidget {
-  const _Message({required this.text, required this.action});
+/// An organizer edits an expert's name and sign-up answers
+/// (`admin_edit_expert`). The email stays read-only; the expert is not
+/// notified.
+class _AdminEditExpert extends StatefulWidget {
+  const _AdminEditExpert({required this.row});
+  final ExpertDashboardRow row;
 
-  final String text;
-  final Widget action;
+  @override
+  State<_AdminEditExpert> createState() => _AdminEditExpertState();
+}
+
+class _AdminEditExpertState extends State<_AdminEditExpert> {
+  late final _name = TextEditingController(text: widget.row.fullName);
+  late final Map<String, TextEditingController> _fields = {
+    for (final f in SummitRole.expert.onboardingFields)
+      f.key: TextEditingController(text: '${widget.row.details[f.key] ?? ''}'),
+  };
+  late String? _visible = switch ('${widget.row.details[linkedInVisibleKey]}') {
+    'yes' => 'yes',
+    'no' => 'no',
+    _ => null,
+  };
+  late final _url = TextEditingController(
+    text: '${widget.row.details[linkedInUrlKey] ?? ''}',
+  );
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _url.dispose();
+    for (final c in _fields.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _error = 'Please enter their name.');
+      return;
+    }
+    final problem = linkedInProblem(
+      _visible,
+      _url.text,
+      mustChoose: false,
+      text: LinkedInChoiceText.admin,
+    );
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final details = <String, String>{
+      for (final e in _fields.entries) e.key: e.value.text.trim(),
+      if (_visible != null) ...linkedInAnswers(_visible, _url.text),
+    };
+    final navigator = Navigator.of(context);
+    try {
+      final ok = await peopleRepository.adminEditExpert(
+        widget.row.userId,
+        _name.text.trim(),
+        details,
+      );
+      if (!ok) {
+        setState(() {
+          _busy = false;
+          _error = 'This account is no longer an expert.';
+        });
+        return;
+      }
+      navigator.pop(true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = "Couldn't save. Check your connection and try again.";
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(text, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            action,
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Edit expert profile')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          TextField(
+            controller: _name,
+            enabled: !_busy,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Full name',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 14),
+          for (final f in SummitRole.expert.onboardingFields) ...[
+            TextField(
+              controller: _fields[f.key],
+              enabled: !_busy,
+              keyboardType: f.keyboard,
+              minLines: f.lines,
+              maxLines: f.key == 'bio' ? 6 : f.lines,
+              decoration: InputDecoration(
+                labelText: f.label,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 14),
           ],
-        ),
+          LinkedInChoiceField(
+            visible: _visible,
+            onVisible: (v) => setState(() => _visible = v),
+            url: _url,
+            text: LinkedInChoiceText.admin,
+          ),
+          const SizedBox(height: 14),
+          Text('Email: ${widget.row.email}', style: theme.textTheme.bodySmall),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _busy ? null : _save,
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An organizer sets the tracks an expert serves in, all at once
+/// (`admin_set_expert_tracks`); a move is one save.
+class _AdminEditTracks extends StatefulWidget {
+  const _AdminEditTracks({required this.row, required this.current});
+  final ExpertDashboardRow row;
+  final List<String> current;
+
+  @override
+  State<_AdminEditTracks> createState() => _AdminEditTracksState();
+}
+
+class _AdminEditTracksState extends State<_AdminEditTracks> {
+  late Set<String> _picked = {...widget.current};
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _save() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final res = await peopleRepository.adminSetExpertTracks(
+        widget.row.userId,
+        _picked.toList(),
+      );
+      if (res.outcome == ExpertTracksOutcome.saved) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Tracks saved. They get a notice.')),
+        );
+        navigator.pop(true);
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _error = res.outcome.message(res.trackTitle);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = ExpertTracksOutcome.error.message(null);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final name = widget.row.fullName.isEmpty
+        ? widget.row.email
+        : widget.row.fullName;
+    return Scaffold(
+      appBar: AppBar(title: Text('Tracks for $name')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text(
+            'Tick the tracks they serve in. Saving replaces their whole list, '
+            'and they get a "Your tracks changed" notice.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 12),
+          ExpertTrackPicker(
+            disciplines: appState.disciplines,
+            picked: _picked,
+            conflictsOn: appState.scheduleConflictsOn,
+            held: {...widget.current},
+            onChanged: (next) => setState(() => _picked = next),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _busy ? null : _save,
+            child: const Text('Save'),
+          ),
+        ],
       ),
     );
   }

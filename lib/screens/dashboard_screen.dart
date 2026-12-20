@@ -5,17 +5,18 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../app_navigation.dart';
 import '../app_state.dart';
 import '../data/sample_data.dart';
 import '../models/models.dart';
 import '../theme.dart';
+import '../widgets/account_banners.dart';
+import '../widgets/home_day.dart';
+import 'summit27_screen.dart';
 import '../widgets/home_about_sections.dart';
 import '../widgets/summit_logo.dart';
 import 'announcement_detail_screen.dart';
 import 'notifications_screen.dart';
 import 'profile_screen.dart';
-import 'session_detail_screen.dart';
 
 /// "Home" tab — the launchpad. Instead of dropping the participant straight
 /// into an (often empty) schedule, this greets them, sets the tone with a
@@ -40,21 +41,28 @@ class DashboardScreen extends StatelessWidget {
         },
         child: ListView(
           // Room at the end for the floating tab bar.
-          padding:
-              EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom,
+          ),
           children: const [
             _Header(),
             SizedBox(height: 16),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: AccountBanners(),
+            ),
             _PhotoSlideshow(),
             _QuoteCard(),
             SizedBox(height: 20),
-            _UpNext(),
+            YourDayCard(),
+            SizedBox(height: 28),
+            DisciplinesRow(),
+            SizedBox(height: 24),
+            Summit27Card(),
             SizedBox(height: 24),
             _LatestNews(),
             SizedBox(height: 28),
             SupportEafSection(),
-            SizedBox(height: 28),
-            SponsorsSection(),
             SizedBox(height: 28),
             _LinksCard(),
             SizedBox(height: 28),
@@ -194,6 +202,7 @@ class _HeaderState extends State<_Header> {
               const SummitLogo(size: 34),
             ],
           ),
+          const HeaderUpNext(),
         ],
       ),
     );
@@ -238,8 +247,11 @@ class _SummitCountdownState extends State<_SummitCountdown> {
         .map((s) => s.startMinutes)
         .where((m) => m >= 6 * 60);
     final first = starts.isEmpty ? 8 * 60 : starts.reduce(min);
-    return DateTime(date.year, date.month, date.day)
-        .add(Duration(minutes: first));
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+    ).add(Duration(minutes: first));
   }
 
   @override
@@ -261,13 +273,17 @@ class _SummitCountdownState extends State<_SummitCountdown> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: Semantics(
-            label: '$days days, $hours hours, $minutes minutes until the '
+            label:
+                '$days days, $hours hours, $minutes minutes until the '
                 'summit',
             excludeSemantics: true,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _CountdownUnit(value: '$days', label: days == 1 ? 'day' : 'days'),
+                _CountdownUnit(
+                  value: '$days',
+                  label: days == 1 ? 'day' : 'days',
+                ),
                 _CountdownUnit(value: two(hours), label: 'hr'),
                 _CountdownUnit(value: two(minutes), label: 'min'),
                 _CountdownUnit(value: two(seconds), label: 'sec'),
@@ -327,7 +343,9 @@ class _BellButton extends StatelessWidget {
       builder: (context, _) {
         final unread = appState.unreadNotificationCount;
         return Tooltip(
-          message: unread > 0 ? 'Notifications: $unread unread' : 'Notifications',
+          message: unread > 0
+              ? 'Notifications: $unread unread'
+              : 'Notifications',
           child: Badge(
             isLabelVisible: unread > 0,
             label: Text(unread > 99 ? '99+' : '$unread'),
@@ -345,8 +363,11 @@ class _BellButton extends StatelessWidget {
                   border: Border.all(color: Colors.white.withValues(alpha: .5)),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(Icons.notifications_outlined,
-                    color: Colors.white, semanticLabel: 'Notifications'),
+                child: const Icon(
+                  Icons.notifications_outlined,
+                  color: Colors.white,
+                  semanticLabel: 'Notifications',
+                ),
               ),
             ),
           ),
@@ -391,29 +412,28 @@ class _AvatarButton extends StatelessWidget {
         largeSize: 20,
         offset: const Offset(2, -2),
         child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () =>
-            Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
-        child: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .18),
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withValues(alpha: .5)),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            initials,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
+          borderRadius: BorderRadius.circular(24),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .18),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withValues(alpha: .5)),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              initials,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -775,188 +795,6 @@ class _QuoteCardState extends State<_QuoteCard>
 }
 
 // ---------------------------------------------------------------------------
-// Up next — the participant's next session, or a plan-your-day nudge.
-// ---------------------------------------------------------------------------
-class _UpNext extends StatefulWidget {
-  const _UpNext();
-
-  @override
-  State<_UpNext> createState() => _UpNextState();
-}
-
-class _UpNextState extends State<_UpNext> {
-  Timer? _tick;
-
-  @override
-  void initState() {
-    super.initState();
-    // On summit day the card moves on as sessions end.
-    _tick = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _tick?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: appState,
-      builder: (context, _) {
-        if (appState.scheduleEntries.isEmpty) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: _PlanNudge(),
-          );
-        }
-        final next = appState.upNext(DateTime.now());
-        if (next == null) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: _NextSessionCard(session: next),
-        );
-      },
-    );
-  }
-}
-
-class _NextSessionCard extends StatelessWidget {
-  const _NextSessionCard({required this.session});
-  final Session session;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _SectionTitle(title: 'Up next'),
-        const SizedBox(height: 10),
-        Card(
-          margin: EdgeInsets.zero,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => openSession(context, session, from: context),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          session.timeLabel.split(' – ').first,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          session.title,
-                          style: theme.textTheme.titleMedium,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${session.disciplineName} · ${session.roomLabel}',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PlanNudge extends StatelessWidget {
-  const _PlanNudge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant
-              .withValues(alpha: .5),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary
-                  .withValues(alpha: .12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              Icons.event_available,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-          const SizedBox(width: 14),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Your day is a blank slate',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Browse sessions and build your schedule.',
-                  style: TextStyle(fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 40),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-            ),
-            onPressed: () => rootTab.value = kDiscoverTabIndex,
-            child: const Text('Browse'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Latest news — a peek at the top announcement.
 // ---------------------------------------------------------------------------
 class _LatestNews extends StatelessWidget {
@@ -1011,7 +849,7 @@ class _LatestNews extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        Text(a.timeAgo, style: theme.textTheme.labelSmall),
+                        Text(a.whenLabel, style: theme.textTheme.labelSmall),
                       ],
                     ),
                     const SizedBox(height: 6),

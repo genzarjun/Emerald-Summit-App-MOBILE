@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 
 import '../backend.dart';
 import 'sample_archie_repository.dart';
+import 'sample_people_repository.dart';
 import 'sample_repositories.dart';
 import 'sample_store.dart';
 
@@ -41,6 +42,7 @@ class SampleBackend {
       ..registerSingleton<ArchieRepository>(SampleArchieRepository())
       ..registerSingleton<ExpertsRepository>(SampleExpertsRepository())
       ..registerSingleton<MetricsRepository>(SampleMetricsRepository(store))
-      ..registerSingleton<BugReportsRepository>(SampleBugReportsRepository());
+      ..registerSingleton<BugReportsRepository>(SampleBugReportsRepository())
+      ..registerSingleton<PeopleRepository>(SamplePeopleRepository());
   }
 }

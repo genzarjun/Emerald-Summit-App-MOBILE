@@ -140,7 +140,7 @@ extension SummitRoleX on SummitRole {
         SummitRole.expert => 'Expert',
         SummitRole.parentSpectator => 'Spectator',
         SummitRole.volunteer => 'Volunteer',
-        SummitRole.admin => 'Admin',
+        SummitRole.admin => 'Organizer',
       };
 
   String get blurb => switch (this) {
@@ -200,7 +200,7 @@ extension SummitRoleX on SummitRole {
   static const _volunteerPhoneNote = 'Your phone number will be visible to '
       'other volunteers the day of for communication with them.';
   static const _adminPhoneNote = 'Your phone number will be visible to '
-      'volunteers and other admins the day of for communication with them.';
+      'volunteers and other organizers the day of for communication with them.';
 
   /// The grade question for student volunteers and EAF ambassadors.
   static const volunteerGradeField = ProfileField(
@@ -217,9 +217,8 @@ extension SummitRoleX on SummitRole {
 
   /// Shown under the volunteer / admin student ID field.
   /// Shown under a participant's grade.
-  static const _studentGradeNote = '8th graders can participate in some '
-      'sessions and spectate any of them. Middle schoolers must come with an '
-      'adult.';
+  static const _studentGradeNote = '8th graders can participate in workshops '
+      'and spectate any tracks. Middle schoolers must come with an adult.';
 
   /// Shown at the top of the Spectator sign-up questions.
   static const spectatorAgesNote = 'Curious minds of all ages are welcome. '
@@ -278,13 +277,23 @@ extension SummitRoleX on SummitRole {
           ],
         SummitRole.expert => const [
             ProfileField(
+                key: 'title',
+                label: 'Job title',
+                required: true,
+                hint: 'e.g. Senior Robotics Engineer'),
+            ProfileField(
+                key: 'company',
+                label: 'Company or organization',
+                required: true,
+                hint: 'e.g. Lawrence Livermore National Laboratory'),
+            ProfileField(
                 key: 'expertise',
                 label: 'Area of expertise',
                 required: true,
                 hint: 'e.g. Robotics, Bioengineering'),
             ProfileField(
                 key: 'bio',
-                label: 'One-line bio',
+                label: 'Short bio',
                 required: true,
                 lines: 2,
                 hints: [
@@ -304,7 +313,8 @@ extension SummitRoleX on SummitRole {
         SummitRole.parentSpectator => const [
             ProfileField(
                 key: 'school',
-                label: 'School (optional)',
+                label: 'School',
+                required: true,
                 helper: "For a parent, your student's school.",
                 schoolPicker: true),
           ],
@@ -359,6 +369,9 @@ class UserProfile {
     this.codeOfConductVersion,
     this.photoConsent,
     this.tracksCodeOfConduct = false,
+    this.beamentorSubmittedAt,
+    this.beamentorVerifiedAt,
+    this.tracksBeamentor = false,
     List<String>? managedDisciplines,
     Map<String, dynamic>? details,
   })  : managedDisciplines = managedDisciplines ?? const [],
@@ -403,6 +416,29 @@ class UserProfile {
   /// The Code of Conduct's photo permission answer: true grants, false does
   /// not, null if not answered (or an expert, whose policy has no question).
   bool? photoConsent;
+
+  /// When the expert ticked "I have submitted my BeAMentor application", and
+  /// when an organizer verified it (expert_beamentor.sql). Server-owned.
+  DateTime? beamentorSubmittedAt;
+  final DateTime? beamentorVerifiedAt;
+
+  /// False when the row has no BeAMentor columns, so nobody is asked.
+  final bool tracksBeamentor;
+
+  /// A signed-up expert who still has to tick the BeAMentor box.
+  bool get needsBeamentor =>
+      role == SummitRole.expert &&
+      onboarded &&
+      tracksBeamentor &&
+      beamentorSubmittedAt == null &&
+      beamentorVerifiedAt == null;
+
+  /// An expert who ticked the box and waits for an organizer to verify it.
+  bool get awaitingBeamentorVerification =>
+      role == SummitRole.expert &&
+      tracksBeamentor &&
+      beamentorSubmittedAt != null &&
+      beamentorVerifiedAt == null;
 
   /// False when the profile row has no Code of Conduct columns yet (the SQL
   /// not run), so nobody is asked to agree to something that can't be saved.
@@ -473,6 +509,15 @@ class UserProfile {
         codeOfConductVersion: row['code_of_conduct_version'] as String?,
         photoConsent: row['photo_consent'] as bool?,
         tracksCodeOfConduct: row.containsKey('code_of_conduct_version'),
+        beamentorSubmittedAt: switch (row['beamentor_submitted_at']) {
+          final String at => DateTime.tryParse(at)?.toLocal(),
+          _ => null,
+        },
+        beamentorVerifiedAt: switch (row['beamentor_verified_at']) {
+          final String at => DateTime.tryParse(at)?.toLocal(),
+          _ => null,
+        },
+        tracksBeamentor: row.containsKey('beamentor_submitted_at'),
       );
 
   /// Columns the app writes back. Deliberately omits per-user state that has its

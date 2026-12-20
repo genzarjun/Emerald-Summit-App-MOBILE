@@ -35,17 +35,19 @@ enum GradeBlock { eighthGradeNotAllowed, middleSchoolNotAllowed }
 GradeBlock? participationGradeBlock(String? grade, bool allowEighthGraders) {
   final n = int.tryParse(gradeLabel(grade));
   if (n == null || n >= 9) return null;
-  if (n == 8) return allowEighthGraders ? null : GradeBlock.eighthGradeNotAllowed;
+  if (n == 8) {
+    return allowEighthGraders ? null : GradeBlock.eighthGradeNotAllowed;
+  }
   return GradeBlock.middleSchoolNotAllowed;
 }
 
 /// The note under a greyed-out Participate, like the website's.
 String gradeBlockNote(GradeBlock block) => switch (block) {
-      GradeBlock.eighthGradeNotAllowed =>
-        "This session isn't open to 8th graders. You can spectate it.",
-      GradeBlock.middleSchoolNotAllowed =>
-        'Participating is for high schoolers. You can spectate.',
-    };
+  GradeBlock.eighthGradeNotAllowed =>
+    "This track isn't open to 8th graders. You can spectate it.",
+  GradeBlock.middleSchoolNotAllowed =>
+    'Participating is for high schoolers. You can spectate.',
+};
 
 /// Grade columns in reading order: numbers ascending, then Other, then blank.
 int compareGrades(String a, String b) {
@@ -57,13 +59,20 @@ int compareGrades(String a, String b) {
 /// The school a sign-up answer counts under, or [noSchoolLabel].
 String schoolLabel(String? raw) => canonicalSchoolName(raw) ?? noSchoolLabel;
 
-/// One account, as the admin metrics see it: no name or contact details.
+/// An expert's BeAMentor stage in the metrics (summit_metrics_roster.sql).
+enum ExpertStage { verified, notVerified, noBeamentor }
+
+/// One account, as the organizer metrics see it: name and email for the
+/// roster (summit_metrics_roster.sql), never phones.
 class MetricsPerson {
   const MetricsPerson({
     required this.id,
     required this.role,
     required this.school,
     required this.grade,
+    this.fullName = '',
+    this.email = '',
+    this.expertStage,
   });
 
   final String id;
@@ -72,13 +81,36 @@ class MetricsPerson {
   /// [schoolLabel] and [gradeLabel] of their answers.
   final String school;
   final String grade;
+  final String fullName;
+  final String email;
 
-  factory MetricsPerson.fromMap(Map<String, dynamic> m) => MetricsPerson(
-    id: m['id'].toString(),
-    role: SummitRoleX.fromId(m['role'] as String?),
-    school: schoolLabel(m['school'] as String?),
-    grade: gradeLabel(m['grade']?.toString()),
-  );
+  /// Set for experts only.
+  final ExpertStage? expertStage;
+
+  String get displayName {
+    final name = fullName.trim();
+    if (name.isNotEmpty) return name;
+    return email.trim().isEmpty ? 'No name given' : email.trim();
+  }
+
+  factory MetricsPerson.fromMap(Map<String, dynamic> m) {
+    final role = SummitRoleX.fromId(m['role'] as String?);
+    return MetricsPerson(
+      id: m['id'].toString(),
+      role: role,
+      school: schoolLabel(m['school'] as String?),
+      grade: gradeLabel(m['grade']?.toString()),
+      fullName: (m['full_name'] ?? '').toString(),
+      email: (m['email'] ?? '').toString(),
+      expertStage: role != SummitRole.expert
+          ? null
+          : switch (m['expert_stage']) {
+              'verified' => ExpertStage.verified,
+              'not_verified' => ExpertStage.notVerified,
+              _ => ExpertStage.noBeamentor,
+            },
+    );
+  }
 }
 
 /// One registration (a person added a session to their day).
@@ -110,10 +142,17 @@ class MetricsRegistration {
 /// Everything the admin Metrics screen counts: every onboarded account and
 /// every registration (`fetch_summit_metrics`, admins only).
 class SummitMetrics {
-  const SummitMetrics({required this.people, required this.registrations});
+  const SummitMetrics({
+    required this.people,
+    required this.registrations,
+    this.testAccountsExcluded = 0,
+  });
 
   final List<MetricsPerson> people;
   final List<MetricsRegistration> registrations;
+
+  /// Onboarded test accounts the server left out of every count.
+  final int testAccountsExcluded;
 
   factory SummitMetrics.fromMap(Map<String, dynamic> m) => SummitMetrics(
     people: [
@@ -124,6 +163,7 @@ class SummitMetrics {
       for (final r in (m['registrations'] as List? ?? const []))
         MetricsRegistration.fromMap((r as Map).cast<String, dynamic>()),
     ],
+    testAccountsExcluded: (m['test_accounts_excluded'] as num?)?.toInt() ?? 0,
   );
 }
 

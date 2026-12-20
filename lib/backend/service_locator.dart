@@ -53,6 +53,7 @@ SummitRepository get summitRepository => getIt<SummitRepository>();
 ArchieRepository get archieRepository => getIt<ArchieRepository>();
 ExpertsRepository get expertsRepository => getIt<ExpertsRepository>();
 MetricsRepository get metricsRepository => getIt<MetricsRepository>();
+PeopleRepository get peopleRepository => getIt<PeopleRepository>();
 BugReportsRepository get bugReportsRepository =>
     getIt<BugReportsRepository>();
 

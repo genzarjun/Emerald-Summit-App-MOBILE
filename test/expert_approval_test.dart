@@ -3,35 +3,44 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:emerald_summit/app_state.dart';
 import 'package:emerald_summit/backend/repositories.dart';
+import 'package:emerald_summit/backend/sample/sample_people_repository.dart';
 import 'package:emerald_summit/backend/sample/sample_repositories.dart';
 import 'package:emerald_summit/backend/sample/sample_store.dart';
 import 'package:emerald_summit/backend/service_locator.dart';
 import 'package:emerald_summit/models/models.dart';
+import 'package:emerald_summit/models/people.dart';
 import 'package:emerald_summit/models/user_profile.dart';
 import 'package:emerald_summit/screens/expert_approvals_screen.dart';
 import 'package:emerald_summit/screens/session_detail_screen.dart';
 import 'package:emerald_summit/theme.dart';
+import 'package:emerald_summit/widgets/expert_card.dart';
 
 UserProfile _profile(SummitRole role, String? status) => UserProfile.fromMap({
-      'id': 'u1',
-      'email': 'expert@example.com',
-      'full_name': 'Dana Expert',
-      'role': role.id,
-      'onboarded': true,
-      'expert_status': status,
-    });
+  'id': 'u1',
+  'email': 'expert@example.com',
+  'full_name': 'Dana Expert',
+  'role': role.id,
+  'onboarded': true,
+  'expert_status': status,
+});
 
 void main() {
   tearDown(() => appState.profile = null);
 
   group('expert status', () {
     test('is read from the profile row', () {
-      expect(_profile(SummitRole.expert, 'pending').expertStatus,
-          ExpertStatus.pending);
-      expect(_profile(SummitRole.expert, 'approved').expertStatus,
-          ExpertStatus.approved);
-      expect(_profile(SummitRole.participant, 'declined').expertStatus,
-          ExpertStatus.declined);
+      expect(
+        _profile(SummitRole.expert, 'pending').expertStatus,
+        ExpertStatus.pending,
+      );
+      expect(
+        _profile(SummitRole.expert, 'approved').expertStatus,
+        ExpertStatus.approved,
+      );
+      expect(
+        _profile(SummitRole.participant, 'declined').expertStatus,
+        ExpertStatus.declined,
+      );
       expect(_profile(SummitRole.participant, null).expertStatus, isNull);
     });
 
@@ -54,102 +63,105 @@ void main() {
     });
 
     test('the server refusal reads as a plain message', () {
-      expect(projectProblemMessage('expert_not_approved'),
-          'Only approved expert accounts can serve as an expert.');
+      expect(
+        projectProblemMessage('expert_not_approved'),
+        'Only approved expert accounts can serve as an expert.',
+      );
     });
 
-    test('the sample backend refuses experts the server would refuse', () async {
-      final store = SampleStore();
-      final repo = SampleScheduleRepository(store);
-      for (final profile in [
-        _profile(SummitRole.expert, 'pending'),
-        _profile(SummitRole.expert, null),
-        _profile(SummitRole.participant, 'declined'),
-      ]) {
-        store.profile = profile;
-        final result = await repo.toggle('s1', type: ParticipationType.expert);
-        expect(result.outcome, RegistrationOutcome.invalidProject);
-        expect(result.message, projectProblemMessage('expert_not_approved'));
-        expect(await repo.fetchMyRegistrations(), isEmpty);
-      }
+    test(
+      'the sample backend refuses experts the server would refuse',
+      () async {
+        final store = SampleStore();
+        final repo = SampleScheduleRepository(store);
+        for (final profile in [
+          _profile(SummitRole.expert, 'pending'),
+          _profile(SummitRole.expert, null),
+          _profile(SummitRole.participant, 'declined'),
+        ]) {
+          store.profile = profile;
+          final result = await repo.toggle(
+            's1',
+            type: ParticipationType.expert,
+          );
+          expect(result.outcome, RegistrationOutcome.invalidProject);
+          expect(result.message, projectProblemMessage('expert_not_approved'));
+          expect(await repo.fetchMyRegistrations(), isEmpty);
+        }
 
-      store.profile = _profile(SummitRole.expert, 'approved');
-      final ok = await repo.toggle('s1', type: ParticipationType.expert);
-      expect(ok.outcome, RegistrationOutcome.added);
-    });
+        store.profile = _profile(SummitRole.expert, 'approved');
+        final ok = await repo.toggle('s1', type: ParticipationType.expert);
+        expect(ok.outcome, RegistrationOutcome.added);
+      },
+    );
   });
 
-  group('expert approvals screen', () {
-    late SampleExpertsRepository repo;
+  group('expert verification screen', () {
+    late _FakePeople people;
 
     setUp(() async {
       await getIt.reset();
       await configureBackend();
-      repo = SampleExpertsRepository(requests: [
-        const ExpertRequest(
-          userId: 'a',
-          fullName: 'Ana Rivera',
-          email: 'ana@example.com',
-          expertise: 'Robotics',
-          bio: 'I build warehouse robots',
-        ),
-        const ExpertRequest(
-          userId: 'b',
-          fullName: 'Ben Cho',
-          email: 'ben@example.com',
-        ),
-      ]);
+      people = _FakePeople(
+        rows: [
+          _row('a', 'Ana Rivera', expertise: 'Robotics'),
+          _row('b', 'Ben Cho', verified: true),
+        ],
+      );
       getIt
-        ..unregister<ExpertsRepository>()
-        ..registerSingleton<ExpertsRepository>(repo);
+        ..unregister<PeopleRepository>()
+        ..registerSingleton<PeopleRepository>(people);
     });
 
     Future<void> pump(WidgetTester tester) async {
-      await tester.pumpWidget(MaterialApp(
-        theme: EmeraldTheme.light(),
-        home: const ExpertApprovalsScreen(),
-      ));
+      tester.view.physicalSize = const Size(390 * 3, 1400 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: EmeraldTheme.light(),
+          home: const ExpertApprovalsScreen(),
+        ),
+      );
       await tester.pumpAndSettle();
     }
 
-    testWidgets('lists who is waiting, with what they told us',
-        (tester) async {
+    testWidgets('splits experts into not verified and verified', (
+      tester,
+    ) async {
       await pump(tester);
+      expect(find.text('Not verified (1)'), findsOneWidget);
+      expect(find.text('Verified (1)'), findsOneWidget);
       expect(find.text('Ana Rivera'), findsOneWidget);
-      expect(find.text('Robotics'), findsOneWidget);
-      expect(find.text('I build warehouse robots'), findsOneWidget);
+      expect(find.text('Ben Cho'), findsNothing);
+      await tester.tap(find.text('Verified (1)'));
+      await tester.pumpAndSettle();
       expect(find.text('Ben Cho'), findsOneWidget);
     });
 
-    testWidgets('approve removes the card and records the approval',
-        (tester) async {
+    testWidgets('verify asks first, then moves them over', (tester) async {
       await pump(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Approve').first);
+      await tester.tap(find.widgetWithText(FilledButton, 'Verify'));
       await tester.pumpAndSettle();
-      expect(repo.reviewed, {'a': true});
-      expect(find.text('Ana Rivera'), findsNothing);
-      expect(find.text('Approved Ana Rivera.'), findsOneWidget);
+      expect(find.text('Verify Ana Rivera?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Verify').last);
+      await tester.pumpAndSettle();
+      expect(people.verified, ['a']);
+      expect(find.text('Ana Rivera is verified.'), findsOneWidget);
+      expect(find.text('Not verified (0)'), findsOneWidget);
     });
 
-    testWidgets('decline asks first, then records it', (tester) async {
+    testWidgets('says so when everyone is verified', (tester) async {
+      people.rows.removeAt(0);
       await pump(tester);
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Decline').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Decline Ben Cho?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Decline'));
-      await tester.pumpAndSettle();
-      expect(repo.reviewed, {'b': false});
-      expect(find.text('Ben Cho'), findsNothing);
-    });
-
-    testWidgets('says so when nobody is waiting', (tester) async {
-      repo.requests.clear();
-      await pump(tester);
-      expect(find.text('No one is waiting for approval.'), findsOneWidget);
+      expect(
+        find.text('Every expert who submitted BeAMentor is verified.'),
+        findsOneWidget,
+      );
     });
   });
 
-  group('session page expert line', () {
+  group('track page experts', () {
     late SampleStore store;
 
     setUp(() async {
@@ -163,40 +175,96 @@ void main() {
     });
 
     Future<void> pump(WidgetTester tester, List<String> experts) async {
-      tester.view.physicalSize = const Size(375 * 3, 812 * 3);
+      tester.view.physicalSize = const Size(375 * 3, 2400 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       final session = store.allSessions.first;
       getIt
-        ..unregister<ExpertsRepository>()
-        ..registerSingleton<ExpertsRepository>(
-            SampleExpertsRepository(sessionExperts: {session.id: experts}));
-      // The session page's motif animates forever; turn motion off so
+        ..unregister<PeopleRepository>()
+        ..registerSingleton<PeopleRepository>(
+          _FakePeople(
+            sessionExperts: {
+              session.id: [
+                for (final n in experts) PublicExpert(id: n, name: n),
+              ],
+            },
+          ),
+        );
+      // The track page's motif animates forever; turn motion off so
       // pumpAndSettle can settle.
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-      await tester.pumpWidget(MaterialApp(
-        theme: EmeraldTheme.light(),
-        home: SessionDetailScreen(session: session),
-      ));
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: EmeraldTheme.light(),
+          home: SessionDetailScreen(session: session),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    testWidgets('is hidden until an expert registers', (tester) async {
+    testWidgets('has no Experts section until an expert serves', (
+      tester,
+    ) async {
       await pump(tester, const []);
-      expect(find.textContaining('Expert:'), findsNothing);
-      expect(find.textContaining('Experts:'), findsNothing);
+      expect(find.byType(ExpertCard), findsNothing);
     });
 
-    testWidgets('names the registered expert', (tester) async {
-      await pump(tester, const ['Ana Rivera']);
-      expect(find.text('Expert: Ana Rivera'), findsOneWidget);
-    });
-
-    testWidgets('names every registered expert', (tester) async {
+    testWidgets('shows a card for each verified expert', (tester) async {
       await pump(tester, const ['Ana Rivera', 'Ben Cho']);
-      expect(find.text('Experts: Ana Rivera, Ben Cho'), findsOneWidget);
+      expect(find.text('Experts', skipOffstage: false), findsWidgets);
+      expect(find.byType(ExpertCard, skipOffstage: false), findsNWidgets(2));
+      expect(find.text('Ana Rivera', skipOffstage: false), findsOneWidget);
     });
   });
+}
+
+ExpertDashboardRow _row(
+  String id,
+  String name, {
+  String? expertise,
+  bool verified = false,
+}) => ExpertDashboardRow(
+  userId: id,
+  fullName: name,
+  email: '$id@example.com',
+  details: {'expertise': ?expertise},
+  beamentorSubmittedAt: DateTime(2026, 12, 1),
+  verifiedAt: verified ? DateTime(2026, 12, 2) : null,
+);
+
+class _FakePeople extends SamplePeopleRepository {
+  _FakePeople({List<ExpertDashboardRow>? rows, this.sessionExperts = const {}})
+    : rows = rows ?? [];
+
+  final List<ExpertDashboardRow> rows;
+  final Map<String, List<PublicExpert>> sessionExperts;
+  final List<String> verified = [];
+
+  @override
+  Future<List<ExpertDashboardRow>> expertDashboard() async => [...rows];
+
+  @override
+  Future<bool> verifyExpert(String userId) async {
+    verified.add(userId);
+    final i = rows.indexWhere((r) => r.userId == userId);
+    final r = rows[i];
+    rows[i] = ExpertDashboardRow(
+      userId: r.userId,
+      fullName: r.fullName,
+      email: r.email,
+      details: r.details,
+      beamentorSubmittedAt: r.beamentorSubmittedAt,
+      verifiedAt: DateTime(2026, 12, 3),
+    );
+    return true;
+  }
+
+  @override
+  Future<List<PublicExpert>> sessionExpertProfiles(String sessionId) async =>
+      sessionExperts[sessionId] ?? const [];
 }

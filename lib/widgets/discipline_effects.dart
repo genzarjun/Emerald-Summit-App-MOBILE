@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'discipline_vibe.dart';
+import 'discipline_worlds.dart';
 
 /// Base state for the looping effects below: a ticker that counts seconds
 /// into [clock] and pauses while the widget is hidden (an inactive tab in the
@@ -62,6 +63,44 @@ class _AmbientMotifState extends _EffectState<AmbientMotif> {
     return RepaintBoundary(
       child: CustomPaint(
         painter: _MotifPainter(widget.vibe, widget.compact, clock),
+        size: Size.infinite,
+      ),
+    );
+  }
+}
+
+/// A discipline's 3D world (see [WorldPainter]): a server rack, a business
+/// district, a DNA helix, the Earth as an atom, a temple, a grand piano, or
+/// an emerald for disciplines added later. It never stops moving.
+class DisciplineWorld extends StatefulWidget {
+  const DisciplineWorld({
+    super.key,
+    required this.vibe,
+    this.compact = false,
+    this.focus,
+  });
+
+  final DisciplineVibe vibe;
+  final bool compact;
+
+  /// Where the scene sits in the box.
+  final Alignment? focus;
+
+  @override
+  State<DisciplineWorld> createState() => _DisciplineWorldState();
+}
+
+class _DisciplineWorldState extends _EffectState<DisciplineWorld> {
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: WorldPainter(
+          widget.vibe,
+          clock,
+          compact: widget.compact,
+          focus: widget.focus,
+        ),
         size: Size.infinite,
       ),
     );
@@ -677,7 +716,9 @@ class DisciplinePortalRoute<T> extends PageRouteBuilder<T> {
     required this.color,
   }) : super(
          transitionDuration: const Duration(milliseconds: 620),
-         reverseTransitionDuration: const Duration(milliseconds: 420),
+         // Closing is quicker and eases out, so Back reacts at once (website
+         // useCircleReveal close(): 300ms, cubic-bezier(0.16, 1, 0.3, 1)).
+         reverseTransitionDuration: const Duration(milliseconds: 300),
          pageBuilder: (context, _, _) => builder(context),
        );
 
@@ -698,7 +739,7 @@ class DisciplinePortalRoute<T> extends PageRouteBuilder<T> {
     final grow = CurvedAnimation(
       parent: animation,
       curve: Curves.easeInOutCubic,
-      reverseCurve: Curves.easeInCubic,
+      reverseCurve: const Cubic(0.16, 1, 0.3, 1).flipped,
     );
     final contentIn = CurvedAnimation(
       parent: animation,

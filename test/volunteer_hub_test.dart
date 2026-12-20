@@ -29,28 +29,32 @@ void main() {
   });
 
   Future<void> pumpHub(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(375 * 3, 812 * 3);
+    tester.view.physicalSize = const Size(375 * 3, 1400 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      theme: EmeraldTheme.light(),
-      home: const VolunteerHubScreen(),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: EmeraldTheme.light(),
+        home: const VolunteerHubScreen(),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('lists volunteers and admins with clear tags', (tester) async {
+  testWidgets('lists volunteers and organizers with clear tags', (
+    tester,
+  ) async {
     await pumpHub(tester);
     expect(find.text('Maya Chen'), findsOneWidget);
     expect(find.text('Student Volunteer'), findsOneWidget);
     expect(find.text('Priya Natarajan'), findsOneWidget);
     expect(find.text('Parent Volunteer'), findsOneWidget);
     expect(find.text('Sam Okafor'), findsOneWidget);
-    expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Organizer'), findsOneWidget);
     // Section headers.
     expect(find.text('Student Volunteers · 1'), findsOneWidget);
     expect(find.text('Parent Volunteers · 1'), findsOneWidget);
-    expect(find.text('Admins · 1'), findsOneWidget);
+    expect(find.text('Organizers · 1'), findsOneWidget);
     // Numbers stay off the list until a card is opened.
     expect(find.text('(925) 555-0142'), findsNothing);
   });
@@ -72,26 +76,32 @@ void main() {
     expect(find.text('Priya Natarajan'), findsOneWidget);
     expect(find.text('Maya Chen'), findsNothing);
 
-    await tester.tap(find.text('Admins (1)'));
+    await tester.tap(find.text('Organizers (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Sam Okafor'), findsOneWidget);
     expect(find.text('Priya Natarajan'), findsNothing);
   });
 
   test('volunteer sign-up notes the number is shared with volunteers', () {
-    final phone = SummitRole.volunteer.onboardingFields
-        .firstWhere((f) => f.key == 'phone');
+    final phone = SummitRole.volunteer.onboardingFields.firstWhere(
+      (f) => f.key == 'phone',
+    );
     expect(
-        phone.helper,
-        'Your phone number will be visible to other volunteers the day of '
-        'for communication with them.');
+      phone.helper,
+      'Your phone number will be visible to other volunteers the day of '
+      'for communication with them.',
+    );
   });
 
   test('admin sign-up requires a phone number', () {
-    final phone = SummitRole.admin.onboardingFields
-        .firstWhere((f) => f.key == 'phone');
+    final phone = SummitRole.admin.onboardingFields.firstWhere(
+      (f) => f.key == 'phone',
+    );
     expect(phone.required, isTrue);
-    expect(phone.helper, contains('visible to volunteers and other admins'));
+    expect(
+      phone.helper,
+      contains('visible to volunteers and other organizers'),
+    );
   });
 
   test('only volunteers and admins must have a phone on file', () {
@@ -104,11 +114,12 @@ void main() {
   test('an onboarded admin with no number is asked for one', () {
     addTearDown(() => appState.profile = null);
     UserProfile admin(Map<String, dynamic> details) => UserProfile(
-        id: 'a1',
-        email: 'a@b.com',
-        role: SummitRole.admin,
-        onboarded: true,
-        details: details);
+      id: 'a1',
+      email: 'a@b.com',
+      role: SummitRole.admin,
+      onboarded: true,
+      details: details,
+    );
 
     appState.profile = admin({});
     expect(appState.needsPhoneNumber, isTrue);
@@ -116,13 +127,13 @@ void main() {
     expect(appState.needsPhoneNumber, isTrue);
     appState.profile = admin({'phone': '925 555 0100'});
     expect(appState.needsPhoneNumber, isFalse);
-    appState.profile = UserProfile(
-        id: 'p1', email: 'p@b.com', onboarded: true);
+    appState.profile = UserProfile(id: 'p1', email: 'p@b.com', onboarded: true);
     expect(appState.needsPhoneNumber, isFalse);
   });
 
-  testWidgets('Call and Text open the dialer and messages with the number',
-      (tester) async {
+  testWidgets('Call and Text open the dialer and messages with the number', (
+    tester,
+  ) async {
     final launcher = _FakeLauncher();
     final original = UrlLauncherPlatform.instance;
     UrlLauncherPlatform.instance = launcher;

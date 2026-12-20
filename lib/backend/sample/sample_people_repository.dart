@@ -1,0 +1,91 @@
+import 'dart:typed_data';
+
+import '../../models/people.dart';
+import '../repositories.dart';
+import '../service_locator.dart';
+
+/// [PeopleRepository] for the in-memory sample backend: no experts or Team
+/// yet, and the organizer tools do nothing.
+class SamplePeopleRepository implements PeopleRepository {
+  final Map<String, dynamic> _metadata = {};
+
+  @override
+  String? get photoBase => null;
+
+  @override
+  Future<List<PublicExpert>> publicExperts() async => const [];
+
+  @override
+  Future<List<PublicExpert>> sessionExpertProfiles(String sessionId) async =>
+      const [];
+
+  @override
+  Future<List<TeamProfile>> publicTeam() async => const [];
+
+  @override
+  Future<TeamProfile?> myTeamMember() async => null;
+
+  @override
+  Future<bool> editMyTeamProfile(String bio, String? photoUrl) async => false;
+
+  @override
+  Future<String> uploadPhoto(
+    String bucket,
+    String folder,
+    Uint8List bytes,
+  ) async => throw UnsupportedError('Photos need the live backend.');
+
+  @override
+  Future<void> removeOtherPhotos(
+    String bucket,
+    String folder,
+    String? keepUrl,
+  ) async {}
+
+  @override
+  Future<void> deleteMyAccount() async => throw const AccountDeleteException(
+    "Deleting accounts isn't turned on yet. Contact the Summit team to "
+    'delete your account.',
+  );
+
+  @override
+  Future<void> markBeamentorSubmitted() async {
+    // Stamp the sample profile, like the RPC does, so the gate moves on.
+    final me = await profileRepository.fetchMine();
+    me?.beamentorSubmittedAt ??= DateTime.now();
+  }
+
+  @override
+  Future<List<ExpertDashboardRow>> expertDashboard() async => const [];
+
+  @override
+  Future<bool> verifyExpert(String userId) async => false;
+
+  @override
+  Future<bool> adminEditExpert(
+    String userId,
+    String fullName,
+    Map<String, String> details,
+  ) async => false;
+
+  @override
+  Future<Map<String, List<ExpertTrack>>> adminExpertTracks() async => const {};
+
+  @override
+  Future<ExpertTracksResult> adminSetExpertTracks(
+    String userId,
+    List<String> sessionIds,
+  ) async => const ExpertTracksResult(ExpertTracksOutcome.error);
+
+  @override
+  Future<void> updateDisciplineTagline(
+    String disciplineId,
+    String tagline,
+  ) async {}
+
+  @override
+  Map<String, dynamic> get authMetadata => _metadata;
+
+  @override
+  Future<void> setAuthFlag(String key) async => _metadata[key] = true;
+}

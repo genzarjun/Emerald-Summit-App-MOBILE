@@ -12,7 +12,7 @@ import '../models/user_profile.dart';
 /// What each person is on the summit team — the tag on their card and the
 /// filter chips. [volunteer] covers a volunteer with no subtype on the sheet.
 enum VolunteerGroup {
-  admin('Admin', 'Admins'),
+  admin('Organizer', 'Organizers'),
   studentVolunteer('Student Volunteer', 'Student Volunteers'),
   parentVolunteer('Parent Volunteer', 'Parent Volunteers'),
   eafAmbassador('EAF Ambassador', 'EAF Ambassadors'),

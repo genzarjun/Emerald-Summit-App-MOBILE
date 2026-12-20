@@ -179,7 +179,7 @@ class _ChangeRoleSheetState extends State<_ChangeRoleSheet> {
               if (role == SummitRole.expert) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Expert accounts need an admin to approve them. Until then, '
+                  'Expert accounts need an organizer to approve them. Until then, '
                   "you'll only see a screen saying your account is awaiting "
                   'approval.',
                   style: body,
@@ -203,15 +203,15 @@ class _ChangeRoleSheetState extends State<_ChangeRoleSheet> {
                 if (changes.any((c) => c.from == 'managing')) ...[
                   const SizedBox(height: 8),
                   Text(
-                    "The admins will be told you're no longer managing these "
-                    'sessions, so they can find someone else.',
+                    "The organizers will be told you're no longer managing these "
+                    'tracks, so they can find someone else.',
                     style: body,
                   ),
                 ],
               ],
               if (role != SummitRole.expert && changes.isEmpty) ...[
                 const SizedBox(height: 8),
-                Text('None of your sessions change.', style: body),
+                Text('None of your tracks change.', style: body),
               ],
             ],
           ),

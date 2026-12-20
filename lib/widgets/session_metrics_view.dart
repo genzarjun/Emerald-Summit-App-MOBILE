@@ -44,7 +44,7 @@ class _SessionMetricsViewState extends State<SessionMetricsView> {
       if (mounted) {
         setState(
           () => _error =
-              "Couldn't load this session's metrics. Pull "
+              "Couldn't load this track's metrics. Pull "
               'down to try again.',
         );
       }

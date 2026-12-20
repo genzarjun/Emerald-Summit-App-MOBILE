@@ -8,6 +8,7 @@ import 'dashboard_screen.dart';
 import 'schedule_screen.dart';
 import 'discover_screen.dart';
 import 'announcements_screen.dart';
+import 'archie_coming_screen.dart';
 import 'archie_screen.dart';
 import 'notifications_screen.dart';
 
@@ -85,7 +86,7 @@ class _RootNavState extends State<RootNav>
     ScheduleScreen(),
     DiscoverScreen(),
     AnnouncementsScreen(),
-    ArchieScreen(),
+    ArchieTab(),
   ];
 
   static const _tabs = [
@@ -102,7 +103,7 @@ class _RootNavState extends State<RootNav>
     FloatingTab(
       icon: Icon(Icons.explore_outlined),
       selectedIcon: Icon(Icons.explore),
-      label: 'Discover',
+      label: 'Explore',
     ),
     // "News" so every label fits one line at the same size; the screen itself
     // is still titled Announcements. No count here: the bell on Home counts

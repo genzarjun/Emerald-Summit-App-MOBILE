@@ -106,7 +106,7 @@ class _RosterPersonSheet extends StatelessWidget {
                           [
                             if (e.role != null)
                               SummitRoleX.fromId(e.role).label,
-                            '${e.participationType.chipLabel} in this session',
+                            '${e.participationType.chipLabel} in this track',
                           ].join(' · '),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
@@ -155,7 +155,7 @@ class _RosterPersonSheet extends StatelessWidget {
               for (final d in otherDetails)
                 _InfoRow(label: _detailLabel(d.key), value: d.value),
             ],
-            const _SectionHeader('This session'),
+            const _SectionHeader('This track'),
             _InfoRow(
               label: 'Attendance',
               value: e.attended ? 'Present' : 'Not marked',
@@ -183,7 +183,7 @@ class _RosterPersonSheet extends StatelessWidget {
                     onRemove!();
                   },
                   icon: const Icon(Icons.person_remove_outlined),
-                  label: const Text('Remove from this session'),
+                  label: const Text('Remove from this track'),
                 ),
               ),
           ],

@@ -166,7 +166,7 @@ class _SummitFeedbackScreenState extends State<SummitFeedbackScreen> {
           children: [
             Text(
               'Thank you for serving as an expert. Rate each one from 1 to 5 '
-              'and add a comment if you like. Your feedback on your session '
+              'and add a comment if you like. Your feedback on your track '
               'goes on the volunteer hours record of the students who ran '
               'it.',
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -183,7 +183,7 @@ class _SummitFeedbackScreenState extends State<SummitFeedbackScreen> {
                     children: [
                       if (item.session != null)
                         Text(
-                          'Your session',
+                          'Your track',
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: theme.colorScheme.primary,
                           ),

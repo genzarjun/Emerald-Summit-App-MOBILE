@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../models/models.dart';
+import '../models/people.dart';
 import 'announcement_detail_screen.dart';
 import 'session_detail_screen.dart';
+import 'team_profile_screen.dart';
 
 /// Opens the bell's Notifications list.
 void openNotificationsScreen(BuildContext context) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
-  );
+  Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()));
 }
 
 /// The bell's list: short notes about you (a new post that reaches you, a
@@ -27,28 +29,36 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => appState.loadNotifications());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => appState.loadNotifications(),
+    );
   }
 
   void _open(AppNotification n) {
     appState.markNotificationRead(n.id);
     final postId = n.announcementId;
     if (n.kind == NotificationKind.announcement && postId != null) {
-      final post = appState.announcements.where((a) => a.id == postId).firstOrNull;
+      final post = appState.announcements
+          .where((a) => a.id == postId)
+          .firstOrNull;
       if (post != null) {
         openAnnouncement(context, post);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('That post was removed.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('That post was removed.')));
       }
+      return;
+    }
+    if (n.title == teamNoticeTitle) {
+      openTeamProfile(context);
       return;
     }
     final sessionId = n.sessionId;
     if (sessionId != null) {
-      final session =
-          appState.allSessions.where((s) => s.id == sessionId).firstOrNull;
+      final session = appState.allSessions
+          .where((s) => s.id == sessionId)
+          .firstOrNull;
       if (session != null) {
         openSession(context, session);
       }
@@ -90,11 +100,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         )
                       else
                         Text(
-                          'Nothing yet. Session reminders, new posts for you and '
-                          'changes to your sessions or team show up here.',
+                          'Nothing yet. Track reminders, new posts for you and '
+                          'changes to your tracks or team show up here.',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant),
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                     ],
                   )
@@ -137,8 +148,8 @@ class _NotificationTile extends StatelessWidget {
             child: Text(
               item.title,
               style: TextStyle(
-                  fontWeight:
-                      item.isRead ? FontWeight.w400 : FontWeight.w700),
+                fontWeight: item.isRead ? FontWeight.w400 : FontWeight.w700,
+              ),
             ),
           ),
           if (item.timeAgo.isNotEmpty) ...[
@@ -149,7 +160,8 @@ class _NotificationTile extends StatelessWidget {
               child: Text(
                 item.timeAgo,
                 style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant),
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -157,11 +169,7 @@ class _NotificationTile extends StatelessWidget {
       ),
       subtitle: item.body.isEmpty
           ? null
-          : Text(
-              item.body,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-            ),
+          : Text(item.body, maxLines: 3, overflow: TextOverflow.ellipsis),
       isThreeLine: item.body.isNotEmpty,
       trailing: item.isRead
           ? null

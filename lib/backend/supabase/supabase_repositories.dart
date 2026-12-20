@@ -164,6 +164,12 @@ class SupabaseScheduleRepository implements ScheduleRepository {
       // Refusals raised as errors: a removed team member or session
       // registrant, registration not open yet, or a grade that can't
       // participate here.
+      if (e.message.contains('participation_limit_reached')) {
+        return RegistrationResult.invalidProject(
+            (e.hint?.trim().isNotEmpty ?? false)
+                ? e.hint!
+                : participationLimitMessage);
+      }
       final refusal = registrationRefusalMessage(e.message);
       if (refusal != null) return RegistrationResult.invalidProject(refusal);
       rethrow;
@@ -305,7 +311,7 @@ class SupabaseScheduleRepository implements ScheduleRepository {
         throw const TeamCodeException("That person isn't on your team anymore.");
       case 'cannot_remove_self':
         throw const TeamCodeException(
-            'To leave your own team, use "Leave team / go solo".');
+            'To leave your own team, use "Leave team and continue solo".');
       default:
         throw const TeamCodeException(
             "Only the team's owner can remove members.");
@@ -453,6 +459,27 @@ class SupabaseAnnouncementsRepository implements AnnouncementsRepository {
       if (attachments.isNotEmpty)
         'attachments': [for (final a in attachments) a.toMap()],
     });
+  }
+
+  @override
+  Future<bool> update(
+    String id, {
+    required String title,
+    required String body,
+    required List<AnnouncementAttachment> attachments,
+  }) async {
+    // RLS lets authors update only their own posts; a refused update matches
+    // no rows, so ask for the row back.
+    final rows = await _client
+        .from('announcements')
+        .update({
+          'title': title,
+          'body': body,
+          'attachments': [for (final a in attachments) a.toMap()],
+        })
+        .eq('id', id)
+        .select('id');
+    return rows.isNotEmpty;
   }
 
   static const String _attachmentsBucket = 'announcement_attachments';
@@ -1137,7 +1164,24 @@ class SupabaseSummitRepository implements SummitRepository {
   @override
   Future<SummitStatus> fetchStatus() async {
     final res = await _client.rpc('fetch_summit_status');
-    return SummitStatus.fromMap((res as Map).cast<String, dynamic>());
+    final row = (res as Map).cast<String, dynamic>();
+    // The participate cap and the time-conflict switch (participation_cap.sql)
+    // sit on the same row; the website reads them the same way. Best-effort.
+    try {
+      final switches = await _client
+          .from('summit_settings')
+          .select('max_participating, schedule_conflicts_on')
+          .maybeSingle();
+      if (switches != null) row.addAll(switches);
+    } catch (_) {}
+    try {
+      final open = await _client
+          .from('summit_settings')
+          .select('website_registration_open')
+          .maybeSingle();
+      if (open != null) row.addAll(open);
+    } catch (_) {}
+    return SummitStatus.fromMap(row);
   }
 
   @override

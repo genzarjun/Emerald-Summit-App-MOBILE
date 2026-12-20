@@ -2,18 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_state.dart';
+import '../backend/repositories.dart';
+import '../backend/service_locator.dart';
 import '../models/models.dart';
+import '../models/people.dart';
 import '../widgets/discipline_effects.dart';
+import '../widgets/discipline_intros.dart';
 import '../widgets/discipline_vibe.dart';
 import '../widgets/duotone_icon.dart';
 import '../widgets/eighth_grade_badge.dart';
+import '../widgets/expert_card.dart';
+import '../widgets/team_card.dart';
 import 'session_detail_screen.dart';
 import 'session_editor_screen.dart';
 
 /// Opens [discipline]'s page with its portal transition and entrance haptic.
 /// [from] is the tapped widget's context; the reveal grows from its center.
-void openDiscipline(BuildContext context, Discipline discipline,
-    {BuildContext? from}) {
+void openDiscipline(
+  BuildContext context,
+  Discipline discipline, {
+  BuildContext? from,
+}) {
   final vibe = DisciplineVibe.of(discipline);
   final size = MediaQuery.sizeOf(context);
   var origin = Offset(size.width / 2, size.height / 2);
@@ -51,6 +60,9 @@ class DisciplineScreen extends StatefulWidget {
 /// The session list filters.
 enum _Filter { all, open, morning, afternoon }
 
+/// The page's tabs, like the website's discipline page (no counts).
+enum _Tab { tracks, experts, team }
+
 class _DisciplineScreenState extends State<DisciplineScreen>
     with TickerProviderStateMixin {
   late final DisciplineVibe _vibe = DisciplineVibe.of(widget.discipline);
@@ -68,10 +80,127 @@ class _DisciplineScreenState extends State<DisciplineScreen>
   );
 
   final _scroll = ScrollController();
+
+  /// Whether the discipline's opening is playing over the page.
+  bool? _opening;
+
+  /// Room above the title for the discipline's world.
+  static const double _worldRoom = 190;
   final _titleShown = ValueNotifier(false);
 
   _Filter _filter = _Filter.all;
+  _Tab _tab = _Tab.tracks;
   double _swipe = 0;
+
+  /// Experts and Team for the other tabs, loaded the first time each opens.
+  /// Null while loading.
+  List<PublicExpert>? _experts;
+  bool _expertsError = false;
+  List<TeamProfile>? _team;
+  bool _teamError = false;
+  bool _expertsAsked = false;
+  bool _teamAsked = false;
+
+  void _setTab(_Tab t) {
+    if (t == _tab) return;
+    HapticFeedback.selectionClick();
+    setState(() => _tab = t);
+    _list.forward(from: 0);
+    if (t == _Tab.experts && !_expertsAsked) _loadExperts();
+    if (t == _Tab.team && !_teamAsked) _loadTeam();
+  }
+
+  Future<void> _loadExperts() async {
+    _expertsAsked = true;
+    setState(() => _expertsError = false);
+    try {
+      final all = await peopleRepository.publicExperts();
+      if (!mounted) return;
+      final id = widget.discipline.id;
+      setState(
+        () => _experts = [
+          for (final e in all)
+            if (e.tracks.any((t) => t.disciplineId == id)) e,
+        ],
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _expertsError = true;
+        _expertsAsked = false;
+      });
+    }
+  }
+
+  Future<void> _loadTeam() async {
+    _teamAsked = true;
+    setState(() => _teamError = false);
+    try {
+      final all = await peopleRepository.publicTeam();
+      if (!mounted) return;
+      setState(
+        () => _team = teamForDiscipline(
+          all,
+          widget.discipline.id,
+          appState.allSessions,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _teamError = true;
+        _teamAsked = false;
+      });
+    }
+  }
+
+  /// Organizers: changes the discipline's description (its tagline).
+  Future<void> _editDescription(Discipline d) async {
+    final text = TextEditingController(text: d.tagline);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit description'),
+        content: TextField(
+          controller: text,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 5,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            hintText: 'What this discipline covers',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(text.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    text.dispose();
+    if (saved == null || saved == d.tagline || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await peopleRepository.updateDisciplineTagline(d.id, saved);
+      await appState.loadCatalog();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Description saved.')),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't save the description. Try again."),
+        ),
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -82,6 +211,12 @@ class _DisciplineScreenState extends State<DisciplineScreen>
       _intro.forward();
       _list.forward();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _opening ??= introDue(context, widget.discipline.id, _vibe);
   }
 
   @override
@@ -132,7 +267,8 @@ class _DisciplineScreenState extends State<DisciplineScreen>
 
   Widget _buildPage(BuildContext context, Discipline d, bool canManage) {
     final topInset = MediaQuery.paddingOf(context).top;
-    final sessions = [...d.sessions]..sort((a, b) {
+    final sessions = [...d.sessions]
+      ..sort((a, b) {
         final byTime = a.startMinutes.compareTo(b.startMinutes);
         return byTime != 0 ? byTime : a.title.compareTo(b.title);
       });
@@ -150,21 +286,26 @@ class _DisciplineScreenState extends State<DisciplineScreen>
         still ? child : FadeTransition(opacity: fade, child: child);
 
     final slivers = <Widget>[
-      for (final MapEntry(key: time, value: group) in groups.entries) ...[
-        SliverToBoxAdapter(child: faded(_TimeHeader(label: time, vibe: _vibe))),
-        for (final s in group)
+      if (_tab == _Tab.tracks)
+        for (final MapEntry(key: time, value: group) in groups.entries) ...[
           SliverToBoxAdapter(
-            child: faded(Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: _SessionCard(
-                session: s,
-                discipline: d,
-                vibe: _vibe,
-                canManage: canManage,
-              ),
-            )),
+            child: faded(_TimeHeader(label: time, vibe: _vibe)),
           ),
-      ],
+          for (final s in group)
+            SliverToBoxAdapter(
+              child: faded(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: _SessionCard(
+                    session: s,
+                    discipline: d,
+                    vibe: _vibe,
+                    canManage: canManage,
+                  ),
+                ),
+              ),
+            ),
+        ],
     ];
 
     return Scaffold(
@@ -200,12 +341,36 @@ class _DisciplineScreenState extends State<DisciplineScreen>
                 ),
               ),
               icon: const Icon(Icons.add),
-              label: const Text('New session'),
+              label: const Text('New track'),
             )
           : null,
       body: Stack(
         children: [
           Positioned.fill(child: AmbientMotif(vibe: _vibe)),
+          // The discipline's world above the title. It rises and dims as
+          // the page scrolls, like the website's.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: topInset + kToolbarHeight + _worldRoom + 10,
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _scroll,
+                builder: (context, child) {
+                  final o = _scroll.hasClients ? _scroll.offset : 0.0;
+                  return Transform.translate(
+                    offset: Offset(0, -o * .55),
+                    child: Opacity(
+                      opacity: (1 - o / 280).clamp(0.0, 1.0),
+                      child: child,
+                    ),
+                  );
+                },
+                child: DisciplineWorld(vibe: _vibe),
+              ),
+            ),
+          ),
           CustomScrollView(
             controller: _scroll,
             slivers: [
@@ -213,53 +378,86 @@ class _DisciplineScreenState extends State<DisciplineScreen>
                 child: _Header(
                   discipline: d,
                   vibe: _vibe,
+                  onEdit: appState.isAdmin ? () => _editDescription(d) : null,
                   // The status bar height read above the Scaffold, which
                   // rewrites the insets its body sees.
-                  top: topInset + kToolbarHeight + 8,
+                  top: topInset + kToolbarHeight + 8 + _worldRoom,
                 ),
               ),
               SliverToBoxAdapter(
-                child: _FilterBar(filter: _filter, onFilter: _setFilter),
+                child: _TabBar(tab: _tab, vibe: _vibe, onTab: _setTab),
               ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'TRACKS',
-                        style:
-                            Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: _vibe.textDim,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.6,
-                                ),
+              if (_tab == _Tab.experts)
+                SliverToBoxAdapter(
+                  child: faded(
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                      child: ExpertList(
+                        experts: _experts,
+                        accent: _vibe.accent,
+                        error: _expertsError,
+                        emptyText: 'Expert profiles coming soon, stay tuned!',
                       ),
-                      if (appState.isEighthGradeParticipant) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          'Tracks marked "${EighthGradeBadge.label}" are '
-                          'the ones you can participate in. You can spectate '
-                          'any of them.',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: _vibe.textDim),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              if (sessions.isEmpty)
-                const SliverToBoxAdapter(
-                  child: _EmptyNote('No tracks in this discipline yet.'),
-                )
-              else if (shown.isEmpty)
-                const SliverToBoxAdapter(
-                  child: _EmptyNote('No sessions match this filter.'),
+              if (_tab == _Tab.team)
+                SliverToBoxAdapter(
+                  child: faded(
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                      child: TeamList(
+                        members: _team,
+                        accent: _vibe.accent,
+                        error: _teamError,
+                        emptyText:
+                            'The team leading ${d.name} will show up here soon.',
+                      ),
+                    ),
+                  ),
                 ),
+              if (_tab == _Tab.tracks) ...[
+                SliverToBoxAdapter(
+                  child: _FilterBar(filter: _filter, onFilter: _setFilter),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'TRACKS',
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: _vibe.textDim,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.6,
+                              ),
+                        ),
+                        if (appState.isEighthGradeParticipant) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Tracks marked "${EighthGradeBadge.label}" are '
+                            'the ones you can participate in. You can spectate '
+                            'any of them.',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: _vibe.textDim),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                if (sessions.isEmpty)
+                  const SliverToBoxAdapter(
+                    child: _EmptyNote('No tracks in this discipline yet.'),
+                  )
+                else if (shown.isEmpty)
+                  const SliverToBoxAdapter(
+                    child: _EmptyNote('No tracks match this filter.'),
+                  ),
+              ],
               ...slivers,
               SliverToBoxAdapter(
                 child: SizedBox(
@@ -291,6 +489,16 @@ class _DisciplineScreenState extends State<DisciplineScreen>
               },
             ),
           ),
+          if (_opening == true)
+            Positioned.fill(
+              child: DisciplineIntro(
+                disciplineId: widget.discipline.id,
+                vibe: _vibe,
+                onDone: () {
+                  if (mounted) setState(() => _opening = false);
+                },
+              ),
+            ),
         ],
       ),
     );
@@ -302,9 +510,13 @@ class _Header extends StatelessWidget {
     required this.discipline,
     required this.vibe,
     required this.top,
+    this.onEdit,
   });
   final Discipline discipline;
   final DisciplineVibe vibe;
+
+  /// Organizers only: opens Edit description.
+  final VoidCallback? onEdit;
 
   /// Space above the badge so it clears the status bar and back button.
   final double top;
@@ -313,26 +525,17 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final d = discipline;
-    final open = d.sessions.fold<int>(
-        0, (sum, s) => sum + (s.seatsLeft > 0 ? s.seatsLeft : 0));
-    final mine = d.sessions.where((s) => appState.isRegistered(s.id)).length;
     final topics = d.tagline
         .split(',')
         .map((t) => t.trim())
         .where((t) => t.isNotEmpty)
         .join('  ·  ');
-    final count = d.sessions.length;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(24, top, 24, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Hero(
-            tag: disciplineHeroTag(d.id),
-            child: DisciplineBadge(vibe: vibe, discipline: d, size: 52),
-          ),
-          const SizedBox(height: 16),
           Text(
             d.name,
             style: theme.textTheme.displaySmall?.copyWith(
@@ -346,31 +549,25 @@ class _Header extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               topics,
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: vibe.textDim, height: 1.45),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: vibe.textDim,
+                height: 1.45,
+              ),
             ),
           ],
-          const SizedBox(height: 16),
-          Text.rich(
-            TextSpan(
-              style: theme.textTheme.bodyMedium?.copyWith(color: vibe.text),
-              children: [
-                TextSpan(
-                  text: '$count ${count == 1 ? 'session' : 'sessions'}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+          if (onEdit != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: TextButton.icon(
+                onPressed: onEdit,
+                style: TextButton.styleFrom(
+                  foregroundColor: vibe.accent,
+                  padding: EdgeInsets.zero,
                 ),
-                TextSpan(text: ', $open seats open'),
-                if (mine > 0)
-                  TextSpan(
-                    text: '.  $mine on your day',
-                    style: TextStyle(
-                      color: vibe.accent,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-              ],
+                icon: const Icon(Icons.edit_outlined, size: 16),
+                label: const Text('Edit description'),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -402,12 +599,12 @@ class DisciplineBadge extends StatelessWidget {
       ),
       child: switch (vibe.mark) {
         final DuotoneIconData mark => DuotoneIcon(
-            mark,
-            size: size * .58,
-            color: vibe.accent,
-            fillColor: vibe.accent2,
-            fillOpacity: .4,
-          ),
+          mark,
+          size: size * .58,
+          color: vibe.accent,
+          fillColor: vibe.accent2,
+          fillOpacity: .4,
+        ),
         null => Icon(discipline.icon, size: size * .52, color: vibe.accent),
       },
     );
@@ -446,6 +643,69 @@ class _Meter extends StatelessWidget {
   }
 }
 
+class _TabBar extends StatelessWidget {
+  const _TabBar({required this.tab, required this.vibe, required this.onTab});
+  final _Tab tab;
+  final DisciplineVibe vibe;
+  final ValueChanged<_Tab> onTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget item(_Tab t, String label) {
+      final on = t == tab;
+      return Expanded(
+        child: Semantics(
+          selected: on,
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onTab(t),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: on
+                    ? vibe.accent.withValues(alpha: .18)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: on ? vibe.accent : vibe.textDim,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: vibe.surface.withValues(alpha: .7),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withValues(alpha: .07)),
+        ),
+        child: Row(
+          children: [
+            item(_Tab.tracks, 'Tracks'),
+            item(_Tab.experts, 'Experts'),
+            item(_Tab.team, 'Team'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _FilterBar extends StatelessWidget {
   const _FilterBar({required this.filter, required this.onFilter});
   final _Filter filter;
@@ -454,14 +714,14 @@ class _FilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget chip(String label, bool selected, VoidCallback onTap) => Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: ChoiceChip(
-            label: Text(label),
-            selected: selected,
-            showCheckmark: false,
-            onSelected: (_) => onTap(),
-          ),
-        );
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        showCheckmark: false,
+        onSelected: (_) => onTap(),
+      ),
+    );
     return SizedBox(
       height: 60,
       child: ListView(
@@ -469,12 +729,21 @@ class _FilterBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 10, 12, 10),
         children: [
           chip('All', filter == _Filter.all, () => onFilter(_Filter.all)),
-          chip('Open seats', filter == _Filter.open,
-              () => onFilter(_Filter.open)),
-          chip('Morning', filter == _Filter.morning,
-              () => onFilter(_Filter.morning)),
-          chip('Afternoon', filter == _Filter.afternoon,
-              () => onFilter(_Filter.afternoon)),
+          chip(
+            'Open seats',
+            filter == _Filter.open,
+            () => onFilter(_Filter.open),
+          ),
+          chip(
+            'Morning',
+            filter == _Filter.morning,
+            () => onFilter(_Filter.morning),
+          ),
+          chip(
+            'Afternoon',
+            filter == _Filter.afternoon,
+            () => onFilter(_Filter.afternoon),
+          ),
         ],
       ),
     );
@@ -552,16 +821,17 @@ class _SessionCardState extends State<_SessionCard> {
     final vibe = widget.vibe;
     final registered = appState.isRegistered(s.id);
     final filled = s.capacity == 0 ? 1.0 : s.enrolled / s.capacity;
-    final low = !s.isFull &&
-        s.seatsLeft <= (s.capacity * .2).ceil().clamp(3, 1 << 30);
+    final low =
+        !s.isFull && s.seatsLeft <= (s.capacity * .2).ceil().clamp(3, 1 << 30);
 
+    final clash = appState.clashFor(s);
     final (status, statusColor) = s.isFull
-        ? ('Full · waitlist only', _full)
+        ? (s.seatsLabel, _full)
         : s.participationClosed
-            ? ('${s.seatsLeft} seats left · spectators only', vibe.textDim)
-            : low
-                ? ('Only ${s.seatsLeft} seats left', _lowSeats)
-                : ('${s.seatsLeft} of ${s.capacity} seats left', vibe.textDim);
+        ? ('${s.seatsLabel} · spectators only', vibe.textDim)
+        : low
+        ? (s.seatsLabel, _lowSeats)
+        : (s.seatsLabel, vibe.textDim);
 
     return Semantics(
       button: true,
@@ -574,112 +844,125 @@ class _SessionCardState extends State<_SessionCard> {
           scale: _down ? .98 : 1,
           duration: const Duration(milliseconds: 120),
           curve: Curves.easeOut,
-          child: Container(
-            decoration: BoxDecoration(
-              color: vibe.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: registered
-                    ? vibe.accent.withValues(alpha: .7)
-                    : Colors.white.withValues(alpha: .07),
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x66000000),
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
+          child: Opacity(
+            opacity: clash != null ? .55 : 1,
+            child: Container(
+              decoration: BoxDecoration(
+                color: vibe.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: registered
+                      ? vibe.accent.withValues(alpha: .7)
+                      : Colors.white.withValues(alpha: .07),
                 ),
-              ],
-            ),
-            padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 2, right: 8),
-                        child: Text(
-                          s.title,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: vibe.text,
-                            fontWeight: FontWeight.w600,
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x66000000),
+                    blurRadius: 12,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 2, right: 8),
+                          child: Text(
+                            s.title,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: vibe.text,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    if (registered)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 3, right: 8),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.check, size: 16, color: vibe.accent),
-                            const SizedBox(width: 3),
-                            Text(
-                              'Added',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: vibe.accent,
-                                fontWeight: FontWeight.w700,
+                      if (registered)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3, right: 8),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check, size: 16, color: vibe.accent),
+                              const SizedBox(width: 3),
+                              Text(
+                                'Added',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: vibe.accent,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (widget.canManage)
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined, size: 20),
+                          tooltip: 'Edit track',
+                          visualDensity: VisualDensity.compact,
+                          color: vibe.textDim,
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => SessionEditorScreen(
+                                discipline: widget.discipline,
+                                session: s,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    if (widget.canManage)
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined, size: 20),
-                        tooltip: 'Edit session',
-                        visualDensity: VisualDensity.compact,
-                        color: vibe.textDim,
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => SessionEditorScreen(
-                              discipline: widget.discipline,
-                              session: s,
-                            ),
                           ),
                         ),
-                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    [
+                      s.timeLabel,
+                      if (s.roomLabel.isNotEmpty) s.roomLabel,
+                    ].join('  ·  '),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: vibe.textDim,
+                    ),
+                  ),
+                  if (appState.isEighthGradeParticipant &&
+                      s.allowEighthGraders) ...[
+                    const SizedBox(height: 8),
+                    EighthGradeBadge(color: vibe.accent),
                   ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  [
-                    s.timeLabel,
-                    if (s.roomLabel.isNotEmpty) s.roomLabel,
-                  ].join('  ·  '),
-                  style:
-                      theme.textTheme.bodySmall?.copyWith(color: vibe.textDim),
-                ),
-                if (appState.isEighthGradeParticipant &&
-                    s.allowEighthGraders) ...[
-                  const SizedBox(height: 8),
-                  EighthGradeBadge(color: vibe.accent),
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _Meter(
+                      value: filled,
+                      color: s.isFull
+                          ? _full
+                          : low
+                          ? _lowSeats
+                          : vibe.accent,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    status,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: statusColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (clash != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      clashNote,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: vibe.textDim,
+                      ),
+                    ),
+                  ],
                 ],
-                const SizedBox(height: 10),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _Meter(
-                    value: filled,
-                    color: s.isFull
-                        ? _full
-                        : low
-                            ? _lowSeats
-                            : vibe.accent,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  status,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: statusColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

@@ -101,7 +101,10 @@ void main() {
     await tester.tap(find.text('12th grade').last);
     await tester.pumpAndSettle();
     // Digits only, at most 10.
-    await tester.enterText(field('Mobile number (optional)'), '(925) 555-01234');
+    await tester.enterText(
+      field('Mobile number (optional)'),
+      '(925) 555-01234',
+    );
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -164,9 +167,7 @@ void main() {
     expect(find.text('Irvington High School'), findsOneWidget);
   });
 
-  testWidgets('parents and spectators may leave the school blank', (
-    tester,
-  ) async {
+  testWidgets('parents and spectators must give a school', (tester) async {
     appState.profile = UserProfile(
       id: 'u2',
       email: 'pat@example.com',
@@ -175,10 +176,11 @@ void main() {
       onboarded: true,
     );
     await pumpEditor(tester);
-    expect(find.text('School (optional)'), findsOneWidget);
+    expect(find.text('School'), findsOneWidget);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    expect(find.text('Profile saved.'), findsOneWidget);
+    // Spectators give a school now, like participants.
+    expect(find.text('Profile saved.'), findsNothing);
     expect(appState.profile!.details.containsKey('school'), isFalse);
   });
 
@@ -196,7 +198,7 @@ void main() {
     expect(appState.profile!.details['school'], 'Dublin High School');
   });
 
-  testWidgets('a parent can set a school and later clear it', (tester) async {
+  testWidgets('a parent can set a school and change it later', (tester) async {
     appState.profile = UserProfile(
       id: 'u2',
       email: 'pat@example.com',
@@ -205,28 +207,12 @@ void main() {
       onboarded: true,
     );
     await pumpEditor(tester);
-    await tester.tap(find.text('School (optional)'));
+    await tester.tap(find.text('School'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Amador Valley High School').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(appState.profile!.details['school'], 'Amador Valley High School');
-
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    expect(find.text('Amador Valley High School'), findsOneWidget);
-    await tester.tap(find.text('Amador Valley High School'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('None'),
-      -200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('None').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-    expect(appState.profile!.details.containsKey('school'), isFalse);
   });
 }

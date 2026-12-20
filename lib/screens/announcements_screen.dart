@@ -271,7 +271,7 @@ class _AnnouncementCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      [item.author, item.timeAgo]
+                      [item.author, item.whenLabel]
                           .where((s) => s.isNotEmpty)
                           .join(' · '),
                       style: theme.textTheme.bodySmall,

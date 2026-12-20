@@ -63,7 +63,15 @@ class _CodeOfConductScreenState extends State<CodeOfConductScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               children: [
-                Text('One last step', style: theme.textTheme.headlineSmall),
+                Text(
+                  (appState.profile?.role == SummitRole.expert &&
+                          (appState.profile?.tracksBeamentor ?? false) &&
+                          appState.profile?.beamentorSubmittedAt == null &&
+                          appState.profile?.beamentorVerifiedAt == null)
+                      ? 'One more step'
+                      : 'One last step',
+                  style: theme.textTheme.headlineSmall,
+                ),
                 const SizedBox(height: 6),
                 Text(
                   '${agreement.whoAgrees} Read it below, or expand it to '
@@ -74,6 +82,16 @@ class _CodeOfConductScreenState extends State<CodeOfConductScreen> {
                 ),
                 const SizedBox(height: 16),
                 CodeOfConductWindow(agreement: agreement),
+                const SizedBox(height: 12),
+                CheckboxListTile(
+                  value: _agreed,
+                  onChanged: _busy
+                      ? null
+                      : (v) => setState(() => _agreed = v ?? false),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(agreement.checkbox),
+                ),
                 if (media != null) ...[
                   const SizedBox(height: 20),
                   Text(media.section, style: theme.textTheme.titleSmall),
@@ -111,16 +129,6 @@ class _CodeOfConductScreenState extends State<CodeOfConductScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 12),
-                CheckboxListTile(
-                  value: _agreed,
-                  onChanged: _busy
-                      ? null
-                      : (v) => setState(() => _agreed = v ?? false),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(agreement.checkbox),
-                ),
                 if (_error != null) ...[
                   const SizedBox(height: 4),
                   Text(

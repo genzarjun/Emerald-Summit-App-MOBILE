@@ -154,7 +154,9 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
             children: [
               // A reworded project question can't be phrased as "Is your
               // project name …?", so it shows the question and the answer.
-              if (widget.session.customProjectPrompt == null)
+              if (!_askName)
+                const TextSpan(text: 'Is this your team?\n\n')
+              else if (widget.session.customProjectPrompt == null)
                 const TextSpan(text: 'Is your project name ')
               else
                 TextSpan(
@@ -165,7 +167,7 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
                 text: '"$name"',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              if (widget.session.customProjectPrompt == null)
+              if (_askName && widget.session.customProjectPrompt == null)
                 const TextSpan(text: '?'),
               if (lookup.memberCount > 0)
                 TextSpan(
@@ -211,8 +213,8 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
       return;
     }
     if (_isTeam == false) {
-      final name = _soloName.text.trim();
-      if (name.isEmpty) {
+      final name = _askName ? _soloName.text.trim() : '';
+      if (_askName && name.isEmpty) {
         setState(() => _error = _projectMissing);
         return;
       }
@@ -223,8 +225,8 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
           setState(() => _error = 'Create a team or join one with a code.');
           return;
         case ProjectAction.createTeam:
-          final name = _newTeamName.text.trim();
-          if (name.isEmpty) {
+          final name = _askName ? _newTeamName.text.trim() : '';
+          if (_askName && name.isEmpty) {
             setState(() => _error = _projectMissing);
             return;
           }
@@ -240,7 +242,7 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
           }
           project = ProjectChoice.joinTeam(team.code);
         case ProjectAction.stayOnTeam:
-          final name = _stayName.text.trim();
+          final name = _askName ? _stayName.text.trim() : '';
           project = ProjectChoice.stayOnTeam(name.isEmpty ? null : name);
         case ProjectAction.solo:
           return; // not offered within team mode
@@ -284,7 +286,7 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
             if (!_askSoloOrTeam) ...[
               const _Note(
                 text:
-                    'This session is solo only. Every participant works on '
+                    'This track is solo only. Every participant works on '
                     'their own project.',
               ),
               const SizedBox(height: 20),
@@ -321,7 +323,7 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
               const SizedBox(height: 12),
               _Note(
                 text: _soloOnly
-                    ? 'This session is now solo only. You can stay on your '
+                    ? 'This track is now solo only. You can stay on your '
                           "team or go solo, but teams can't be created or joined."
                     : DefaultQuestions.unsureNote,
               ),
@@ -343,7 +345,7 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
               Text('A few more questions', style: theme.textTheme.titleMedium),
               const SizedBox(height: 4),
               Text(
-                'The session organizers ask participants to share this.',
+                'The track organizers ask participants to share this.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -383,6 +385,11 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
     );
   }
 
+  /// False when the track's editors switched the project name off: solo or
+  /// team is still asked, and a new team is named after its creator by the
+  /// database.
+  bool get _askName => widget.session.askProjectName;
+
   /// The error when the built-in project question is left blank.
   String get _projectMissing => widget.session.customProjectPrompt == null
       ? 'Please enter your project name.'
@@ -395,6 +402,7 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
     TextEditingController controller, {
     String? helperText,
   }) {
+    if (!_askName) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -494,7 +502,7 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
         const SizedBox(height: 10),
         Text(
           "You'll get a team code (like ${_prefix}1234) to share with your "
-          'teammates. They enter it when they register for this session. '
+          'teammates. They enter it when they register for this track. '
           'Teams here can have up to ${widget.session.maxTeamSize} members, '
           "and you'll be the team's owner.",
           style: theme.textTheme.bodySmall?.copyWith(

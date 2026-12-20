@@ -96,7 +96,7 @@ class _VolunteerHubScreenState extends State<VolunteerHubScreen> {
       children: [
         Text(
           'Tap anyone to see their number. Numbers are shared here so '
-          'volunteers and admins can reach each other on Summit day.',
+          'volunteers and organizers can reach each other on Summit day.',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -125,7 +125,7 @@ class _VolunteerHubScreenState extends State<VolunteerHubScreen> {
             padding: const EdgeInsets.only(top: 48),
             child: Text(
               _volunteers.isEmpty
-                  ? 'No other volunteers or admins have signed up yet.'
+                  ? 'No other volunteers or organizers have signed up yet.'
                   : 'No one matches.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(

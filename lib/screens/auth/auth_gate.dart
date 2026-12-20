@@ -2,23 +2,32 @@ import 'package:flutter/material.dart';
 
 import '../../app_state.dart';
 import '../../backend/service_locator.dart';
+import '../../models/user_profile.dart';
 import '../root_nav.dart';
 import '../summit_followup_screen.dart';
+import 'archie_onboarding_screen.dart';
+import 'beamentor_screen.dart';
 import 'code_of_conduct_screen.dart';
 import 'expert_pending_screen.dart';
+import 'expert_tracks_screen.dart';
 import 'grade_required_screen.dart';
 import 'onboarding_screen.dart';
 import 'phone_required_screen.dart';
+import 'school_required_screen.dart';
 import 'welcome_screen.dart';
+import '../../widgets/summit_loading.dart';
 
 /// Decides what the user sees based on auth + profile state:
 ///
 ///   no session          → [WelcomeScreen] (pick a role, then sign in)
 ///   session, no profile → [OnboardingScreen]
 ///   Code of Conduct not agreed yet → [CodeOfConductScreen]
-///   expert not yet approved by an admin → [ExpertPendingScreen]
+///   expert with BeAMentor still to tick → [BeAMentorScreen]
+///   expert who just ticked it → [ExpertTracksScreen] (once)
+///   older expert account not yet approved → [ExpertPendingScreen]
 ///   volunteer/admin with no mobile number → [PhoneRequiredScreen]
 ///   student volunteer / ambassador with no grade → [GradeRequiredScreen]
+///   participant / spectator with no real school → [SchoolRequiredScreen]
 ///   session, onboarded  → the app ([RootNav])
 ///
 /// Rebuilds automatically whenever the backend's auth state changes (sign-in,
@@ -42,12 +51,44 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   late final Stream<void> _authStateChanges = authService.authStateChanges;
 
+  /// "Couldn't sign you in": Sign in reached an account that never finished
+  /// sign-up (website `signedInAccountNeedsSignUp`).
+  void _showNoAccount(String email, SummitRole? role) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Couldn't sign you in"),
+        content: Text(
+          "There's no Summit account for $email yet. Sign up to "
+          'create your ${role?.label ?? 'Summit'} account.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<void>(
       stream: _authStateChanges,
       builder: (context, _) {
-        if (!authService.isSignedIn) return const WelcomeScreen();
+        if (!authService.isSignedIn) {
+          final email = appState.refusedSignInEmail;
+          if (email != null) {
+            final role = appState.refusedSignInRole;
+            appState.refusedSignInEmail = null;
+            appState.refusedSignInRole = null;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showNoAccount(email, role);
+            });
+          }
+          return const WelcomeScreen();
+        }
         return const _ProfileLoader();
       },
     );
@@ -83,22 +124,30 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
       listenable: appState,
       builder: (context, _) {
         if (appState.profileLoading && appState.profile == null) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
+          return SummitLoading(onRetry: appState.loadProfile);
         }
         if (appState.profileLoadFailed && appState.profile == null) {
           return const _ProfileLoadFailed();
         }
         if (!appState.isOnboarded) {
-          return const OnboardingScreen();
+          return kArchieSignUpEnabled
+              ? const ArchieOnboardingScreen()
+              : const OnboardingScreen();
         }
         // Every role agrees to the Code of Conduct once: right after the
         // sign-up questions, or now for an account made before it existed.
         if (appState.needsCodeOfConduct) {
           return const CodeOfConductScreen();
         }
-        // Expert accounts wait for an admin's approval before using the app.
+        // Experts apply for BeAMentor clearance; ticking it approves them.
+        if (appState.needsBeamentor) {
+          return const BeAMentorScreen();
+        }
+        // Then, once, they pick the tracks they will serve in.
+        if (appState.expertTrackPickPending && appState.isExpert) {
+          return const ExpertTracksScreen();
+        }
+        // Older expert accounts from before BeAMentor wait for an organizer.
         if (appState.needsExpertApproval) {
           return const ExpertPendingScreen();
         }
@@ -111,6 +160,10 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
         // sheet; their subtype is only known after sign-up, so ask here.
         if (appState.needsGrade) {
           return const GradeRequiredScreen();
+        }
+        // Participants and spectators need a real school on file.
+        if (appState.needsSchool) {
+          return const SchoolRequiredScreen();
         }
         // A dev-login test account was auto-assigned its role — tell the tester
         // once, as the final "sign-in step", before the app proper.
@@ -160,7 +213,7 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
         icon: const Icon(Icons.info_outline),
         title: const Text("Your expert request wasn't approved"),
         content: Text(
-          'An admin reviewed your sign-up and did not approve it as an expert '
+          'An organizer reviewed your sign-up and did not approve it as an expert '
           'account, so your account is now a participant account. If you '
           'think this is a mistake, email '
           '${ExpertPendingScreen.contactEmail}.',

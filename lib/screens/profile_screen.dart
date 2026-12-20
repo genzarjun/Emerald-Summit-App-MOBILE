@@ -2,18 +2,18 @@ import 'package:app_settings/app_settings.dart';
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
-import '../backend/repositories.dart';
 import '../backend/service_locator.dart';
 import '../theme_setting.dart';
 import '../widgets/change_role_sheet.dart';
 import '../widgets/checkin_pass_card.dart';
+import '../widgets/delete_account_dialog.dart';
 import 'archie_insights_screen.dart';
-import 'bug_reports_screen.dart';
 import 'edit_profile_screen.dart';
 import 'expert_approvals_screen.dart';
 import 'metrics_screen.dart';
 import 'photo_permission_screen.dart';
 import 'report_screen.dart';
+import 'team_profile_screen.dart';
 import 'front_desk_screen.dart';
 import 'my_assignments_screen.dart';
 import 'rooms_manager_screen.dart';
@@ -84,8 +84,9 @@ class _ContactCard extends StatelessWidget {
                         .map((w) => w[0])
                         .take(2)
                         .join(),
-                    style: theme.textTheme.titleLarge
-                        ?.copyWith(color: theme.colorScheme.primary),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -93,31 +94,44 @@ class _ContactCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(appState.userName,
-                          style: theme.textTheme.titleLarge),
+                      Text(
+                        appState.userName,
+                        style: theme.textTheme.titleLarge,
+                      ),
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: theme.colorScheme.surfaceContainer,
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: Text(appState.userRole,
-                            style: theme.textTheme.labelMedium
-                                ?.copyWith(color: theme.colorScheme.primary)),
+                        child: Text(
+                          appState.userRole,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
                       ),
                       if (appState.volunteerSubtypeLabel != null) ...[
                         const SizedBox(height: 2),
-                        Text(appState.volunteerSubtypeLabel!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant)),
+                        Text(
+                          appState.volunteerSubtypeLabel!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ],
                       if (appState.volunteerScopeLabel != null) ...[
                         const SizedBox(height: 6),
-                        Text('Manages ${appState.volunteerScopeLabel}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant)),
+                        Text(
+                          'Manages ${appState.volunteerScopeLabel}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ],
                     ],
                   ),
@@ -158,9 +172,8 @@ class _PassSection extends StatelessWidget {
   }
 }
 
-void _openEditProfile(BuildContext context) => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const EditProfileScreen()),
-    );
+void _openEditProfile(BuildContext context) => Navigator.of(context)
+    .push(MaterialPageRoute<void>(builder: (_) => const EditProfileScreen()));
 
 class _VisibilityCard extends StatelessWidget {
   const _VisibilityCard();
@@ -180,18 +193,20 @@ class _VisibilityCard extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child:
-                        Text('Settings', style: theme.textTheme.titleMedium),
+                    child: Text('Settings', style: theme.textTheme.titleMedium),
                   ),
                 ),
                 // Push is turned on or off in the phone's own Settings, so
                 // this only takes you there. There's no in-app switch.
                 ListTile(
-                  leading: Icon(Icons.notifications_outlined,
-                      color: theme.colorScheme.primary),
+                  leading: Icon(
+                    Icons.notifications_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
                   title: const Text('Notifications'),
-                  subtitle:
-                      const Text("Turn them on or off in your phone's Settings"),
+                  subtitle: const Text(
+                    "Turn them on or off in your phone's Settings",
+                  ),
                   trailing: const Icon(Icons.open_in_new, size: 20),
                   onTap: () => AppSettings.openAppSettings(
                     type: AppSettingsType.notification,
@@ -200,42 +215,53 @@ class _VisibilityCard extends StatelessWidget {
                 const _AppearanceTile(),
                 if (appState.profile != null)
                   ListTile(
-                    leading: Icon(Icons.edit_outlined,
-                        color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.edit_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: const Text('Edit profile'),
                     subtitle: const Text('Your name and sign-up details'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _openEditProfile(context),
                   ),
+                const TeamProfileTile(),
                 if (appState.isVolunteer)
                   ListTile(
-                    leading: Icon(Icons.event_available_outlined,
-                        color: theme.colorScheme.primary),
-                    title: const Text("Sessions I'm managing"),
-                    subtitle:
-                        const Text('Take attendance for sessions you run'),
+                    leading: Icon(
+                      Icons.event_available_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: const Text("Tracks I'm managing"),
+                    subtitle: const Text('Take attendance for tracks you run'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                          builder: (_) => const MyAssignmentsScreen()),
+                        builder: (_) => const MyAssignmentsScreen(),
+                      ),
                     ),
                   ),
                 if (appState.summitStatus.feedbackOpen && appState.isExpert)
                   ListTile(
-                    leading: Icon(Icons.rate_review_outlined,
-                        color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.rate_review_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: const Text('Summit feedback'),
-                    subtitle: Text(appState.myFeedback.isEmpty
-                        ? 'Tell us how the Summit went'
-                        : 'Sent. Tap to change it'),
+                    subtitle: Text(
+                      appState.myFeedback.isEmpty
+                          ? 'Tell us how the Summit went'
+                          : 'Sent. Tap to change it',
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => openSummitFollowUp(context),
                   ),
                 if (appState.summitStatus.feedbackOpen &&
                     (appState.isVolunteer || appState.isAdmin))
                   ListTile(
-                    leading: Icon(Icons.volunteer_activism_outlined,
-                        color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.volunteer_activism_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: const Text('Volunteer for EAF again?'),
                     subtitle: Text(switch (appState.myEafInterest) {
                       null => 'Let us know',
@@ -247,72 +273,96 @@ class _VisibilityCard extends StatelessWidget {
                   ),
                 if (appState.isVolunteer || appState.isAdmin)
                   ListTile(
-                    leading: Icon(Icons.timer_outlined,
-                        color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.timer_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: const Text('Track volunteer hours'),
-                    subtitle:
-                        const Text('Your logged hours and Summit-day hours'),
+                    subtitle: const Text(
+                      'Your logged hours and Summit-day hours',
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                          builder: (_) => const VolunteerHoursScreen()),
+                        builder: (_) => const VolunteerHoursScreen(),
+                      ),
                     ),
                   ),
                 if (appState.isVolunteer || appState.isAdmin)
                   ListTile(
-                    leading: Icon(Icons.groups_outlined,
-                        color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.groups_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: const Text('Volunteer hub'),
-                    subtitle: const Text('Volunteers, admins, and how to reach them'),
+                    subtitle: const Text(
+                      'Volunteers, organizers, and how to reach them',
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                          builder: (_) => const VolunteerHubScreen()),
+                        builder: (_) => const VolunteerHubScreen(),
+                      ),
                     ),
                   ),
                 if (appState.canCheckInFrontDesk)
                   ListTile(
-                    leading: Icon(Icons.how_to_reg_outlined,
-                        color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.how_to_reg_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: const Text('Front desk check-in'),
-                    subtitle: const Text('Mark attendees arrived at the Summit'),
+                    subtitle: const Text(
+                      'Mark attendees arrived at the Summit',
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                          builder: (_) => const FrontDeskScreen()),
+                        builder: (_) => const FrontDeskScreen(),
+                      ),
                     ),
                   ),
                 if (appState.isAdmin)
                   ListTile(
-                    leading: Icon(Icons.bar_chart_outlined,
-                        color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.bar_chart_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: const Text('Metrics'),
                     subtitle: const Text(
-                        'Sign-ups by school, grade, and discipline'),
+                      'Sign-ups by school, grade, and discipline',
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                          builder: (_) => const MetricsScreen()),
+                        builder: (_) => const MetricsScreen(),
+                      ),
                     ),
                   ),
                 if (appState.isAdmin)
                   ListTile(
-                    leading: Icon(Icons.no_photography_outlined,
-                        color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.no_photography_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: const Text('Photo permission'),
                     subtitle: const Text('Who did not allow photos'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                          builder: (_) => const PhotoPermissionScreen()),
+                        builder: (_) => const PhotoPermissionScreen(),
+                      ),
                     ),
                   ),
                 if (appState.isAdmin)
                   ListTile(
-                    leading: Icon(Icons.verified_user_outlined,
-                        color: theme.colorScheme.primary),
-                    title: const Text('Expert approvals'),
-                    subtitle: const Text('Approve or decline expert sign-ups'),
+                    leading: Icon(
+                      Icons.verified_user_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: const Text('Expert verification'),
+                    subtitle: const Text('Verify BeAMentor, edit experts and '
+                        'their tracks'),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -328,74 +378,63 @@ class _VisibilityCard extends StatelessWidget {
                     ),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                          builder: (_) => const ExpertApprovalsScreen()),
+                        builder: (_) => const ExpertApprovalsScreen(),
+                      ),
                     ),
                   ),
                 if (appState.isAdmin)
                   ListTile(
-                    leading: Icon(Icons.meeting_room_outlined,
-                        color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.meeting_room_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: const Text('Manage rooms'),
-                    subtitle: const Text('The rooms sessions can be held in'),
+                    subtitle: const Text('The rooms tracks can be held in'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                          builder: (_) => const RoomsManagerScreen()),
+                        builder: (_) => const RoomsManagerScreen(),
+                      ),
                     ),
                   ),
                 if (appState.isAdmin)
                   ListTile(
-                    leading: Icon(Icons.insights_outlined,
-                        color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.insights_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: const Text('Archie insights'),
-                    subtitle:
-                        const Text('What people ask Archie (anonymous)'),
+                    subtitle: const Text('What people ask Archie (anonymous)'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                          builder: (_) => const ArchieInsightsScreen()),
-                    ),
-                  ),
-                if (appState.isAdmin)
-                  ListTile(
-                    leading: Icon(Icons.inbox_outlined,
-                        color: theme.colorScheme.primary),
-                    title: const Text('Bug reports and feedback'),
-                    subtitle: const Text('What people reported from the app '
-                        'and the website'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => const BugReportsScreen()),
+                        builder: (_) => const ArchieInsightsScreen(),
+                      ),
                     ),
                   ),
                 ListTile(
-                  leading: Icon(Icons.bug_report_outlined,
-                      color: theme.colorScheme.primary),
-                  title: const Text('Report a bug'),
-                  subtitle: const Text('Something broken? Tell us, with screenshots'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                        builder: (_) => const ReportScreen()),
+                  leading: Icon(
+                    Icons.bug_report_outlined,
+                    color: theme.colorScheme.primary,
                   ),
-                ),
-                ListTile(
-                  leading: Icon(Icons.chat_bubble_outline,
-                      color: theme.colorScheme.primary),
-                  title: const Text('Send feedback'),
-                  subtitle: const Text('Ideas, likes, or something confusing'),
+                  title: const Text('Report a bug/send feedback'),
+                  subtitle: const Text(
+                    'Something broken, an idea, or '
+                    'something confusing? Tell us, with screenshots',
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                        builder: (_) =>
-                            const ReportScreen(kind: ReportKind.feedback)),
+                      builder: (_) => const ReportScreen(),
+                    ),
                   ),
                 ),
                 if (backendInfo.isLive)
                   ListTile(
-                    leading: Icon(Icons.badge_outlined,
-                        color: theme.colorScheme.primary),
+                    leading: Icon(
+                      Icons.badge_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                     title: const Text('Change role'),
                     subtitle: Text('Currently ${appState.userRole}'),
                     trailing: const Icon(Icons.chevron_right),
@@ -403,11 +442,24 @@ class _VisibilityCard extends StatelessWidget {
                   ),
                 if (backendInfo.isLive)
                   ListTile(
-                    leading:
-                        Icon(Icons.logout, color: theme.colorScheme.error),
-                    title: Text('Sign out',
-                        style: TextStyle(color: theme.colorScheme.error)),
+                    leading: Icon(Icons.logout, color: theme.colorScheme.error),
+                    title: Text(
+                      'Sign out',
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
                     onTap: () => _confirmSignOut(context),
+                  ),
+                if (backendInfo.isLive)
+                  ListTile(
+                    leading: Icon(
+                      Icons.delete_forever_outlined,
+                      color: theme.colorScheme.error,
+                    ),
+                    title: Text(
+                      'Delete account',
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                    onTap: () => confirmDeleteAccount(context),
                   ),
               ],
             ),
@@ -425,8 +477,9 @@ class _VisibilityCard extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Sign out?'),
         content: const Text(
-            "You'll need to enter a fresh email code to sign back in. Your "
-            'data stays safe in your account.'),
+          "You'll need to enter a fresh email code to sign back in. Your "
+          'data stays safe in your account.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

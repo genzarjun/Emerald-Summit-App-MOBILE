@@ -147,10 +147,10 @@ void main() {
       );
     });
 
-    testWidgets('shows sign-ups and discipline counts by school', (
+    testWidgets('shows who is in a track, by school, with filters', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(390 * 3, 2400 * 3);
+      tester.view.physicalSize = const Size(390 * 3, 4000 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -159,28 +159,48 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      // Participants only by default: the parent isn't counted.
-      expect(find.text('Signed up'), findsOneWidget);
-      expect(find.text('11'), findsWidgets);
-      expect(find.text('Amador Valley High School'), findsWidgets);
-      expect(find.text('Dublin High School'), findsWidgets);
+      expect(find.text('Participants & spectators'), findsOneWidget);
+      expect(find.text('Signed up for a track'), findsOneWidget);
+      expect(find.text('12'), findsWidgets);
+      expect(find.text('Who is signed up'), findsOneWidget);
       expect(
         find.byTooltip('10 people from Amador Valley High School in Tech'),
         findsOneWidget,
       );
       expect(
-        find.byTooltip('1 person from Dublin High School in Biosphere'),
+        find.byTooltip('2 people from Dublin High School in Biosphere'),
         findsOneWidget,
       );
-      expect(find.text('Grades by school'), findsOneWidget);
 
-      await tester.tap(find.text('Parents & spectators'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Spectating'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip(RegExp('Amador')), findsNothing);
+
+      await tester.tap(find.text('Experts'));
+      await tester.pumpAndSettle();
+      expect(find.text('Expert accounts'), findsOneWidget);
+      expect(find.text('No experts have signed up yet.'), findsOneWidget);
+    });
+
+    testWidgets('says how many test accounts are left out', (tester) async {
+      getIt.unregister<MetricsRepository>();
+      getIt.registerSingleton<MetricsRepository>(
+        _FakeMetrics(
+          const SummitMetrics(
+            people: [],
+            registrations: [],
+            testAccountsExcluded: 3,
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(theme: EmeraldTheme.light(), home: const MetricsScreen()),
+      );
       await tester.pumpAndSettle();
       expect(
-        find.byTooltip('1 person from Dublin High School in Biosphere'),
+        find.text('3 test accounts are left out of every number.'),
         findsOneWidget,
       );
-      expect(find.text('Grades by school'), findsNothing);
     });
   });
 }

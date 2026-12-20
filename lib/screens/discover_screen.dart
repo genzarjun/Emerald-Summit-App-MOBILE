@@ -6,8 +6,8 @@ import '../models/models.dart';
 import '../widgets/discipline_effects.dart';
 import '../widgets/discipline_vibe.dart';
 import '../widgets/eighth_grade_badge.dart';
-import 'discipline_editor_screen.dart';
 import 'discipline_screen.dart';
+import '../widgets/track_calendar.dart';
 import 'session_detail_screen.dart';
 
 /// "Discover" tab: a browsable catalog of all disciplines
@@ -27,13 +27,18 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   final _search = TextEditingController();
   String _query = '';
 
+  /// Disciplines (false, the default) or Calendar.
+  bool _calendar = false;
+
   @override
   void initState() {
     super.initState();
     // Load once if the catalog isn't populated yet (e.g. sample mode, or a
     // direct open before the auth gate primed it).
     if (appState.disciplines.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => appState.loadCatalog());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => appState.loadCatalog(),
+      );
     }
   }
 
@@ -46,22 +51,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Discover')),
-      floatingActionButton: ListenableBuilder(
-        listenable: appState,
-        builder: (context, _) => appState.isAdmin
-            ? FloatingActionButton.extended(
-                heroTag: 'fab-new-discipline',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const DisciplineEditorScreen(),
-                  ),
-                ),
-                icon: const Icon(Icons.add),
-                label: const Text('New discipline'),
-              )
-            : const SizedBox.shrink(),
-      ),
+      appBar: AppBar(title: const Text('Disciplines')),
       body: ListenableBuilder(
         listenable: appState,
         builder: (context, _) {
@@ -78,10 +68,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           return RefreshIndicator(
             onRefresh: appState.loadCatalog,
             child: ListView(
-              // Room for the admin button, which sits above the floating
-              // tab bar.
+              // Room for the floating tab bar.
               padding: EdgeInsets.fromLTRB(
-                  16, 16, 16, 96 + MediaQuery.paddingOf(context).bottom),
+                16,
+                16,
+                16,
+                96 + MediaQuery.paddingOf(context).bottom,
+              ),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               children: [
                 TextField(
@@ -89,7 +82,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   onChanged: (v) => setState(() => _query = v),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'Search sessions, rooms, tracks',
+                    hintText: 'Search tracks and rooms',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: searching
                         ? IconButton(
@@ -112,18 +105,35 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 if (searching)
                   _SearchResults(query: _query.trim())
                 else ...[
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 10),
-                    child: Text(
-                      '${disciplines.length} disciplines',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(
+                        value: false,
+                        label: Text('Disciplines'),
+                        icon: Icon(Icons.view_agenda_outlined),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        label: Text('Calendar'),
+                        icon: Icon(Icons.calendar_view_day_outlined),
+                      ),
+                    ],
+                    selected: {_calendar},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (v) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _calendar = v.first);
+                    },
                   ),
-                  for (final d in disciplines)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _DisciplineListing(discipline: d),
-                    ),
+                  const SizedBox(height: 16),
+                  if (_calendar)
+                    TrackCalendar(disciplines: disciplines)
+                  else
+                    for (final d in disciplines)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _DisciplineListing(discipline: d),
+                      ),
                 ],
               ],
             ),
@@ -162,13 +172,14 @@ class _DisciplineListingState extends State<_DisciplineListing> {
       if (!titles.contains(s.title)) titles.add(s.title);
     }
     final preview = switch (titles.length) {
-      0 => 'No sessions yet.',
+      0 => 'No tracks yet.',
       1 => titles.first,
       2 => '${titles[0]} and ${titles[1]}',
       _ => '${titles[0]}, ${titles[1]} and ${titles.length - 2} more',
     };
     final facts = [
-      if (sessions.isNotEmpty) 'From ${sessions.first.timeLabel.split(' – ').first}',
+      if (sessions.isNotEmpty)
+        'From ${sessions.first.timeLabel.split(' – ').first}',
       if (sessions.isNotEmpty) '$open of ${sessions.length} open',
     ].join('  ·  ');
 
@@ -259,8 +270,10 @@ class _DisciplineListingState extends State<_DisciplineListing> {
                           preview,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(color: vibe.text, height: 1.35),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: vibe.text,
+                            height: 1.35,
+                          ),
                         ),
                         if (d.tagline.isNotEmpty) ...[
                           const SizedBox(height: 4),
@@ -268,8 +281,9 @@ class _DisciplineListingState extends State<_DisciplineListing> {
                             d.tagline,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: vibe.textDim),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: vibe.textDim,
+                            ),
                           ),
                         ],
                         if (facts.isNotEmpty || mine > 0) ...[
@@ -281,8 +295,9 @@ class _DisciplineListingState extends State<_DisciplineListing> {
                                   facts,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelMedium
-                                      ?.copyWith(color: vibe.textDim),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: vibe.textDim,
+                                  ),
                                 ),
                               ),
                               if (mine > 0) ...[
@@ -325,8 +340,7 @@ class _SearchResults extends StatelessWidget {
     final results = [
       for (final d in appState.disciplines)
         for (final s in d.sessions)
-          if ([s.title, s.room, d.name]
-              .any((f) => f.toLowerCase().contains(q)))
+          if ([s.title, s.room, d.name].any((f) => f.toLowerCase().contains(q)))
             (d, s),
     ]..sort((a, b) => a.$2.startMinutes.compareTo(b.$2.startMinutes));
 
@@ -334,7 +348,7 @@ class _SearchResults extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 40),
         child: Text(
-          'No sessions match "$query".',
+          'No tracks match "$query".',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyLarge,
         ),
@@ -407,8 +421,11 @@ class _ResultTile extends StatelessWidget {
                 ),
               ),
               if (appState.isRegistered(s.id))
-                Icon(Icons.check_circle,
-                    size: 18, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.check_circle,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
             ],
           ),
         ),

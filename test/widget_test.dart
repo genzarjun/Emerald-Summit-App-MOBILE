@@ -27,18 +27,18 @@ void main() {
     await tester.pump(const Duration(seconds: 1)); // finish it
   }
 
-  testWidgets('boots past the splash into the five-tab shell',
-      (WidgetTester tester) async {
+  testWidgets('boots past the splash into the five-tab shell', (
+    WidgetTester tester,
+  ) async {
     await bootPastSplash(tester);
     // The bottom navigation of the real app is now showing.
     expect(find.text('Home'), findsWidgets);
-    expect(find.text('Discover'), findsWidgets);
+    expect(find.text('Explore'), findsWidgets);
   });
 
-  testWidgets('Discover tab shows the disciplines',
-      (WidgetTester tester) async {
+  testWidgets('Explore tab shows the disciplines', (WidgetTester tester) async {
     await bootPastSplash(tester);
-    await tester.tap(find.text('Discover').first);
+    await tester.tap(find.text('Explore').last);
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('TechVerse'), findsWidgets);

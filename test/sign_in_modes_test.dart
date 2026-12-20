@@ -67,39 +67,50 @@ Future<void> _sendCode(WidgetTester tester, String email) async {
 void main() {
   testWidgets('sign in reaches an existing account only', (tester) async {
     final auth = await _setUp();
-    await tester.pumpWidget(const MaterialApp(
-        home: SignInScreen(role: SummitRole.participant)));
+    await tester.pumpWidget(
+      const MaterialApp(home: SignInScreen(role: SummitRole.participant)),
+    );
     expect(find.text('Sign in as Participant'), findsOneWidget);
     await _sendCode(tester, 'known@example.com');
     expect(auth.requests.single.create, isFalse);
-    expect(find.text('Enter the code we emailed to known@example.com.'),
-        findsOneWidget);
+    expect(
+      find.text('Enter the code we emailed to known@example.com.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a new email from sign in is offered sign up', (tester) async {
     final auth = await _setUp();
-    await tester.pumpWidget(const MaterialApp(
-        home: SignInScreen(role: SummitRole.parentSpectator)));
+    await tester.pumpWidget(
+      const MaterialApp(home: SignInScreen(role: SummitRole.parentSpectator)),
+    );
     await _sendCode(tester, 'new@example.com');
-    expect(find.text("Let's create you an account!"), findsOneWidget);
-    expect(find.textContaining('create your Spectator account'),
-        findsOneWidget);
+    expect(find.text('No account found'), findsOneWidget);
+    expect(
+      find.textContaining('create your Spectator account'),
+      findsOneWidget,
+    );
 
     await tester.ensureVisible(find.text('Continue'));
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(auth.requests.last.create, isTrue);
     expect(find.text('Sign up as Spectator'), findsOneWidget);
-    expect(find.text('Enter the code we emailed to new@example.com.'),
-        findsOneWidget);
+    expect(
+      find.text('Enter the code we emailed to new@example.com.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('sign up creates the account and remembers the role', (
     tester,
   ) async {
     final auth = await _setUp();
-    await tester.pumpWidget(const MaterialApp(
-        home: SignInScreen(role: SummitRole.volunteer, signUp: true)));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SignInScreen(role: SummitRole.volunteer, signUp: true),
+      ),
+    );
     expect(appState.pendingSignUpRole, SummitRole.volunteer);
     await _sendCode(tester, 'new@example.com');
     expect(auth.requests.single.create, isTrue);
@@ -107,8 +118,9 @@ void main() {
 
   testWidgets('sign in and sign up link to each other', (tester) async {
     await _setUp();
-    await tester.pumpWidget(const MaterialApp(
-        home: SignInScreen(role: SummitRole.expert)));
+    await tester.pumpWidget(
+      const MaterialApp(home: SignInScreen(role: SummitRole.expert)),
+    );
     expect(find.text('New to the Summit?'), findsOneWidget);
     await tester.ensureVisible(find.text('Sign up'));
     await tester.tap(find.text('Sign up'));
@@ -138,7 +150,10 @@ void main() {
     await tester.ensureVisible(find.text('Organizer sign in'));
     await tester.tap(find.text('Organizer sign in'));
     await tester.pumpAndSettle();
-    expect(find.text('For Summit admins and test accounts.'), findsOneWidget);
+    expect(
+      find.text('For Summit organizers and test accounts.'),
+      findsOneWidget,
+    );
     expect(find.text('New to the Summit?'), findsNothing);
   });
 }

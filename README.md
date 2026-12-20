@@ -183,7 +183,7 @@ stays put on Ask Archie and for screen-reader users.
   - **Session** (everyone) — the rich page: a big **hero photo** on top (the
     explicit hero, or the first gallery photo when none is set), a **photo
     gallery**, the time/room/seats info (the room is hidden for now — see
-    [Session rooms: locked](#session-rooms-locked)), an **Expert** line naming
+    [Session rooms: on](#session-rooms-on)), an **Expert** line naming
     the approved experts registered for the session (only once at least one
     has; from `session_experts()`, not a typed-in name),
     the description, and any
@@ -325,7 +325,7 @@ stays put on Ask Archie and for screen-reader users.
   Storage bucket; hero/gallery editing needs the session id, so on a brand-new
   session you save first, then reopen to add photos. The editor ties a
   session to a **room** picked from the admin catalog (locked for now — see
-  [Session rooms: locked](#session-rooms-locked)) — and if the needed room
+  [Session rooms: on](#session-rooms-on)) — and if the needed room
   isn't listed, an **"Add a room…"** option in that dropdown creates it inline
   (admins and session-editing ambassadors; INSERT-only, backend-enforced)
   without leaving the page. Admins also get **New discipline** and **New
@@ -954,24 +954,40 @@ primary-colored.
 Brand colors and type follow spec section 03 (Emerald `#0C7A55`, Deep Emerald
 `#0A5F43`, Ink `#16211C`, Mist `#EEF5F1`, system fonts).
 
-## Session rooms: locked
+## Session rooms: on
 
-**Status: locked** (since 2026-10-18). The owner will say when to turn this
-back on; don't flip it without being asked. One switch controls it:
-`kSessionRoomsEnabled` in [models.dart](lib/models/models.dart), currently
-`false`. While it's off:
+**Status: on** (since 2026-12-19; locked from 2026-10-18 until then).
+`kSessionRoomsEnabled` in [models.dart](lib/models/models.dart) is `true`, so
+the session editor's room dropdown works again and the track page shows the
+room, matching the website's Dec 10, 2026 change. Only organizers set rooms.
+Times, time display and clash checks are unchanged. Setting the constant to
+`false` locks and hides rooms again.
 
-- **Session editor:** the room dropdown is disabled (so no inline "Add a
-  room…" either) and a lock note sits above it. The room columns are left out
-  of the save, so an edit keeps the session's room and a new session starts
-  unassigned.
-- **Session page** hides the room row.
-- **Unchanged:** times stay editable and visible everywhere, time clash checks
-  run as before, and the discipline list, Discover, Schedule, Home and the
-  organizer screens still show rooms. The lock is in the app only; RLS still
-  allows editors to write the room columns.
+## Switches added in the Dec 19, 2026 website sync
 
-Setting the constant to `true` restores both the dropdown and the room row.
+- **Archie sign-up** (`kArchieSignUpEnabled` in
+  [archie_onboarding_screen.dart](lib/screens/auth/archie_onboarding_screen.dart),
+  on): Archie asks the sign-up questions one per screen with a progress bar.
+  Off, the gate uses the one-page `OnboardingScreen`.
+- **Archie chat** (`kArchieChatEnabled` in
+  [archie_coming_screen.dart](lib/screens/archie_coming_screen.dart), off):
+  the Archie tab shows "Archie is coming". The chat code is unchanged; set it
+  to `true` to bring the chat back.
+- **Holiday snow** ([holiday_snow.dart](lib/widgets/holiday_snow.dart)): light
+  snow falls over the app in December and through January 9. It turns itself
+  off on January 10 with no update needed, and stays still under Reduce
+  Motion.
+- **3D discipline worlds and openings**
+  ([discipline_worlds.dart](lib/widgets/discipline_worlds.dart),
+  [discipline_intros.dart](lib/widgets/discipline_intros.dart)): each
+  discipline page draws its world above the title (server rack, business
+  district, DNA helix, Earth atom, temple, grand piano, emerald for later
+  disciplines). The first time a discipline opens in a launch, its opening
+  plays with its own haptics (computer typing, money bag, brain, gavel, EHS
+  painting, campfire); a tap skips it. The cards keep the flat motifs.
+- **Loading screen** ([summit_loading.dart](lib/widgets/summit_loading.dart)):
+  the account load shows the logo, the six discipline colors and a Summit
+  fact that changes every 5 seconds, with Try again after 15 seconds.
 
 ## Summit date: what changes when it's set
 
@@ -1702,7 +1718,7 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
-- [ ] **One expert card everywhere, no See more popup (Dec 19, 2026).** On
+- [x] **One expert card everywhere, no See more popup (Dec 19, 2026).** On
   the website the expert card is now the same on the Experts page, a
   discipline's Experts tab and track pages: photo, name, title, company,
   expertise, the About (six lines, then See more / See less in place only
@@ -1716,7 +1732,7 @@ the website-only list at the end. Tick an item off here when it lands.
   tracks." on the discipline tab). The app's track-page expert cards and
   bottom sheet should match (website: `ExpertCard` and `ExpertTracks` in
   `src/components/session/SessionExperts.tsx`).
-- [ ] **Track page button says Add to my day (Dec 19, 2026).** The button is
+- [x] **Track page button says Add to my day (Dec 19, 2026).** The button is
   plain **Add to my day** again; the chooser it opens keeps the track in its
   title ("Add Drama and Improv Fireside Chat to my day").
 - [ ] **Team track links open a track, never a choice of slots (Dec 19,
@@ -1729,7 +1745,7 @@ the website-only list at the end. Tick an item off here when it lands.
   it should do the same: go straight to Part 1, or Part 2 if Part 1 is full.
   Website: `teamTrackDestination` and `expandAffiliations` in
   `src/models/teamLinks.ts`.
-- [ ] **Wording on tracks, sign-up and the Experts tab (Dec 19, 2026).**
+- [x] **Wording on tracks, sign-up and the Experts tab (Dec 19, 2026).**
   The website's track page button and the Add to my day chooser's title now
   name the track ("Add <track name> to my day"). On a spectate-only track
   the chooser explains: "This track only allows spectating since it is a
@@ -1738,7 +1754,7 @@ the website-only list at the end. Tick an item off here when it lands.
   sign-up (`_studentGradeNote` in `lib/models/user_profile.dart`) reads "8th
   graders can participate in workshops and spectate any tracks. Middle
   schoolers must come with an adult."
-- [ ] **Browse disciplines and tracks signed out (Dec 19, 2026).** The
+- [x] **Browse disciplines and tracks signed out (Dec 19, 2026).** The
   website's landing page Disciplines section is now the Disciplines tab
   itself (panels and the Disciplines / Calendar switch), and `/disciplines`,
   discipline pages and track pages all open without an account. Signed out,
@@ -1751,7 +1767,8 @@ the website-only list at the end. Tick an item off here when it lands.
   `src/components/verse/DisciplinesExplorer.tsx`,
   `src/components/session/SignUpToAddDialog.tsx`,
   `src/lib/returnAfterSignUp.ts`, `src/components/ReturnAfterSignUp.tsx`.
-- [ ] **Admins edit every field of an expert (Dec 18 and 19, 2026).** On the
+  **Not in the app (Dec 19, 2026):** the app keeps its sign-in wall; this stays web only.
+- [x] **Admins edit every field of an expert (Dec 18 and 19, 2026).** On the
   website's Expert verification page each expert card has **Edit profile**:
   full name, photo, job title, company, area of expertise, bio, mobile
   number and the LinkedIn choice and link (email read-only). **Only admins
@@ -1776,7 +1793,7 @@ the website-only list at the end. Tick an item off here when it lands.
     `admin_edit_expert` (website: `src/pages/ExpertApprovalsPage.tsx`,
     `editExpert` in `src/services/organizer.ts`, `uploadExpertPhotoFor` and
     `removeOtherExpertPhotos` in `src/services/auth.ts`).
-- [ ] **Expert LinkedIn wording, where it shows, and no repeat question (Dec 19,
+- [x] **Expert LinkedIn wording, where it shows, and no repeat question (Dec 19,
   2026).** The question is now "Do you want your LinkedIn attached to your
   profile so other people joining the Summit can connect with you?", with
   "Your expert profile will be shown in various places throughout the
@@ -1789,7 +1806,7 @@ the website-only list at the end. Tick an item off here when it lands.
   - App: same strings (website `src/models/expertLinkedIn.ts`:
     `LINKEDIN_CHOICE`, `LINKEDIN_PLACES`, `LINKEDIN_ALREADY_ADDED`,
     `expertTrackNotice`) in the app's serve-as-expert sheet and Edit profile.
-- [ ] **Discipline page tabs: Tracks, Experts, Team (Dec 19, 2026).** An open
+- [x] **Discipline page tabs: Tracks, Experts, Team (Dec 19, 2026).** An open
   discipline has three tabs (no counts). Experts: verified experts serving
   in the discipline's tracks (`public_experts()` filtered by the tracks'
   discipline), same cards and See more as the Experts page. Team: the Team
@@ -1802,7 +1819,7 @@ the website-only list at the end. Tick an item off here when it lands.
     app's Team profiles are in `lib/widgets/home_about_sections.dart`; the
     Team tab needs each one's disciplines and tracks, like the website's
     `affiliations` (from `public_team_members()` once the next item is in).
-- [ ] **Experts pick tracks at sign-up; admins see and change them (Dec 19,
+- [x] **Experts pick tracks at sign-up; admins see and change them (Dec 19,
   2026).** After BeAMentor, the website's new last sign-up step, **Pick your
   tracks** (`/expert/tracks`), lists every track by discipline with its time
   and a search box; full tracks and (while time conflicts are on) tracks
@@ -1834,7 +1851,7 @@ the website-only list at the end. Tick an item off here when it lands.
     an admin expert screen, add the tracks list and an Edit tracks sheet
     calling `admin_set_expert_tracks` (website:
     `src/components/ExpertTracksDialog.tsx`).
-- [ ] **Team profiles in the database, linked to accounts (Dec 19, 2026).**
+- [x] **Team profiles in the database, linked to accounts (Dec 19, 2026).**
   The Team list moved from website code into `public.team_members`. Admins
   edit every field of any profile (name, role, section, listed first, photo,
   bio, disciplines and tracks led), add and remove people, and link each
@@ -1864,30 +1881,30 @@ the website-only list at the end. Tick an item off here when it lands.
     `src/components/TeamProfileSection.tsx`).
   - App, experts: make the name read-only on an expert's own profile screen
     once they have one, with the line above (step 81 enforces it anyway).
-- [ ] **Spectators must give a school (Dec 10, 2026).** On the website a
+- [x] **Spectators must give a school (Dec 10, 2026).** On the website a
   spectator (`attendee`, the app's parentSpectator) has to pick a school at
   sign-up ("School", no longer "School (optional)"; a parent gives their
   student's), and a spectator account with no real school is sent to "Add
   your school" before going on, like participants. The app still has it
   optional in `SummitRoleX.onboardingFields` and its auth gate doesn't ask.
-- [ ] **Clashing tracks greyed out before adding (Dec 10, 2026).** While
+- [x] **Clashing tracks greyed out before adding (Dec 10, 2026).** While
   `schedule_conflicts_on` is true, the website greys out a track's + on
   discipline pages and its "Add to my day" button when its time overlaps
   anything already on the person's day (participating, spectating, expert or
   managing). Hovering shows "This track conflicts with the time of another
   track that is already on your schedule."; tapping shows it as a toast. The
   app still lets them tap and only shows the server's conflict refusal.
-- [ ] **Seats left without the total (Dec 10, 2026).** The website's track
+- [x] **Seats left without the total (Dec 10, 2026).** The website's track
   cards and track page show only the open seats ("12 seats left", "1 seat
   left", "Full"), never "12 of 30 seats left" or "Full (30/30)". The app still
   shows the total in `discipline_screen.dart` (`seatsLeft of capacity seats
   left`) and `session_detail_screen.dart`.
-- [ ] **No track count line on a discipline page (Dec 5, 2026).** The
+- [x] **No track count line on a discipline page (Dec 5, 2026).** The
   website's discipline page dropped the "7 tracks, 291 seats open. 1 on your
   day" line under the description; the tracks list below it is unchanged. The
   app still shows it in `discipline_screen.dart` (the `$open seats open` /
   `$mine on your day` text). Discover's "on your day" chip is unaffected.
-- [ ] **3D discipline worlds and openings replace the flat motifs (Nov 23,
+- [x] **3D discipline worlds and openings replace the flat motifs (Nov 23,
   2026).** On the website each discipline's panel and page shows a 3D scene
   built from its palette instead of the 2D canvas motif: TechVerse a server
   rack with blinking blades, VentureVerse a business district (lit office
@@ -1919,7 +1936,7 @@ the website-only list at the end. Tick an item off here when it lands.
     `src/components/verse/DisciplineWorld.tsx`,
     `src/components/verse/DisciplineIntro.tsx`,
     `src/components/session/SessionView.tsx`).
-- [ ] **The LinkedIn question comes when an expert picks a track (Nov 23,
+- [x] **The LinkedIn question comes when an expert picks a track (Nov 23,
   2026).** Not at sign-up. On the website, choosing **Serve as an expert**
   on a track opens a **Serve as an expert** popup: "Your profile will be
   visible to students on the <track> page and on our Experts page, where we
@@ -1938,7 +1955,7 @@ the website-only list at the end. Tick an item off here when it lands.
     `participation_type` expert, and the choice in Edit profile (website:
     `src/components/session/ExpertTrackDialog.tsx`,
     `src/components/ExpertLinkedInChoice.tsx`, `src/models/expertLinkedIn.ts`).
-- [ ] **Expert cards on a track page (Nov 23, 2026).** When an approved
+- [x] **Expert cards on a track page (Nov 23, 2026).** When an approved
   expert signs up for a track, the track page shows an **Expert** /
   **Experts** section under About this track: a card per expert with photo
   (initials if none), name, title, company and area of expertise, and
@@ -1957,7 +1974,7 @@ the website-only list at the end. Tick an item off here when it lands.
     the cards and a bottom sheet for See more; only open a LinkedIn link that
     is on linkedin.com (website: `src/components/session/SessionExperts.tsx`,
     `fetchSessionExpertProfiles` in `src/services/sessionRegistration.ts`).
-- [ ] **Experts page (Nov 23, 2026).** Every approved expert serving in at
+- [x] **Experts page (Nov 23, 2026).** Every approved expert serving in at
   least one track, filled in by itself, with the same cards as a track page
   (photo, name, title, company, expertise, See more with bio, tracks and
   LinkedIn), in name order, and discipline filter chips once
@@ -1982,7 +1999,7 @@ the website-only list at the end. Tick an item off here when it lands.
     expert cards (website: `ownExpertCard` in
     `src/services/sessionRegistration.ts`, `expertTrackNotice` in
     `src/models/expertLinkedIn.ts`).
-- [ ] **Up next for every role, inside the greeting (Nov 23, 2026,
+- [x] **Up next for every role, inside the greeting (Nov 23, 2026,
   Akhil).** The website's Home shows **Up next** as a box inside the
   greeting card for every role, admins and volunteers included, reading
   every way a session can be on someone's day (participating, expert,
@@ -1992,20 +2009,21 @@ the website-only list at the end. Tick an item off here when it lands.
   under the greeting just counts the tracks, and the separate Next up tile
   is gone. Check the app's Up next card covers managed and expert sessions
   too (website: `src/pages/HomePage.tsx`).
-- [ ] **My Day cards in their verse's colors (Nov 22 and 23, 2026,
+- [x] **My Day cards in their verse's colors (Nov 22 and 23, 2026,
   Akhil).** Each My Day card on the website wears its verse's canvas colour
   (the one its Explore card and page use), with a glow of its first border
   colour, its accent edge and text, in both themes, and a red **Remove**
   button with its label written out instead of a bare minus (it still asks
   "Remove from your day?" first). Website: `src/pages/SchedulePage.tsx`,
   `vibeFor` in `src/models/verseVibes.ts`.
-- [ ] **Verse motifs settle after 5 seconds (Nov 23, 2026, Akhil).** On the
+- [x] **Verse motifs settle after 5 seconds (Nov 23, 2026, Akhil).** On the
   website the discipline motifs and the liquid border play for 5 seconds,
   ease to a stop over the last 1.5, and rest on their last frame, so nothing
   keeps moving while people read (`PLAY_SECONDS` in
   `src/components/verse/useCanvasLoop.ts`). Decide whether the app's
   motifs should do the same.
-- [ ] **Expert photos are shrunk before upload (Nov 22, 2026).** An expert
+  **Settled (Dec 19, 2026):** the app's discipline pages now use the 3D worlds, which keep moving like the website's worlds; the old flat motifs only remain on cards.
+- [x] **Expert photos are shrunk before upload (Nov 22, 2026).** An expert
   reported a photo that would not upload. The website used to refuse anything
   over 5 MB or not JPG/PNG/WebP, which turned away most phone photos (large,
   or HEIC from an iPhone). It now takes any image, redraws it as a JPEG of at
@@ -2013,7 +2031,7 @@ the website-only list at the end. Tick an item off here when it lands.
   and only asks for a JPG or PNG when the browser can't open the file. When
   the app gets an expert photo picker, shrink the same way before uploading to
   `expert_photos` (the bucket still takes JPEG, PNG and WebP up to 5 MB).
-- [ ] **Participate in up to 3 tracks; time conflicts switched off (Nov 22,
+- [x] **Participate in up to 3 tracks; time conflicts switched off (Nov 22,
   2026).** See **Participation cap and the time-conflict switch**. The
   backend already applies to the app; the app still needs:
   - Map the `participation_limit_reached` error to a "Participation limit
@@ -2026,7 +2044,7 @@ the website-only list at the end. Tick an item off here when it lands.
     `DaySummary` "still fit" count should not leave out overlapping tracks.
     The website's My Day now says "Participating in 1 of 3 tracks. You can
     spectate as many as you like." instead of the "still fit" line.
-- [ ] **My Day remove asks first (Nov 22, 2026).** The website's minus button
+- [x] **My Day remove asks first (Nov 22, 2026).** The website's minus button
   on My Day opens "Remove from your day?" ("\"<track>\" will come off your
   schedule. You can add it again later if seats are left.") with **Keep it**
   and **Remove**. The app removes from the track page only, so this matters if
@@ -2556,7 +2574,7 @@ has it too since Nov 14, 2026; see below.
   website kept the rest of that change (headed sections **Your Info**,
   **Media Rights and Consent**, then the agreement, in a wider layout);
   the app's screen does not need those to match.
-- [ ] **Sign in only reaches finished accounts** (website, Nov 17, 2026).
+- [x] **Sign in only reaches finished accounts** (website, Nov 17, 2026).
   After any Sign in (Google or email code), the website checks the account
   has finished sign-up (`signedInAccountNeedsSignUp`: the profile still
   needs setup). If it hasn't, it signs out again and shows **Couldn't sign
@@ -2568,7 +2586,7 @@ has it too since Nov 14, 2026; see below.
   on Sign in is now headed **No account found** ("There's no account for …
   yet. Press Continue to enter some information and create your …
   account."), not "Let's create you an account!".
-- [ ] **Delete account** (website, Nov 17, 2026). Profile has **Delete
+- [x] **Delete account** (website, Nov 17, 2026). Profile has **Delete
   account** under **Sign out**, for every role. Step one, "Delete your
   account?": "This deletes your Summit account for good, on the website and
   the app. It can't be undone." and a list (profile and QR pass deleted,
@@ -2588,7 +2606,7 @@ has it too since Nov 14, 2026; see below.
     fail. The app only needs the Profile button and the two-step dialog.
   - The app needs it before launch anyway: the App Store and Google Play
     both require apps that create accounts to let people delete them.
-- [ ] **No sponsors on Home** (website, Nov 17, Nov 20 and Nov 22, 2026;
+- [x] **No sponsors on Home** (website, Nov 17, Nov 20 and Nov 22, 2026;
   live on the website). The organizers don't want unpaid sponsors getting
   free advertising, so there's no "past sponsors" list, and sponsors are off
   Home: they're on the signed-in **Summit '27** tab's Sponsors subtab (see
@@ -2601,7 +2619,7 @@ has it too since Nov 14, 2026; see below.
   sponsors are not needed: empty `sponsors` in
   [home_about_sections.dart](lib/widgets/home_about_sections.dart) and
   delete their logos from `assets/sponsors/` (the website already did).
-- [ ] **Summit '27 tab** (website, Nov 22, 2026, from the Nov 20 meeting).
+- [x] **Summit '27 tab** (website, Nov 22, 2026, from the Nov 20 meeting).
   A signed-in **Summit '27** section with three subtabs, **Keynote**,
   **Team** and **Sponsors**, and **Support EAF** (Donate and Volunteer
   with EAF) under each. Keynote and Team say "Coming soon" ("This year's
@@ -2661,10 +2679,10 @@ has it too since Nov 14, 2026; see below.
       `src/models/teamLinks.ts`) with the 512px headshots in
       `public/team/<id>.jpg` copied into the app's assets
       (website: `src/components/TeamDirectory.tsx`).
-- [ ] **Spelling: Nihtahli Anand** (website, Nov 17, 2026). About the app
+- [x] **Spelling: Nihtahli Anand** (website, Nov 17, 2026). About the app
   lists "Nihtahli Anand", not "Nithali Anand". Fix `_developersAndTesters`
   in [home_about_sections.dart](lib/widgets/home_about_sections.dart).
-- [ ] **Say "track" and "organizer" on screen** (website, Nov 20, 2026;
+- [x] **Say "track" and "organizer" on screen** (website, Nov 20, 2026;
   live on the website). After the Nov 20
   meeting, everything people read says **track**, not "session", and
   **Organizer**, not "Admin" (the role label too: "Organizer"). Examples
@@ -2679,7 +2697,7 @@ has it too since Nov 14, 2026; see below.
   [user_profile.dart](lib/models/user_profile.dart), `admin('Admin',
   'Admins')` in [volunteer_contact.dart](lib/widgets/volunteer_contact.dart),
   then every visible "session" string.
-- [ ] **New Zeffy donation form** (website, Nov 20, 2026; live
+- [x] **New Zeffy donation form** (website, Nov 20, 2026; live
   on the website). Donate uses the form the
   organizers sent on Nov 20, id `6938c617-88ca-483d-ab7d-997e94ed8b6c`
   ("Fuel the Journey of Learning and Discovery"). The app's `eafDonateUrl`
@@ -2687,7 +2705,7 @@ has it too since Nov 14, 2026; see below.
   points at `be-the-catalyst-for-learning-and-discovery`. Donating happens
   only from the dashboard's Support EAF section; the website's landing
   page no longer has a donate button.
-- [ ] **Become a sponsor opens EAF's sponsor Google Form** (website, Nov 22,
+- [x] **Become a sponsor opens EAF's sponsor Google Form** (website, Nov 22,
   2026). **Update, later on Nov 22 (Akhil):** at the organizers' request
   Become a sponsor and the open logo spots now open EAF's sponsor Google Form
   in a new tab, not Zeffy:
@@ -2706,7 +2724,8 @@ has it too since Nov 14, 2026; see below.
   at the new donation form from the item above. Website:
   `SPONSOR_FORM_URL` in `src/models/sponsors.ts`, `ZeffyFormButton` in
   `src/components/home/AboutSections.tsx`.
-- [ ] **Edit your own announcements** (website, Nov 20, 2026). Admins and
+  **Done with the website's newer link (Dec 19, 2026):** Become a sponsor and the open sponsor spots open the Zeffy "Be the catalyst" form the website uses now, not the Google Form.
+- [x] **Edit your own announcements** (website, Nov 20, 2026). Admins and
   track organizers (volunteers with `can_post_announcements`) get **Edit**
   in the ⋯ menu of a post they wrote. It changes the subject, message and
   files; the audience and pin stay as posted, and personal notices are never
@@ -2724,7 +2743,7 @@ has it too since Nov 14, 2026; see below.
     `canEditAnnouncement`) reusing announcement_compose_screen with the
     audience and pin locked. Updates must send only `title`, `body` and
     `attachments`.
-- [ ] **Organizer metrics: experts, and only people in a track**
+- [x] **Organizer metrics: experts, and only people in a track**
   (website, Nov 20, 2026). Profile → Metrics now opens with an **Experts**
   part: expert accounts, approved, waiting for approval (with a link to
   Expert approvals), experts serving in at least one track, expert sign-ups,
@@ -2740,7 +2759,7 @@ has it too since Nov 14, 2026; see below.
   - App: in metrics_screen.dart, filter people to those with a non-expert
     registration before counting, and add the expert section (website:
     `registeredPeople` and `expertSummary` in `src/models/metrics.ts`).
-- [ ] **Organizer metrics: two tabs, a roster, and no test accounts**
+- [x] **Organizer metrics: two tabs, a roster, and no test accounts**
   (website, Dec 5, 2026). The website's Metrics page is now two tabs,
   **Participants & spectators** and **Experts**, with a line saying how many
   test accounts are left out. Participants & spectators: tiles for people
@@ -2766,7 +2785,7 @@ has it too since Nov 14, 2026; see below.
     (website: `src/components/MetricsRoster.tsx`, `roster` in
     `src/models/metrics.ts`), and read verified / not verified from
     `expert_stage` instead of `fetch_expert_dashboard`.
-- [ ] **Expert BeAMentor clearance** (website, Nov 21, 2026). Expert sign-up
+- [x] **Expert BeAMentor clearance** (website, Nov 21, 2026). Expert sign-up
   now also asks for a job title, company or organization, and an optional
   photo (the bio is now "Short bio"). After the Guest Expert Policy comes a
   BeAMentor step: the steps from the organizers' slides, **Open BeAMentor**
@@ -2822,7 +2841,7 @@ has it too since Nov 14, 2026; see below.
     `src/components/LinkedInSignInButton.tsx`,
     `src/components/ExpertPhotoInput.tsx`, `linkedInDetails` and
     `importLinkedInPhoto` in `src/services/auth.ts`).
-- [ ] **Tracks in each discipline's description order** (website, Nov 20,
+- [x] **Tracks in each discipline's description order** (website, Nov 20,
   2026, from Akhil's branch). A discipline's tracks are no longer listed
   purely by start time: they're grouped the way the discipline's description
   reads, then by start time within a group. TechVerse: computer science,
@@ -2866,7 +2885,7 @@ has it too since Nov 14, 2026; see below.
     `expert_pending_screen.dart` (`contactEmail`, wording, button) (website:
     `src/components/AppShell.tsx`, `src/components/ReportDialog.tsx`,
     `src/components/ExpertStatus.tsx`, `src/components/DeleteAccountDialog.tsx`).
-- [ ] **Explore: no New discipline, no icon above a discipline's name**
+- [x] **Explore: no New discipline, no icon above a discipline's name**
   (website, Nov 21, 2026). The website removed the admins' **New
   discipline** button and dialog from Explore, and the discipline icon
   square above the name at the top of each discipline's page (the Explore
@@ -2876,7 +2895,7 @@ has it too since Nov 14, 2026; see below.
     **New discipline** button off `discover_screen.dart` (the
     `discipline_editor_screen.dart` route can go too) and drop the badge
     above the name on the discipline page.
-- [ ] **One row for bugs and feedback** (website, Nov 22, 2026). Profile's
+- [x] **One row for bugs and feedback** (website, Nov 22, 2026). Profile's
   **Report a bug** and **Send feedback** rows are now one row, **Report a
   bug/send feedback** ("Something broken, an idea, or something confusing?
   Tell us, with screenshots"). It opens the same form as a bug report; the
@@ -2884,7 +2903,7 @@ has it too since Nov 14, 2026; see below.
   - Backend: none.
   - App: merge the two Profile rows into one that opens `report_screen.dart`
     as a bug report (website: `src/pages/SettingsPage.tsx`).
-- [ ] **No page for reading reports** (website, Nov 22, 2026). The website
+- [x] **No page for reading reports** (website, Nov 22, 2026). The website
   removed the admins' **Bug reports and feedback** row on Profile and its
   page (`/admin/reports`, the old `BugReportsPage.tsx`); unknown addresses
   go to the start page, so that address does too. Reports are still saved
@@ -2895,7 +2914,7 @@ has it too since Nov 14, 2026; see below.
     on the website now.
   - App: ask the user whether the app should match. If so, take the admin
     row off Profile and remove `lib/screens/bug_reports_screen.dart`.
-- [ ] **Participants must give a real school** (website, Nov 22, 2026).
+- [x] **Participants must give a real school** (website, Nov 22, 2026).
   School was already required at sign-up, but "." got through the **Other**
   box and accounts finished before Nov 11 had none. Now a school typed in
   Other needs at least 3 characters, 2 of them letters, and is not "none",
@@ -2907,7 +2926,7 @@ has it too since Nov 14, 2026; see below.
     check on the Other box in the school picker (website:
     `isRealSchoolName` and `missingGateField` in
     `src/models/profileFields.ts`, `src/pages/ProfileSetupPage.tsx`).
-- [ ] **Team card wording** (website, Nov 22, 2026). On a participant's
+- [x] **Team card wording** (website, Nov 22, 2026). On a participant's
   team card, "Members" is now **Team members**, the size note reads "Your
   team can have up to 4 members." (with the track's limit), and the button
   is **Leave team and continue solo**. The "can't remove yourself" error
@@ -2920,7 +2939,7 @@ has it too since Nov 14, 2026; see below.
     `lib/backend/sample/sample_repositories.dart` (website:
     `src/components/session/ProjectCard.tsx`,
     `src/services/sessionRegistration.ts`).
-- [ ] **Photo question after the Code of Conduct** (website, Nov 22, 2026).
+- [x] **Photo question after the Code of Conduct** (website, Nov 22, 2026).
   At sign-up, and on the agreement-only "One last step" page, the **Media
   Rights and Consent** question now comes after the agreement window and
   its checkbox, not before, so people read the Code of Conduct first. If
@@ -2931,14 +2950,14 @@ has it too since Nov 14, 2026; see below.
     [code_of_conduct_screen.dart](lib/screens/auth/code_of_conduct_screen.dart),
     move the photo `RadioListTile`s below the `CheckboxListTile` (website:
     `src/pages/ProfileSetupPage.tsx`).
-- [ ] **Solo comes first in the project question** (website, Nov 22, 2026).
+- [x] **Solo comes first in the project question** (website, Nov 22, 2026).
   The registration form now asks *"Are you participating solo, or in a
   team?"*, matching the Solo / Team button order.
   - Backend: none.
   - App: `soloOrTeam` in [models.dart](lib/models/models.dart), and the
     quote in the registration form description above (website:
     `src/models/registration.ts`).
-- [ ] **Switch a track's questions off** (website, Nov 22, 2026). For
+- [x] **Switch a track's questions off** (website, Nov 22, 2026). For
   tracks like workshops, the track editor's **Participant questions** box
   now has a switch (on by default). Off, participants register with no
   questions at all: no solo/team, no project, none of the track's own
@@ -2981,7 +3000,7 @@ has it too since Nov 14, 2026; see below.
     bar, so Home is one tap away; add the same logo pill to their top bar
     only if the full-screen discipline view hides the bar (website:
     `src/components/verse/SummitHomeLink.tsx`).
-- [ ] **Faster close on the discipline portal** (website, Nov 22, 2026).
+- [x] **Faster close on the discipline portal** (website, Nov 22, 2026).
   Closing a discipline (Back or Escape) shrinks the circle in 300ms with an
   ease-out, `cubic-bezier(0.16, 1, 0.3, 1)`, instead of 420ms with an
   ease-in, so the screen reacts the moment Back is tapped. Opening is
@@ -3000,7 +3019,7 @@ has it too since Nov 14, 2026; see below.
   - Also Nov 22, no app work: the website's QR pass no longer shows the
     user id with a Copy button under the code, which matches the app's
     Check-in pass card.
-- [ ] **Remove on My Day moved into a ⋯ menu (website, Nov 23, 2026).**
+- [x] **Remove on My Day moved into a ⋯ menu (website, Nov 23, 2026).**
   Each track on My Day has a ⋯ button in its top-right corner, like an
   announcement's. It opens **Open track** and, unless the track is one a
   volunteer manages, **Remove from my day** (red), which still asks
@@ -3020,7 +3039,7 @@ has it too since Nov 14, 2026; see below.
   - Backend: done (both live functions checked after the run). To undo,
     re-run `expert_public_profiles.sql`.
   - App: nothing to do; the app does not show expert photos.
-- [ ] **A loading screen with a Summit fact, and no blank screens** (website,
+- [x] **A loading screen with a Summit fact, and no blank screens** (website,
   Dec 5, 2026). Some experts saw a blank screen after sign-up on the website.
   Wherever a whole screen waits (a page downloading, the account loading
   after sign-in), the website now shows the Summit logo with the six
@@ -3034,7 +3053,7 @@ has it too since Nov 14, 2026; see below.
     bare spinner, sharing the fact list, and set `ErrorWidget.builder` so a
     build error shows a message instead of a grey or blank screen (website:
     `src/components/FunFactLoader.tsx`, `src/components/RootErrorBoundary.tsx`).
-- [ ] **+ Add a track under My Day and Your day** (website, Nov 25, 2026).
+- [x] **+ Add a track under My Day and Your day** (website, Nov 25, 2026).
   Under the last card on My Day, and under the last session in Home's
   **Your day**, is a full-width dashed **+ Add a track** button that opens
   Explore (Discover in the app). It replaced My Day's small Explore link
@@ -3045,7 +3064,7 @@ has it too since Nov 14, 2026; see below.
   - App: a dashed add button at the end of the schedule list and Home's
     day card that switches to the Discover tab (website:
     `src/pages/SchedulePage.tsx`, `src/pages/HomePage.tsx`).
-- [ ] **Disciplines row on Home** (website, Nov 25, 2026). Home has a
+- [x] **Disciplines row on Home** (website, Nov 25, 2026). Home has a
   **Disciplines** section: six boxes, one per discipline in the
   `disciplines` table's order (two across on phones), each in its verse's
   colours with its 3D world animating above its name and two-line tagline.
@@ -3056,7 +3075,7 @@ has it too since Nov 14, 2026; see below.
     discipline's vibe colours (and its world, if the app's discipline
     screen has one), opening discipline_screen.dart (website:
     `src/components/home/DisciplinesCard.tsx`).
-- [ ] **Rooms are shown, and only organizers set them (website, Dec 10,
+- [x] **Rooms are shown, and only organizers set them (website, Dec 10,
   2026).** The website's track editor shows admins a **Room** picker (the
   `rooms` catalog plus "No room"). Saving writes `room_id` and the room's
   name to `room`. Other editors see "Only organizers can change the room."
@@ -3064,13 +3083,13 @@ has it too since Nov 14, 2026; see below.
   if the rooms fail to load. The website also shows rooms again
   (`SESSION_ROOMS_ENABLED` is true): the track page shows the room, and
   lists show it or "Room TBD" for a track without one. See
-  [Session rooms: locked](#session-rooms-locked).
+  [Session rooms: on](#session-rooms-on).
   - Backend: none (admins could already update `sessions`).
   - App: set `kSessionRoomsEnabled` to true, unlock `_roomDropdown()` in
     session_editor_screen.dart for admins only, and send `room_id`/`room`
     only for them (website: `src/components/verse/SharedSessionForm.tsx`,
     `src/models/sessions.ts`).
-- [ ] **Clearer schedule-clash warning (website, Dec 10, 2026).** The
+- [x] **Clearer schedule-clash warning (website, Dec 10, 2026).** The
   website's track editor now says "N people on this track have another track
   at the new time. If you save, each of them gets a note asking them to
   adjust their day. Save anyway?" (1 person: "has"). The app's dialog in
@@ -3082,7 +3101,7 @@ has it too since Nov 14, 2026; see below.
     only count the rows.
   - App: the dialog text only (website:
     `src/components/verse/SharedSessionForm.tsx`).
-- [ ] **Discipline descriptions (website, Dec 10, 2026).** Organizers can
+- [x] **Discipline descriptions (website, Dec 10, 2026).** Organizers can
   change a discipline's description (its `tagline`) with **Edit description**
   under its name on the discipline page. Used to take Robothon out of
   TechVerse's. The discipline page also reads the live row, so a direct link
@@ -3093,7 +3112,7 @@ has it too since Nov 14, 2026; see below.
     screen shows the database tagline (website:
     `src/components/verse/DisciplineDescriptionDialog.tsx`,
     `updateDisciplineTagline` in `src/services/summitContent.ts`).
-- [ ] **Spectate-only tracks (website, Dec 10, 2026).** Each track has a
+- [x] **Spectate-only tracks (website, Dec 10, 2026).** Each track has a
   **Spectate only** switch (`sessions.spectate_only`). When it's on, nobody
   can register to participate; spectating and serving as an expert work as
   usual. Used for the fireside chats and panels.
@@ -3107,7 +3126,7 @@ has it too since Nov 14, 2026; see below.
     "Spectate only" (website:
     `src/components/verse/SharedSessionForm.tsx`,
     `src/components/session/SessionView.tsx`).
-- [ ] **Calendar view on Explore (website, Dec 10, 2026).** Explore has a
+- [x] **Calendar view on Explore (website, Dec 10, 2026).** Explore has a
   **Disciplines / Calendar** toggle above the panels (Disciplines is the
   default; `?view=calendar` opens the other). The calendar lays the day out
   top to bottom, one column per discipline in its colors (headed by just
@@ -3167,7 +3186,7 @@ README links here; this file is the source of truth for the backend.
    described there.
 3. [SUPABASE.md](SUPABASE.md): the SQL run order, the Edge Functions, and
    §3b (test accounts).
-4. **App writing rule**, **Session rooms: locked** and **Summit date** above.
+4. **App writing rule**, **Session rooms: on** and **Summit date** above.
    All three apply to the website too.
 5. The app's Supabase code, which is the reference implementation to port:
    [supabase_repositories.dart](lib/backend/supabase/supabase_repositories.dart)

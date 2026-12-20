@@ -1,0 +1,512 @@
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../app_state.dart';
+import '../backend/service_locator.dart';
+import '../models/people.dart';
+import '../theme.dart';
+import '../widgets/expert_card.dart';
+import '../widgets/home_about_sections.dart';
+import '../widgets/summit_logo.dart';
+import '../widgets/team_card.dart';
+
+/// The Summit '27 date line, as the website shows it.
+const summit27DateLine =
+    'Saturday, January 23, 2027 · 9 AM to 5 PM · '
+    'Emerald High School, Dublin, CA';
+
+/// Whether the intro already played since the app started.
+bool _introPlayed = false;
+
+/// Opens Summit '27. The first time per launch, an intro plays over the
+/// blurred screen behind (website `Summit27Intro.tsx`).
+void openSummit27(BuildContext context) {
+  HapticFeedback.selectionClick();
+  final still = MediaQuery.disableAnimationsOf(context);
+  final intro = !_introPlayed && !still;
+  _introPlayed = true;
+  Navigator.of(context).push(
+    intro
+        ? PageRouteBuilder<void>(
+            opaque: false,
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: const Duration(milliseconds: 220),
+            pageBuilder: (_, _, _) => const Summit27Screen(intro: true),
+            transitionsBuilder: (_, animation, _, child) =>
+                FadeTransition(opacity: animation, child: child),
+          )
+        : MaterialPageRoute<void>(builder: (_) => const Summit27Screen()),
+  );
+}
+
+/// Home's way into Summit '27 (the bottom bar is full).
+class Summit27Card extends StatelessWidget {
+  const Summit27Card({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Material(
+        color: dark ? EmeraldTheme.nightHero : EmeraldTheme.deepEmerald,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => openSummit27(context),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                const SummitLogo(size: 48),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Summit '27",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Keynote, sponsors, experts and the team',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: .8),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.white),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Summit '27: one big heading with the date line, then Keynote, Sponsors,
+/// Experts and Team, with Support EAF under each (website
+/// `src/pages/Summit27Page.tsx`).
+class Summit27Screen extends StatefulWidget {
+  const Summit27Screen({super.key, this.intro = false});
+
+  /// Plays the opening: blur, a rising sun, the logo, the heading rolling in.
+  final bool intro;
+
+  @override
+  State<Summit27Screen> createState() => _Summit27ScreenState();
+}
+
+class _Summit27ScreenState extends State<Summit27Screen>
+    with SingleTickerProviderStateMixin {
+  static const _tabs = ['Keynote', 'Sponsors', 'Experts', 'Team'];
+  int _tab = 0;
+
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+    value: widget.intro ? 0 : 1,
+  );
+  final _logoKey = GlobalKey();
+  Rect? _logoTarget;
+  bool _landed = false;
+
+  List<PublicExpert>? _experts;
+  bool _expertsError = false;
+  List<TeamProfile>? _team;
+  bool _teamError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.intro) {
+      HapticFeedback.mediumImpact();
+      _intro.addListener(_onIntroTick);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _measureLogo();
+        _intro.forward();
+      });
+    }
+    _loadExperts();
+    _loadTeam();
+  }
+
+  void _onIntroTick() {
+    // A tap when the logo settles in the middle, and a soft one as it lands.
+    if (!_landed && _intro.value >= .42) {
+      _landed = true;
+      HapticFeedback.lightImpact();
+    }
+    if (_intro.isCompleted) {
+      HapticFeedback.selectionClick();
+      _intro.removeListener(_onIntroTick);
+    }
+  }
+
+  void _measureLogo() {
+    final box = _logoKey.currentContext?.findRenderObject();
+    if (box is RenderBox && box.hasSize && mounted) {
+      setState(() => _logoTarget = box.localToGlobal(Offset.zero) & box.size);
+    }
+  }
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadExperts() async {
+    try {
+      final list = await peopleRepository.publicExperts();
+      if (mounted) setState(() => _experts = list);
+    } catch (_) {
+      if (mounted) setState(() => _expertsError = true);
+    }
+  }
+
+  Future<void> _loadTeam() async {
+    try {
+      final list = await peopleRepository.publicTeam();
+      if (mounted) setState(() => _team = list);
+    } catch (_) {
+      if (mounted) setState(() => _teamError = true);
+    }
+  }
+
+  Widget _comingSoon(String text) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Coming soon', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Text(
+            text,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _teamTab() {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    if (_teamError || _team == null) {
+      return TeamList(
+        members: _team,
+        accent: accent,
+        error: _teamError,
+        emptyText: '',
+      );
+    }
+    final sections = teamSections(_team!, [
+      for (final d in appState.disciplines) d.id,
+    ], appState.allSessions);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (section, members) in sections) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 10),
+            child: Text(
+              section.title,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          TeamList(members: members, accent: accent, emptyText: 'Coming soon.'),
+        ],
+      ],
+    );
+  }
+
+  Widget _tabBody() => switch (_tab) {
+    0 => _comingSoon("This year's keynote speaker will be announced soon."),
+    1 => const SponsorsSection(showTitle: false),
+    2 => ExpertList(
+      experts: _experts,
+      accent: Theme.of(context).colorScheme.primary,
+      error: _expertsError,
+      emptyText: 'Expert profiles coming soon, stay tuned!',
+    ),
+    _ => _teamTab(),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final page = Scaffold(
+      appBar: AppBar(),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          0,
+          4,
+          0,
+          32 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedBuilder(
+                  animation: _intro,
+                  builder: (context, _) => _RollingHeading(
+                    text: "Summit '27",
+                    progress: Interval(
+                      .62,
+                      1,
+                      curve: Curves.easeOut,
+                    ).transform(_intro.value),
+                    style: theme.textTheme.displaySmall!.copyWith(
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -1,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  summit27DateLine,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SegmentedButton<int>(
+                  segments: [
+                    for (var i = 0; i < _tabs.length; i++)
+                      ButtonSegment(value: i, label: Text(_tabs[i])),
+                  ],
+                  selected: {_tab},
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onSelectionChanged: (v) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _tab = v.first);
+                  },
+                ),
+                const SizedBox(height: 18),
+              ],
+            ),
+          ),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: KeyedSubtree(
+              key: ValueKey(_tab),
+              child: _tab == 1
+                  ? _tabBody()
+                  : Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: _tabBody(),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 28),
+          AnimatedBuilder(
+            animation: _intro,
+            builder: (context, child) => Opacity(
+              // The logo here stays hidden while the intro's logo flies in.
+              opacity: _intro.value >= 1 ? 1 : 0,
+              child: child,
+            ),
+            child: SupportEafSection(logoKey: _logoKey),
+          ),
+        ],
+      ),
+    );
+
+    if (!widget.intro) return page;
+    return AnimatedBuilder(
+      animation: _intro,
+      child: page,
+      builder: (context, page) {
+        final t = _intro.value;
+        if (t >= 1) return page!;
+        final size = MediaQuery.sizeOf(context);
+        final blur =
+            Curves.easeOut.transform((t / .2).clamp(0.0, 1.0)) *
+            (1 - Curves.easeIn.transform(((t - .7) / .3).clamp(0.0, 1.0)));
+        final pageIn = Curves.easeOut.transform(((t - .5) / .25).clamp(0, 1));
+        final sun = Curves.easeOutCubic.transform(((t - .05) / .4).clamp(0, 1));
+        final sunFade = 1 - ((t - .6) / .3).clamp(0.0, 1.0);
+        final rise = Curves.easeOutCubic.transform(
+          ((t - .12) / .3).clamp(0, 1),
+        );
+        final fly = Curves.easeInOutCubic.transform(
+          ((t - .6) / .32).clamp(0, 1),
+        );
+        const big = 120.0;
+        final center = Rect.fromCenter(
+          center: Offset(size.width / 2, size.height * .46),
+          width: big,
+          height: big,
+        );
+        final start = center.shift(Offset(0, size.height * .45));
+        // The Support EAF logo when it is laid out; otherwise the logo
+        // settles beside the heading at the top and fades as the page shows.
+        final target =
+            _logoTarget ??
+            Rect.fromLTWH(
+              size.width - 76,
+              MediaQuery.paddingOf(context).top + kToolbarHeight + 8,
+              52,
+              52,
+            );
+        final logo = Rect.lerp(Rect.lerp(start, center, rise), target, fly)!;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _intro.value = 1,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: 22 * blur,
+                    sigmaY: 22 * blur,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              Positioned.fill(
+                child: Opacity(opacity: pageIn, child: page),
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: sunFade.clamp(0.0, 1.0) * sun,
+                    child: CustomPaint(painter: _SunPainter(sun)),
+                  ),
+                ),
+              ),
+              Positioned.fromRect(
+                rect: logo,
+                child: Opacity(
+                  opacity: _logoTarget == null ? rise * (1 - fly) : rise,
+                  child: SummitLogo(size: logo.width),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A sun coming up at the bottom centre: a bright core and soft light
+/// pouring out, no rays.
+class _SunPainter extends CustomPainter {
+  _SunPainter(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height * (1.08 - .14 * t));
+    final r = size.width * (.35 + .35 * t);
+    canvas.drawCircle(
+      c,
+      r * 2.2,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFFFE6A8).withValues(alpha: .55),
+            const Color(0xFFFFC46B).withValues(alpha: .18),
+            const Color(0x00FFC46B),
+          ],
+          stops: const [0, .45, 1],
+        ).createShader(Rect.fromCircle(center: c, radius: r * 2.2)),
+    );
+    canvas.drawCircle(
+      c,
+      r * .42,
+      Paint()
+        ..shader = RadialGradient(
+          colors: const [
+            Color(0xFFFFFFF4),
+            Color(0xFFFFE9A6),
+            Color(0x00FFE9A6),
+          ],
+          stops: const [0, .6, 1],
+        ).createShader(Rect.fromCircle(center: c, radius: r * .42)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SunPainter old) => old.t != t;
+}
+
+/// The heading rolling in letter by letter.
+class _RollingHeading extends StatelessWidget {
+  const _RollingHeading({
+    required this.text,
+    required this.progress,
+    required this.style,
+  });
+
+  final String text;
+  final double progress;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    if (progress >= 1) return Text(text, style: style);
+    final chars = text.characters.toList();
+    final n = chars.length;
+    return Semantics(
+      label: text,
+      excludeSemantics: true,
+      child: ClipRect(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < n; i++)
+              Builder(
+                builder: (context) {
+                  final local = ((progress * (n + 4) - i) / 4).clamp(0.0, 1.0);
+                  final e = Curves.easeOutBack.transform(local);
+                  return Opacity(
+                    opacity: local,
+                    child: Transform.translate(
+                      offset: Offset(0, (1 - e) * 28),
+                      child: Transform.rotate(
+                        angle: (1 - e) * math.pi / 14,
+                        child: Text(chars[i], style: style),
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

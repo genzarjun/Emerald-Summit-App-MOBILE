@@ -12,7 +12,7 @@ class ExpertPendingScreen extends StatefulWidget {
   const ExpertPendingScreen({super.key});
 
   /// Who to email about expert approval.
-  static const contactEmail = 'nysha.singhal@ehsacademics.org';
+  static const contactEmail = 'support@ehsacademics.org';
 
   @override
   State<ExpertPendingScreen> createState() => _ExpertPendingScreenState();
@@ -83,7 +83,7 @@ class _ExpertPendingScreenState extends State<ExpertPendingScreen>
     final expertise = '${profile?.details['expertise'] ?? ''}'.trim();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Awaiting approval'),
+        title: const Text('Pending approval'),
         automaticallyImplyLeading: false,
       ),
       body: SafeArea(
@@ -102,15 +102,17 @@ class _ExpertPendingScreenState extends State<ExpertPendingScreen>
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Your expert account is awaiting approval',
+                    'Your expert account is pending approval',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleLarge,
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'An admin checks every expert sign-up to make sure the '
-                    "person is who they say they are. You'll be able to use "
-                    'the app as soon as your account is approved.',
+                    'To help ensure a trusted and safe experience for our '
+                    'students, every expert registration is reviewed by the '
+                    'Emerald Summit organizing team.\n\nOnce your account is '
+                    "approved, you'll be able to access the app and "
+                    'participate as an Expert.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyLarge,
                   ),
@@ -168,7 +170,7 @@ class _ExpertPendingScreenState extends State<ExpertPendingScreen>
                     onPressed: _checking
                         ? null
                         : () => showChangeRoleSheet(context),
-                    child: const Text('Sign up as something else'),
+                    child: const Text('Sign up with a different role'),
                   ),
                   const SizedBox(height: 8),
                   TextButton(

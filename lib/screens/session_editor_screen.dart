@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -27,6 +28,7 @@ class SessionEditorScreen extends StatefulWidget {
 
 class _SessionEditorScreenState extends State<SessionEditorScreen> {
   late final TextEditingController _title;
+
   /// Start/end as typed in 12-hour form (`h:mm`), with their AM/PM choice.
   /// Saved as 24-hour `HH:mm`, which conflict checks and sorting rely on.
   late final TextEditingController _start;
@@ -76,8 +78,16 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
 
   bool get _isEditing => widget.session != null;
 
-  /// The room can't be set while [kSessionRoomsEnabled] is off.
-  bool get _roomLocked => !kSessionRoomsEnabled;
+  /// Only organizers set a track's room (and not while
+  /// [kSessionRoomsEnabled] is off). Other editors' saves never write it.
+  bool get _roomLocked => !kSessionRoomsEnabled || !appState.isAdmin;
+
+  /// `sessions.spectate_only`: nobody can register to participate.
+  bool _spectateOnly = false;
+
+  /// `sessions.ask_participant_questions` and `sessions.ask_project_name`.
+  bool _askQuestions = true;
+  bool _askProjectName = true;
 
   /// Photo/hero editing needs the session id, which only exists after the row is
   /// created. On a brand-new session, save first, then reopen to add photos.
@@ -100,10 +110,15 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
     _projectPrompt = TextEditingController(
       text: s?.projectPrompt ?? DefaultQuestions.projectName,
     );
-    _maxTeamSize = (s?.maxTeamSize ?? kDefaultMaxTeamSize)
-        .clamp(kSoloOnlyTeamSize, kLargestTeamSizeLimit);
+    _maxTeamSize = (s?.maxTeamSize ?? kDefaultMaxTeamSize).clamp(
+      kSoloOnlyTeamSize,
+      kLargestTeamSizeLimit,
+    );
     _participantDeadline = s?.participantDeadline;
     _allowEighthGraders = _hadEighthGraders = s?.allowEighthGraders ?? false;
+    _spectateOnly = s?.spectateOnly ?? false;
+    _askQuestions = s?.askParticipantQuestions ?? true;
+    _askProjectName = s?.askProjectName ?? true;
     _heroImageUrl = s?.heroImageUrl;
     for (final block in s?.pageBlocks ?? const <SessionPageBlock>[]) {
       _blocks.add(_BlockControllers(title: block.title, body: block.body));
@@ -154,12 +169,12 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
     if (n == 0) return null;
     final teams = n == 1 ? '1 team' : '$n teams';
     return _maxTeamSize < 2
-        ? '$teams already registered for this session will keep their team. '
-            'Nobody is removed, and members can still leave to go solo. No new '
-            'teams can be created or joined.'
+        ? '$teams already registered for this track will keep their team. '
+              'Nobody is removed, and members can still leave to go solo. No new '
+              'teams can be created or joined.'
         : '$teams already ${n == 1 ? 'has' : 'have'} more than $_maxTeamSize '
-            "members. Nobody is removed, but ${n == 1 ? 'it' : 'they'} can't "
-            'take new members.';
+              "members. Nobody is removed, but ${n == 1 ? 'it' : 'they'} can't "
+              'take new members.';
   }
 
   Future<void> _loadRooms() async {
@@ -231,7 +246,7 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
       setState(() => _mediaBusy = false);
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Could not upload. You may not manage this session.'),
+          content: Text('Could not upload. You may not manage this track.'),
         ),
       );
     }
@@ -261,7 +276,7 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
       setState(() => _mediaBusy = false);
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Could not upload. You may not manage this session.'),
+          content: Text('Could not upload. You may not manage this track.'),
         ),
       );
     }
@@ -339,6 +354,9 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
       'max_team_size': _maxTeamSize,
       'participant_deadline': _participantDeadline?.toUtc().toIso8601String(),
       'allow_eighth_graders': _allowEighthGraders,
+      'spectate_only': _spectateOnly,
+      'ask_participant_questions': _askQuestions,
+      'ask_project_name': _askProjectName,
       'project_prompt': switch (_projectPrompt.text.trim()) {
         '' || DefaultQuestions.projectName => null,
         final custom => custom,
@@ -413,7 +431,7 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(_isEditing ? 'Session updated' : 'Session created'),
+            content: Text(_isEditing ? 'Track updated' : 'Track created'),
           ),
         );
     } on SessionWriteDeniedException {
@@ -423,11 +441,11 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
         _error = 'Could not save. You may not manage this discipline.';
       });
     } catch (e) {
-      debugPrint('Session save failed: $e');
+      if (kDebugMode) debugPrint('Track save failed: $e');
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Could not save the session. Please try again.';
+        _error = 'Could not save the track. Please try again.';
       });
     }
   }
@@ -438,7 +456,7 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          _maxTeamSize < 2 ? 'This session has teams' : 'Some teams are bigger',
+          _maxTeamSize < 2 ? 'This track has teams' : 'Some teams are bigger',
         ),
         content: Text('$notice Save anyway?'),
         actions: [
@@ -463,9 +481,9 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Schedule clash'),
         content: Text(
-          'This new time overlaps another session that $who registered for it '
-          'already have. If you save, they\'ll be notified to adjust their '
-          'schedule. Save anyway?',
+          '$who on this track ${affected == 1 ? 'has' : 'have'} another '
+          'track at the new time. If you save, each of them gets a note '
+          'asking them to adjust their day. Save anyway?',
         ),
         actions: [
           TextButton(
@@ -485,8 +503,9 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
     final title = widget.session!.title;
     final confirmed = await confirmByTypingName(
       context,
-      title: 'Delete session?',
-      message: '“$title” will be removed for everyone, along with its '
+      title: 'Delete track?',
+      message:
+          '“$title” will be removed for everyone, along with its '
           'registrations and teams. This can\'t be undone.',
       name: title,
     );
@@ -500,7 +519,7 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
       navigator.pop();
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Session deleted')));
+        ..showSnackBar(const SnackBar(content: Text('Track deleted')));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -515,7 +534,7 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit session' : 'New session'),
+        title: Text(_isEditing ? 'Edit track' : 'New track'),
         actions: [
           // Only admins delete sessions (backend-enforced too).
           if (_isEditing && appState.isAdmin)
@@ -562,12 +581,16 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
                   _capacity,
                   'Capacity',
                   keyboardType: TextInputType.number,
-                  helper: 'Participants, spectators and experts all count '
-                      'toward capacity. The people managing the session '
+                  helper:
+                      'Participants, spectators and experts all count '
+                      'toward capacity. The people managing the track '
                       "don't.",
                 ),
-                _deadlineField(theme),
-                _eighthGradeField(theme),
+                _spectateOnlyField(theme),
+                if (!_spectateOnly) ...[
+                  _deadlineField(theme),
+                  _eighthGradeField(theme),
+                ],
                 _field(_description, 'Description', maxLines: 4),
                 const SizedBox(height: 8),
                 const Divider(),
@@ -592,7 +615,7 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.save),
-                  label: Text(_isEditing ? 'Save changes' : 'Create session'),
+                  label: Text(_isEditing ? 'Save changes' : 'Create track'),
                 ),
               ],
             ),
@@ -704,11 +727,11 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
             Text(
               deadline == null
                   ? 'No deadline. People can register to participate any time '
-                      'while seats are left.'
+                        'while seats are left.'
                   : passed
-                      ? 'This deadline has passed: participant registration is '
-                          'closed. Only spectators can register now.'
-                      : 'Participant registration is open until then.',
+                  ? 'This deadline has passed: participant registration is '
+                        'closed. Only spectators can register now.'
+                  : 'Participant registration is open until then.',
               style: passed
                   ? theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.error,
@@ -743,9 +766,9 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
             [
               _allowEighthGraders
                   ? '8th graders can register to participate, the same as '
-                      'high schoolers.'
+                        'high schoolers.'
                   : 'Only high schoolers can participate. Anyone can '
-                      'spectate, 8th graders included.',
+                        'spectate, 8th graders included.',
               if (_hadEighthGraders && !_allowEighthGraders)
                 '8th graders who already registered stay registered.',
             ].join(' '),
@@ -753,7 +776,8 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
           ),
           controlAffinity: ListTileControlAffinity.leading,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12)),
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       ),
     );
@@ -779,7 +803,7 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                "Rooms are locked for now, so the room can't be changed here.",
+                'Only organizers can change the room.',
                 style: theme.textTheme.bodySmall,
               ),
             ),
@@ -810,10 +834,7 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
         ),
         hint: const Text('Select a room'),
         items: [
-          const DropdownMenuItem<String?>(
-            value: null,
-            child: Text('Unassigned'),
-          ),
+          const DropdownMenuItem<String?>(value: null, child: Text('No room')),
           for (final r in _rooms)
             DropdownMenuItem<String?>(value: r.id, child: Text(r.name)),
           DropdownMenuItem<String?>(
@@ -909,11 +930,11 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Session page', style: theme.textTheme.titleMedium),
+        Text('Track page', style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
         Text(
           'The hero photo, gallery, and sections below are what participants see '
-          'on this session.',
+          'on this track.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -936,7 +957,7 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Save the session first, then reopen it to add photos.',
+                    'Save the track first, then reopen it to add photos.',
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
@@ -950,9 +971,29 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
         ],
         const SizedBox(height: 20),
         _blocksEditor(theme),
-        const SizedBox(height: 20),
-        _questionsEditor(theme),
+        if (!_spectateOnly) ...[
+          const SizedBox(height: 20),
+          _questionsEditor(theme),
+        ],
       ],
+    );
+  }
+
+  /// The Spectate only switch (fireside chats, panels). On, it hides the
+  /// participant deadline, the 8th-grader setting and the questions.
+  Widget _spectateOnlyField(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: _spectateOnly,
+        onChanged: _busy ? null : (v) => setState(() => _spectateOnly = v),
+        title: const Text('Spectate only'),
+        subtitle: const Text(
+          'Nobody can register to participate. Spectating and serving as an '
+          'expert work as usual.',
+        ),
+      ),
     );
   }
 
@@ -960,64 +1001,88 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Participant questions', style: theme.textTheme.labelLarge),
-        const SizedBox(height: 4),
-        Text(
-          'Asked when someone adds this session as a participant. Answers show '
-          'on the Participants tab, where teammates are grouped under their '
-          'project.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _askQuestions,
+          onChanged: _busy ? null : (v) => setState(() => _askQuestions = v),
+          title: Text(
+            'Participant questions',
+            style: theme.textTheme.labelLarge,
+          ),
+          subtitle: Text(
+            _askQuestions
+                ? 'Asked when someone adds this track as a participant. '
+                      'Answers show on the Participants tab, where teammates '
+                      'are grouped under their project.'
+                : 'Off: participants register with no questions at all.',
           ),
         ),
-        const SizedBox(height: 12),
-        _defaultQuestions(theme),
-        const SizedBox(height: 16),
-        Text('Your additional questions', style: theme.textTheme.labelMedium),
-        const SizedBox(height: 4),
-        Text(
-          'Optional. These are asked after the default questions above.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 12),
-        for (var i = 0; i < _questions.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _questions[i].prompt,
-                    enabled: !_busy,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: 'Question ${i + 1}',
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  tooltip: 'Remove question',
-                  onPressed: _busy
-                      ? null
-                      : () => setState(() => _questions.removeAt(i).dispose()),
-                ),
-              ],
+        if (_askQuestions) ...[
+          const SizedBox(height: 12),
+          _defaultQuestions(theme),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _askProjectName,
+            onChanged: _busy
+                ? null
+                : (v) => setState(() => _askProjectName = v),
+            title: const Text('Project question'),
+            subtitle: Text(
+              _askProjectName
+                  ? 'Participants name their project.'
+                  : 'Off: solo or team is still asked, but not a project name. '
+                        "A new team is named after the person who creates it.",
             ),
           ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            onPressed: _busy
-                ? null
-                : () => setState(() => _questions.add(_QuestionControllers())),
-            icon: const Icon(Icons.add),
-            label: const Text('Add question'),
+          const SizedBox(height: 16),
+          Text('Your additional questions', style: theme.textTheme.labelMedium),
+          const SizedBox(height: 4),
+          Text(
+            'Optional. These are asked after the default questions above.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
+          const SizedBox(height: 12),
+          for (var i = 0; i < _questions.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _questions[i].prompt,
+                      enabled: !_busy,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: 'Question ${i + 1}',
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: 'Remove question',
+                    onPressed: _busy
+                        ? null
+                        : () =>
+                              setState(() => _questions.removeAt(i).dispose()),
+                  ),
+                ],
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () =>
+                        setState(() => _questions.add(_QuestionControllers())),
+              icon: const Icon(Icons.add),
+              label: const Text('Add question'),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -1031,24 +1096,24 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
       color: theme.colorScheme.onSurfaceVariant,
     );
     Widget item(String prompt, String detail) => Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.lock_outline, size: 16, color: theme.colorScheme.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(prompt, style: theme.textTheme.bodyMedium),
-                    Text(detail, style: muted),
-                  ],
-                ),
-              ),
-            ],
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.lock_outline, size: 16, color: theme.colorScheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(prompt, style: theme.textTheme.bodyMedium),
+                Text(detail, style: muted),
+              ],
+            ),
           ),
-        );
+        ],
+      ),
+    );
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(
@@ -1058,8 +1123,10 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Default questions (set by the app)',
-              style: theme.textTheme.labelMedium),
+          Text(
+            'Default questions (set by the app)',
+            style: theme.textTheme.labelMedium,
+          ),
           if (soloOnly) ...[
             _projectPromptItem(theme, 'Always asked.'),
             const SizedBox(height: 12),
@@ -1069,7 +1136,7 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    "Teams are not allowed for this session.",
+                    "Teams are not allowed for this track.",
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.error,
                     ),
@@ -1078,14 +1145,20 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
               ],
             ),
           ] else ...[
-            item(DefaultQuestions.soloOrTeam,
-                'Always asked. Answer: Solo or Team.'),
-            _projectPromptItem(theme,
-                'Asked of solo participants and of whoever creates a team.'),
-            item(DefaultQuestions.teamCode,
-                'Asked when joining a team. Codes for this discipline look '
-                'like ${prefix}1234; the joiner confirms the team\'s project '
-                'name.'),
+            item(
+              DefaultQuestions.soloOrTeam,
+              'Always asked. Answer: Solo or Team.',
+            ),
+            _projectPromptItem(
+              theme,
+              'Asked of solo participants and of whoever creates a team.',
+            ),
+            item(
+              DefaultQuestions.teamCode,
+              'Asked when joining a team. Codes for this discipline look '
+              'like ${prefix}1234; the joiner confirms the team\'s project '
+              'name.',
+            ),
           ],
           const SizedBox(height: 16),
           DropdownButtonFormField<int>(
@@ -1095,9 +1168,9 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
               labelText: 'Teams',
               helperText: soloOnly
                   ? 'No new teams can be created or joined. Anyone already on '
-                      'a team keeps it.'
+                        'a team keeps it.'
                   : "Most people allowed on one team. Lowering it doesn't "
-                      'remove anyone; full teams just stop taking new members.',
+                        'remove anyone; full teams just stop taking new members.',
               helperMaxLines: 3,
               border: const OutlineInputBorder(),
             ),
@@ -1160,7 +1233,8 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
   /// The one default question editors may reword: the project question. It
   /// stays built in and required; only its wording is theirs.
   Widget _projectPromptItem(ThemeData theme, String detail) {
-    final isDefault = _projectPrompt.text.trim().isEmpty ||
+    final isDefault =
+        _projectPrompt.text.trim().isEmpty ||
         _projectPrompt.text.trim() == DefaultQuestions.projectName;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -1169,8 +1243,11 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 16),
-            child: Icon(Icons.edit_outlined,
-                size: 16, color: theme.colorScheme.primary),
+            child: Icon(
+              Icons.edit_outlined,
+              size: 16,
+              color: theme.colorScheme.primary,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1186,7 +1263,8 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     labelText: 'Project question (you can reword this)',
-                    helperText: '$detail This is still a default question: you can '
+                    helperText:
+                        '$detail This is still a default question: you can '
                         'change its wording but not remove it.',
                     helperMaxLines: 3,
                     border: const OutlineInputBorder(),
@@ -1196,8 +1274,10 @@ class _SessionEditorScreenState extends State<SessionEditorScreen> {
                   TextButton.icon(
                     onPressed: _busy
                         ? null
-                        : () => setState(() => _projectPrompt.text =
-                            DefaultQuestions.projectName),
+                        : () => setState(
+                            () => _projectPrompt.text =
+                                DefaultQuestions.projectName,
+                          ),
                     icon: const Icon(Icons.restart_alt, size: 18),
                     label: const Text('Reset to default wording'),
                   ),

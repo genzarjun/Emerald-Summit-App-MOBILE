@@ -176,7 +176,7 @@ void main() {
       await pump(tester, const VolunteerHoursScreen());
       expect(find.text('0'), findsOneWidget);
       expect(
-        find.textContaining("You are not managing any sessions"),
+        find.textContaining("You are not managing any tracks"),
         findsOneWidget,
       );
       expect(find.textContaining('Nothing logged yet'), findsOneWidget);

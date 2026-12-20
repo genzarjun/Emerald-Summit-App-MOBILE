@@ -221,9 +221,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       // First-time: the auth gate rebuilds on notify and shows the app.
       // Editing from Profile: pop back to where we came from.
       if (_editing && mounted) {
-        // A new expert goes straight to the waiting screen: close everything
+        // A new expert goes on to the policy and BeAMentor: close everything
         // opened on top of the app so the auth gate's screen shows.
-        if (appState.needsExpertApproval) {
+        if (appState.needsExpertApproval ||
+            appState.needsCodeOfConduct ||
+            appState.needsBeamentor) {
           Navigator.of(context).popUntil((route) => route.isFirst);
           return;
         }
@@ -437,9 +439,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           if (toExpert) ...[
             const SizedBox(height: 10),
             Text(
-                'Expert accounts need an admin to approve them. Until then, '
-                "you'll only see a screen saying your account is awaiting "
-                'approval.',
+                'Next you will read the Guest Expert Policy and apply for '
+                'BeAMentor clearance, which Dublin Unified requires for every '
+                'adult volunteer. You can add a headshot in Edit profile.',
                 style: body),
           ],
           if (changes.isNotEmpty) ...[
@@ -449,8 +451,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             if (changes.any((c) => c.from == 'managing')) ...[
               const SizedBox(height: 10),
               Text(
-                  "The admins will be told you're no longer managing these "
-                  'sessions, so they can find someone else.',
+                  "The organizers will be told you're no longer managing these "
+                  'tracks, so they can find someone else.',
                   style: body),
             ],
           ],
@@ -571,8 +573,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 /// The role as a plain plural noun for sentences ("experts can't…").
 /// The sentence before the list of sessions a role change affects.
 String roleChangeLeadIn(SummitRole role) => role == SummitRole.parentSpectator
-    ? 'As a ${role.label}, you can only spectate. These sessions change:'
-    : 'Some of your sessions change, because ${_rolePlural(role)} can\'t '
+    ? 'As a ${role.label}, you can only spectate. These tracks change:'
+    : 'Some of your tracks change, because ${_rolePlural(role)} can\'t '
         'take part in them the way you do now:';
 
 String _rolePlural(SummitRole role) => switch (role) {

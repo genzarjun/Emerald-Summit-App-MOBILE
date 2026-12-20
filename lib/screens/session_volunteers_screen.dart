@@ -135,7 +135,7 @@ class _SessionVolunteersViewState extends State<SessionVolunteersView> {
     setState(() => _busy = false);
     if (items == null) {
       // Backend without volunteer_conflict_override.sql: the old refusal.
-      await _showBlocked("$name is signed up for this session, so they can't "
+      await _showBlocked("$name is signed up for this track, so they can't "
           'manage it. They need to remove it from their day first.');
       return;
     }
@@ -147,12 +147,12 @@ class _SessionVolunteersViewState extends State<SessionVolunteersView> {
       await assignmentRepository.assignManagerReplacingConflicts(
           widget.session.id, userId);
       messenger.showSnackBar(SnackBar(
-          content: Text("$name now manages this session and is off its "
+          content: Text("$name now manages this track and is off its "
               "roster. They've been told.")));
       await _load();
     } catch (_) {
       messenger.showSnackBar(const SnackBar(
-          content: Text('Could not make them a manager. Admins only.')));
+          content: Text('Could not make them a manager. Organizers only.')));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -193,7 +193,7 @@ class _SessionVolunteersViewState extends State<SessionVolunteersView> {
       await _load();
     } catch (_) {
       messenger.showSnackBar(
-          const SnackBar(content: Text('Could not assign. Admins only.')));
+          const SnackBar(content: Text('Could not assign. Organizers only.')));
     }
     return true;
   }
@@ -219,11 +219,11 @@ class _SessionVolunteersViewState extends State<SessionVolunteersView> {
               title: const Text('Schedule conflict'),
               content: Text(
                 result.conflictKind == ConflictKind.registeredThis
-                    ? "${v.name} is signed up for this session, so they can't "
+                    ? "${v.name} is signed up for this track, so they can't "
                         'manage it. They need to remove it from their day '
                         'first.'
                     : "${v.name} has a schedule conflict and can't be added "
-                        'to this session. It overlaps with '
+                        'to this track. It overlaps with '
                         '"${result.conflictingTitle}".',
               ),
               actions: [
@@ -243,7 +243,7 @@ class _SessionVolunteersViewState extends State<SessionVolunteersView> {
             builder: (ctx) => AlertDialog(
               title: const Text('Already registered'),
               content: Text(
-                '${v.name} is registered for this session. Do you want to '
+                '${v.name} is registered for this track. Do you want to '
                 'assign them to manage it?',
               ),
               actions: [
@@ -265,12 +265,12 @@ class _SessionVolunteersViewState extends State<SessionVolunteersView> {
         case AssignmentOutcome.assigned:
           await _load();
           messenger.showSnackBar(
-            SnackBar(content: Text('Assigned ${v.name} to this session')),
+            SnackBar(content: Text('Assigned ${v.name} to this track')),
           );
       }
     } catch (e) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not assign. Admins only.')),
+        const SnackBar(content: Text('Could not assign. Organizers only.')),
       );
     }
   }
@@ -296,13 +296,13 @@ class _SessionVolunteersViewState extends State<SessionVolunteersView> {
     final String emptyText;
     if (_failed) {
       emptyText =
-          "Couldn't load this session's volunteers. Pull down to try "
+          "Couldn't load this track's volunteers. Pull down to try "
           'again.';
     } else if (widget.canAssign) {
       emptyText = 'No volunteers assigned yet. Assign volunteers so they can '
-          'manage this session.';
+          'manage this track.';
     } else {
-      emptyText = 'No one has been assigned to manage this session yet.';
+      emptyText = 'No one has been assigned to manage this track yet.';
     }
     final managerIds = {for (final v in _assigned) v.id};
     final convertible = [
@@ -339,7 +339,7 @@ class _SessionVolunteersViewState extends State<SessionVolunteersView> {
                     const SizedBox(height: 2),
                     Text(
                       '${widget.session.timeLabel} · '
-                      '${!kSessionRoomsEnabled ? widget.session.roomLabel : widget.session.room.isEmpty ? "Unassigned room" : widget.session.room}',
+                      '${widget.session.roomLabel}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -347,8 +347,8 @@ class _SessionVolunteersViewState extends State<SessionVolunteersView> {
                     const SizedBox(height: 8),
                     Text(
                       _assigned.isEmpty
-                          ? 'The people managing this session.'
-                          : 'The people managing this session. Tap anyone '
+                          ? 'The people managing this track.'
+                          : 'The people managing this track. Tap anyone '
                               'to see their number.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -357,10 +357,10 @@ class _SessionVolunteersViewState extends State<SessionVolunteersView> {
                     if (widget.canAssign) ...[
                       const SizedBox(height: 8),
                       Text(
-                        'Managers can see everyone signed up for this session '
+                        'Managers can see everyone signed up for this track '
                         '(participants, spectators and experts) with their '
                         'contact details, mark attendance, and remove someone '
-                        "from the session. They can't edit the session's "
+                        "from the track. They can't edit the track's "
                         'details, like its description, time, room or photos.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -400,7 +400,7 @@ class _SessionVolunteersViewState extends State<SessionVolunteersView> {
                         ),
                     if (widget.canAssign && convertible.isNotEmpty) ...[
                       const SizedBox(height: 16),
-                      Text('Volunteers signed up for this session',
+                      Text('Volunteers signed up for this track',
                           style: theme.textTheme.titleSmall),
                       const SizedBox(height: 8),
                       for (final r in convertible)

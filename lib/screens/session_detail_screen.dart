@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,10 +8,13 @@ import '../backend/repositories.dart';
 import '../backend/service_locator.dart';
 import '../models/metrics.dart';
 import '../models/models.dart';
+import '../models/people.dart';
 import '../models/user_profile.dart';
 import '../widgets/discipline_effects.dart';
 import '../widgets/discipline_vibe.dart';
 import '../widgets/eighth_grade_badge.dart';
+import '../widgets/expert_card.dart';
+import '../widgets/expert_linkedin.dart';
 import '../widgets/manager_replace_dialogs.dart';
 import '../widgets/session_metrics_view.dart';
 import 'session_editor_screen.dart';
@@ -117,7 +121,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         final canSeeVolunteers = canSeeRoster;
 
         // Build the tab set in a fixed order, tracking labels for the TabBar.
-        final tabs = <Tab>[const Tab(text: 'Session')];
+        final tabs = <Tab>[const Tab(text: 'Track')];
         final views = <Widget>[
           _SessionAboutTab(
             key: ValueKey('about-${current.id}-$_refreshToken'),
@@ -137,7 +141,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
               },
               canMarkAttendance: canMarkAttendance,
               emptyMessage:
-                  'No participants have registered for this session '
+                  'No participants have registered for this track '
                   'yet.',
             ),
           );
@@ -147,14 +151,18 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
               session: current,
               types: const {ParticipationType.expert},
               canMarkAttendance: canMarkAttendance,
-              emptyMessage: 'No experts have registered for this session yet.',
+              emptyMessage: 'No experts have registered for this track yet.',
             ),
           );
         }
         if (canSeeVolunteers) {
           tabs.add(const Tab(text: 'Volunteers'));
-          views.add(SessionVolunteersView(
-              session: current, canAssign: appState.isAdmin));
+          views.add(
+            SessionVolunteersView(
+              session: current,
+              canAssign: appState.isAdmin,
+            ),
+          );
         }
         if (canSeeRoster) {
           tabs.add(const Tab(text: 'Metrics'));
@@ -165,7 +173,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           if (canEdit)
             IconButton(
               icon: const Icon(Icons.edit_outlined),
-              tooltip: 'Edit session page',
+              tooltip: 'Edit track page',
               onPressed: () => _openEditor(current),
             ),
         ];
@@ -267,7 +275,7 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     try {
       return await call();
     } catch (e) {
-      debugPrint('Registration failed: $e');
+      if (kDebugMode) debugPrint('Registration failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -292,9 +300,9 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
   MyProject? _project;
   bool _projectLoaded = false;
 
-  /// Approved experts registered for this session. The "Expert" line only
-  /// shows once at least one has signed up.
-  List<String> _experts = const [];
+  /// The verified experts serving in this track, with their cards. The
+  /// Experts section only shows once at least one has signed up.
+  List<PublicExpert> _experts = const [];
 
   @override
   void initState() {
@@ -304,13 +312,37 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     _loadExperts();
   }
 
-  /// Best-effort: without it the page just leaves out the Expert line.
+  /// Best-effort: without it the page just leaves out the Experts section.
+  /// No fallback to the names-only list, which doesn't check verification.
   Future<void> _loadExperts() async {
     try {
-      final names =
-          await expertsRepository.fetchSessionExperts(widget.session.id);
-      if (mounted) setState(() => _experts = names);
+      final list = await peopleRepository.sessionExpertProfiles(
+        widget.session.id,
+      );
+      if (mounted) setState(() => _experts = list);
     } catch (_) {}
+  }
+
+  /// The signed-in expert's own card on a track they serve in while they wait
+  /// for verification (only they see it).
+  PublicExpert? _ownPendingCard(Session s) {
+    final p = appState.profile;
+    if (p == null ||
+        !p.awaitingBeamentorVerification ||
+        appState.participationOf(s.id) != ParticipationType.expert ||
+        _experts.any((e) => e.id == p.id)) {
+      return null;
+    }
+    return PublicExpert.own(
+      id: p.id,
+      name: p.fullName,
+      details: p.details,
+      photoBase: peopleRepository.photoBase,
+      tracks: [
+        for (final t in appState.myExpertSessions)
+          ExpertTrack(id: t.id, title: t.title, disciplineId: t.disciplineId),
+      ],
+    );
   }
 
   Future<void> _loadProject() async {
@@ -357,7 +389,20 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
       return;
     }
     final type = mode.participationType!;
-    if (type == ParticipationType.participant) {
+    if (type == ParticipationType.participant &&
+        appState.participationLimitReached) {
+      final cap = appState.maxParticipating;
+      _showBlockedDialog(
+        participationLimitTitle,
+        'You can participate in up to $cap tracks for now. You can still '
+        'spectate as many as you like.',
+      );
+      return;
+    }
+    if (type == ParticipationType.participant && !s.registrationAsksAnything) {
+      // Workshops and the like ask nothing: register straight away.
+      await _register(s, type);
+    } else if (type == ParticipationType.participant) {
       // Every participant answers the built-in solo/team question, plus any
       // questions the session's editors added.
       final form = await Navigator.of(context).push(
@@ -368,6 +413,11 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
       );
       if (form == null || !mounted) return; // cancelled
       await _register(s, type, answers: form.answers, project: form.project);
+    } else if (type == ParticipationType.expert) {
+      // Where their card will show, and the LinkedIn question, first.
+      final go = await showServeAsExpertSheet(context, trackTitle: s.title);
+      if (go != true || !mounted) return;
+      await _register(s, type);
     } else {
       await _register(s, type);
     }
@@ -385,7 +435,9 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     final profile = appState.profile;
     final gradeBlock = profile?.role == SummitRole.participant
         ? participationGradeBlock(
-            profile?.details['grade']?.toString(), s.allowEighthGraders)
+            profile?.details['grade']?.toString(),
+            s.allowEighthGraders,
+          )
         : null;
     return showModalBottomSheet<AddMode>(
       context: context,
@@ -397,10 +449,26 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: Text('Add to my day', style: theme.textTheme.titleLarge),
+              child: Text(
+                'Add ${s.title} to my day',
+                style: theme.textTheme.titleLarge,
+              ),
             ),
+            if (s.spectateOnly)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  'This track only allows spectating since it is a fireside '
+                  'chat.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             for (final m in modes)
-              if (m == AddMode.participate && gradeBlock != null)
+              if (m == AddMode.participate && s.spectateOnly)
+                const SizedBox.shrink()
+              else if (m == AddMode.participate && gradeBlock != null)
                 ListTile(
                   enabled: false,
                   leading: Icon(m.icon),
@@ -442,7 +510,7 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'To manage this session, an admin has to assign you. '
+                        'To manage this track, an organizer has to assign you. '
                         "You'll be notified if they do.",
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
@@ -485,7 +553,8 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     // Leaving the current team (to go solo, start a new one, or join another)
     // means an owner with teammates hands the team over first.
     final current = _project;
-    final leavingTeam = current != null &&
+    final leavingTeam =
+        current != null &&
         current.isTeam &&
         switch (form.project.action) {
           ProjectAction.stayOnTeam => false,
@@ -546,7 +615,8 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     final id = await _pickNewOwner(
       fresh,
       title: 'Choose a new owner',
-      blurb: 'You own "${fresh.projectName}". Pick the teammate who takes it '
+      blurb:
+          'You own "${fresh.projectName}". Pick the teammate who takes it '
           'over before you $action.',
     );
     return (proceed: id != null, newOwnerId: id);
@@ -588,7 +658,9 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
               ),
               for (final m in candidates)
                 ListTile(
-                  leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+                  leading: const CircleAvatar(
+                    child: Icon(Icons.person_outline),
+                  ),
                   title: Text(m.name),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(ctx).pop(m.id),
@@ -654,7 +726,7 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
         title: Text('Remove ${member.name}?'),
         content: const Text(
           "They'll be taken off your team but stay registered for this "
-          "session, and they'll be notified. They won't be able to rejoin "
+          "track, and they'll be notified. They won't be able to rejoin "
           'your team with its code.',
         ),
         actions: [
@@ -698,7 +770,8 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     final id = await _pickNewOwner(
       fresh,
       title: 'Transfer ownership',
-      blurb: "Pick the teammate who'll own \"${fresh.projectName}\". You'll "
+      blurb:
+          "Pick the teammate who'll own \"${fresh.projectName}\". You'll "
           'stay on the team.',
     );
     if (id == null || !mounted) return;
@@ -712,7 +785,9 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
       _showBlockedDialog("Couldn't transfer ownership", e.message);
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(content: Text("Couldn't transfer ownership. Try again.")),
+        const SnackBar(
+          content: Text("Couldn't transfer ownership. Try again."),
+        ),
       );
     }
     _loadProject();
@@ -738,7 +813,7 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
             const SizedBox(height: 16),
             const Text(
               'Share this code with your teammates. They enter it when they '
-              'register for this session to join your team. You can always '
+              'register for this track to join your team. You can always '
               'find it again on this page.',
               textAlign: TextAlign.center,
             ),
@@ -763,12 +838,7 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
   }) async {
     final messenger = ScaffoldMessenger.of(context);
     final result = await _guarded(
-      () => appState.toggle(
-        s,
-        type: type,
-        answers: answers,
-        project: project,
-      ),
+      () => appState.toggle(s, type: type, answers: answers, project: project),
     );
     if (result == null || !mounted) return;
     messenger.hideCurrentSnackBar();
@@ -778,6 +848,7 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     }
     switch (result.outcome) {
       case AddOutcome.added:
+        if (type == ParticipationType.expert) _loadExperts();
         messenger.showSnackBar(
           SnackBar(
             content: Text(
@@ -793,14 +864,18 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
           SnackBar(content: Text('Removed "${s.title}" from your day')),
         );
       case AddOutcome.invalidProject:
+        final limit =
+            result.message != null &&
+            (result.message == participationLimitMessage ||
+                result.message!.contains('participate in up to'));
         _showBlockedDialog(
-          "Couldn't register",
+          limit ? participationLimitTitle : "Couldn't register",
           result.message ?? 'Check your project details and try again.',
         );
       case AddOutcome.full:
         _showBlockedDialog(
-          'Session full',
-          'This session has reached its capacity of ${s.capacity}. '
+          'Track full',
+          'This track has reached its capacity of ${s.capacity}. '
               'You can still join the waitlist on the day.',
         );
       case AddOutcome.conflict:
@@ -808,30 +883,27 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
         final unmanageHint = appState.isAdmin
             ? ' Stop managing that one first to add this.'
             : appState.isVolunteer
-                ? ' Ask an admin to take you off that one first.'
-                : '';
-        _showBlockedDialog(
-          'Time conflict',
-          switch (result.conflictKind) {
-            ConflictKind.managingThis =>
-              "You're managing this session, so you can't also sign up "
-                  'for it.',
-            ConflictKind.managing =>
-              'This overlaps with "${result.conflictingTitle}", which '
-                  "you're managing.$unmanageHint",
-            _ => 'This overlaps with "${result.conflictingTitle}", which is '
+            ? ' Ask an organizer to take you off that one first.'
+            : '';
+        _showBlockedDialog('Time conflict', switch (result.conflictKind) {
+          ConflictKind.managingThis =>
+            "You're managing this track, so you can't also sign up "
+                'for it.',
+          ConflictKind.managing =>
+            'This overlaps with "${result.conflictingTitle}", which '
+                "you're managing.$unmanageHint",
+          _ =>
+            'This overlaps with "${result.conflictingTitle}", which is '
                 'already on your schedule. Remove that one first to add '
                 'this.',
-          },
-        );
+        });
       case AddOutcome.participationClosed:
         final deadline = s.participantDeadline;
-        final when =
-            deadline == null ? '' : ' on ${formatDeadline(deadline)}';
+        final when = deadline == null ? '' : ' on ${formatDeadline(deadline)}';
         _showBlockedDialog(
           'Participant registration closed',
           'Registration to participate closed$when. You can still add this '
-              'session as a spectator while seats are left.',
+              'track as a spectator while seats are left.',
         );
     }
   }
@@ -842,16 +914,17 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     final messenger = ScaffoldMessenger.of(context);
     String? newOwnerId;
     if (appState.participationOf(s.id) == ParticipationType.participant) {
-      final handOff = await _handOffIfNeeded(s, action: 'remove this session');
+      final handOff = await _handOffIfNeeded(s, action: 'remove this track');
       if (!handOff.proceed || !mounted) return;
       newOwnerId = handOff.newOwnerId;
     }
-    final result =
-        await _guarded(() => appState.toggle(s, newOwnerId: newOwnerId));
+    final result = await _guarded(
+      () => appState.toggle(s, newOwnerId: newOwnerId),
+    );
     if (result == null || !mounted) return;
     if (result.outcome == AddOutcome.invalidProject) {
       _showBlockedDialog(
-        "Couldn't remove this session",
+        "Couldn't remove this track",
         result.message ?? 'Try again.',
       );
       _loadProject();
@@ -894,8 +967,12 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
             : await assignmentRepository.previewManagerAssignment(s.id, me);
         if (!mounted) return;
         if (items != null && items.isNotEmpty) {
-          final ok = await showReplaceScheduleDialog(context,
-              personName: null, sessionTitle: s.title, items: items);
+          final ok = await showReplaceScheduleDialog(
+            context,
+            personName: null,
+            sessionTitle: s.title,
+            items: items,
+          );
           if (!ok || !mounted) return;
           try {
             await appState.manageReplacingConflicts(s);
@@ -903,18 +980,21 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
               SnackBar(content: Text('You\'re now managing "${s.title}"')),
             );
           } catch (_) {
-            messenger.showSnackBar(const SnackBar(
-                content: Text("Couldn't update your day. Try again.")));
+            messenger.showSnackBar(
+              const SnackBar(
+                content: Text("Couldn't update your day. Try again."),
+              ),
+            );
           }
           return;
         }
         _showBlockedDialog(
           'Time conflict',
           result.conflictKind == ConflictKind.registeredThis
-              ? "You're signed up for this session. Remove it from your day "
-                  'first to manage it.'
+              ? "You're signed up for this track. Remove it from your day "
+                    'first to manage it.'
               : 'Managing this overlaps with "${result.conflictingTitle}", '
-                  'which is already on your schedule.',
+                    'which is already on your schedule.',
         );
       case AddOutcome.full:
       case AddOutcome.invalidProject:
@@ -937,6 +1017,37 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
         ],
       ),
     );
+  }
+
+  /// The Expert / Experts section under About this track.
+  List<Widget> _expertsSection(Session s, ThemeData theme) {
+    final own = _ownPendingCard(s);
+    final shown = [..._experts, ?own];
+    if (shown.isEmpty) return const [];
+    final accent = _vibeFor(s).accent;
+    return [
+      const SizedBox(height: 24),
+      Text(
+        shown.length == 1 ? 'Expert' : 'Experts',
+        style: theme.textTheme.titleMedium,
+      ),
+      const SizedBox(height: 12),
+      for (final e in shown)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: ExpertCard(expert: e, accent: accent),
+        ),
+      if (own != null)
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.amber.withValues(alpha: .12),
+            border: Border.all(color: Colors.amber.withValues(alpha: .35)),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(ownExpertCardNote, style: theme.textTheme.bodySmall),
+        ),
+    ];
   }
 
   @override
@@ -973,19 +1084,13 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
               const SizedBox(height: 16),
               _InfoRow(icon: Icons.schedule, text: current.timeLabel),
               if (kSessionRoomsEnabled)
-                _InfoRow(icon: Icons.place, text: current.room),
-              if (_experts.isNotEmpty)
-                _InfoRow(
-                  icon: Icons.person,
-                  text: '${_experts.length == 1 ? 'Expert' : 'Experts'}: '
-                      '${_experts.join(', ')}',
+                _InfoRow(icon: Icons.place, text: current.roomLabel),
+              if (current.spectateOnly)
+                const _InfoRow(
+                  icon: Icons.visibility_outlined,
+                  text: 'Spectate only',
                 ),
-              _InfoRow(
-                icon: Icons.groups,
-                text: current.isFull
-                    ? 'Full (${current.enrolled}/${current.capacity})'
-                    : '${current.seatsLeft} of ${current.capacity} seats left',
-              ),
+              _InfoRow(icon: Icons.groups, text: current.seatsLabel),
               // An 8th-grade participant sees whether they can participate.
               if (appState.isEighthGradeParticipant)
                 current.allowEighthGraders
@@ -998,7 +1103,8 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                       )
                     : const _InfoRow(
                         icon: Icons.info_outline,
-                        text: "Not open to 8th graders for participating. "
+                        text:
+                            "Not open to 8th graders for participating. "
                             'You can spectate it.',
                       ),
               if (current.participantDeadline != null || widget.canEdit) ...[
@@ -1010,9 +1116,10 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                 ),
               ],
               const SizedBox(height: 20),
-              Text('About this session', style: theme.textTheme.titleMedium),
+              Text('About this track', style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               Text(current.description, style: theme.textTheme.bodyLarge),
+              ..._expertsSection(current, theme),
               // Editor-authored content sections.
               for (final block in current.pageBlocks)
                 if (block.title.trim().isNotEmpty ||
@@ -1055,7 +1162,9 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                 ),
                 if (appState.participationOf(current.id) ==
                     ParticipationType.participant) ...[
-                  if (_projectLoaded) ...[
+                  if (_projectLoaded &&
+                      (current.registrationAsksAnything ||
+                          _project != null)) ...[
                     const SizedBox(height: 12),
                     _ProjectCard(
                       project: _project,
@@ -1064,16 +1173,18 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                       onRemoveMember: (m) => _removeMember(current, m),
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => _editRegistration(current),
-                    icon: const Icon(Icons.edit_note),
-                    label: Text(
-                      _projectLoaded && _project == null
-                          ? 'Add my project details'
-                          : 'Edit my registration',
+                  if (current.registrationAsksAnything) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => _editRegistration(current),
+                      icon: const Icon(Icons.edit_note),
+                      label: Text(
+                        _projectLoaded && _project == null
+                            ? 'Add my project details'
+                            : 'Edit my registration',
+                      ),
                     ),
-                  ),
+                  ],
                 ],
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -1086,17 +1197,16 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                   label: const Text('Remove from my day'),
                 ),
               ] else
-                FilledButton.icon(
-                  onPressed: () => _addToDay(current),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add to my day'),
+                _AddToDayButton(
+                  clash: appState.clashFor(current),
+                  onAdd: () => _addToDay(current),
                 ),
               if (widget.canEdit) ...[
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: widget.onEdit,
                   icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit session page'),
+                  label: const Text('Edit track page'),
                 ),
               ],
               if (suggested.isNotEmpty) ...[
@@ -1104,7 +1214,7 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                 const Divider(),
                 const SizedBox(height: 12),
                 Text(
-                  'Sessions similar to this',
+                  'Tracks similar to this',
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
@@ -1139,6 +1249,58 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                 ),
               ],
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The track page's "Add to my day" button. While time conflicts are on, a
+/// track that overlaps one already on the person's day is greyed out with the
+/// website's note; tapping it shows the note too.
+class _AddToDayButton extends StatelessWidget {
+  const _AddToDayButton({required this.clash, required this.onAdd});
+
+  final Session? clash;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (clash == null) {
+      return FilledButton.icon(
+        onPressed: onAdd,
+        icon: const Icon(Icons.add),
+        label: const Text('Add to my day'),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GestureDetector(
+          onTap: () => ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(const SnackBar(content: Text(clashNote))),
+          child: const AbsorbPointer(
+            child: FilledButton(
+              onPressed: null,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.add),
+                  SizedBox(width: 8),
+                  Text('Add to my day'),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '$clashNote It overlaps "${clash!.title}".',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ],
@@ -1372,38 +1534,43 @@ class _ParticipantDeadlineCard extends StatelessWidget {
     final editorNote = canEdit ? ' You can change this in the editor.' : '';
     final seats = session.seatsLeft;
     final afterClose = session.isFull
-        ? 'The session is also full, so there are no spots left to spectate.'
+        ? 'The track is also full, so there are no spots left to spectate.'
         : registered && !canEdit
-            ? 'People who registered before then keep their spot.'
-            : 'You can still register to spectate. $seats '
-                'spot${seats == 1 ? '' : 's'} left.';
+        ? 'People who registered before then keep their spot.'
+        : 'You can still register to spectate. $seats '
+              'spot${seats == 1 ? '' : 's'} left.';
 
-    final (IconData icon, String title, String body, Color bg, Color fg) =
-        switch (deadline) {
+    final (
+      IconData icon,
+      String title,
+      String body,
+      Color bg,
+      Color fg,
+    ) = switch (deadline) {
       null => (
-          Icons.event_note_outlined,
-          'No participant deadline',
-          'People can register to participate any time while seats are left. '
-              'Set a deadline in the editor to close participant registration '
-              'at a specific date and time.',
-          scheme.surfaceContainerHighest,
-          scheme.onSurfaceVariant,
-        ),
+        Icons.event_note_outlined,
+        'No participant deadline',
+        'People can register to participate any time while seats are left. '
+            'Set a deadline in the editor to close participant registration '
+            'at a specific date and time.',
+        scheme.surfaceContainerHighest,
+        scheme.onSurfaceVariant,
+      ),
       final d when session.participationClosed => (
-          Icons.event_busy,
-          'Participant registration closed',
-          'It closed on ${formatDeadline(d)}. $afterClose$editorNote',
-          scheme.errorContainer,
-          scheme.onErrorContainer,
-        ),
+        Icons.event_busy,
+        'Participant registration closed',
+        'It closed on ${formatDeadline(d)}. $afterClose$editorNote',
+        scheme.errorContainer,
+        scheme.onErrorContainer,
+      ),
       final d => (
-          Icons.how_to_reg_outlined,
-          'Register to participate by ${formatDeadline(d)}',
-          'After that, nobody can register to participate, but people can '
-              'still register to spectate while seats are left.$editorNote',
-          scheme.primaryContainer,
-          scheme.onPrimaryContainer,
-        ),
+        Icons.how_to_reg_outlined,
+        'Register to participate by ${formatDeadline(d)}',
+        'After that, nobody can register to participate, but people can '
+            'still register to spectate while seats are left.$editorNote',
+        scheme.primaryContainer,
+        scheme.onPrimaryContainer,
+      ),
     };
 
     return Container(
@@ -1469,9 +1636,9 @@ class _ManagingCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   onStop != null
-                      ? "You're managing this session."
-                      : "You're managing this session. It was added to your "
-                            'schedule by an admin.',
+                      ? "You're managing this track."
+                      : "You're managing this track. It was added to your "
+                            'schedule by an organizer.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onPrimaryContainer,
                   ),
@@ -1572,8 +1739,8 @@ class _ProjectCard extends StatelessWidget {
                 p == null
                     ? Icons.help_outline
                     : p.isTeam
-                        ? Icons.groups_outlined
-                        : Icons.person_outline,
+                    ? Icons.groups_outlined
+                    : Icons.person_outline,
                 size: 20,
                 color: theme.colorScheme.primary,
               ),
@@ -1582,8 +1749,8 @@ class _ProjectCard extends StatelessWidget {
                 p == null
                     ? 'Your project'
                     : p.isTeam
-                        ? 'Team project'
-                        : 'Solo project',
+                    ? 'Team project'
+                    : 'Solo project',
                 style: theme.textTheme.labelLarge,
               ),
             ],
@@ -1603,13 +1770,13 @@ class _ProjectCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 'Share this code with teammates so they can join when they '
-                'register for this session.',
+                'register for this track.',
                 style: muted,
               ),
             ],
             if (p.isTeam && p.members.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text('Members', style: theme.textTheme.labelLarge),
+              Text('Team members', style: theme.textTheme.labelLarge),
               const SizedBox(height: 4),
               for (final m in p.members)
                 Padding(
@@ -1635,8 +1802,10 @@ class _ProjectCard extends StatelessWidget {
                         IconButton(
                           tooltip: 'Remove ${m.name} from the team',
                           visualDensity: VisualDensity.compact,
-                          icon: const Icon(Icons.person_remove_outlined,
-                              size: 20),
+                          icon: const Icon(
+                            Icons.person_remove_outlined,
+                            size: 20,
+                          ),
                           color: theme.colorScheme.error,
                           onPressed: () => onRemoveMember(m),
                         ),
@@ -1646,8 +1815,7 @@ class _ProjectCard extends StatelessWidget {
               if (p.teamsAllowed) ...[
                 const SizedBox(height: 6),
                 Text(
-                  'The max number of members your team can have is '
-                  '${p.maxTeamSize}.',
+                  'Your team can have up to ${p.maxTeamSize} members.',
                   style: muted,
                 ),
               ],
@@ -1660,7 +1828,7 @@ class _ProjectCard extends StatelessWidget {
                   TextButton.icon(
                     onPressed: onLeave,
                     icon: const Icon(Icons.logout, size: 18),
-                    label: const Text('Leave team / go solo'),
+                    label: const Text('Leave team and continue solo'),
                   ),
                   if (p.mustHandOff)
                     TextButton.icon(
@@ -1747,8 +1915,9 @@ class _LeaveTeamDialog extends StatefulWidget {
 }
 
 class _LeaveTeamDialogState extends State<_LeaveTeamDialog> {
-  late final TextEditingController _name =
-      TextEditingController(text: widget.initialProjectName);
+  late final TextEditingController _name = TextEditingController(
+    text: widget.initialProjectName,
+  );
   String? _error;
 
   @override
@@ -1774,7 +1943,7 @@ class _LeaveTeamDialogState extends State<_LeaveTeamDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            "You'll stay registered for this session as a solo participant. "
+            "You'll stay registered for this track as a solo participant. "
             'You can join or create a team again any time from Edit my '
             'registration.',
           ),
@@ -1805,10 +1974,7 @@ class _LeaveTeamDialogState extends State<_LeaveTeamDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: const Text('Leave team'),
-        ),
+        FilledButton(onPressed: _submit, child: const Text('Leave team')),
       ],
     );
   }

@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 
+import 'package:cached_network_image/cached_network_image.dart';
+
 import '../app_state.dart';
+import '../backend/service_locator.dart';
+import '../models/people.dart';
+import '../models/schools.dart';
 import '../models/user_profile.dart';
+import '../widgets/expert_linkedin.dart';
 import '../widgets/grade_picker.dart';
 import '../widgets/school_picker.dart';
+import 'team_profile_screen.dart' show pickShrunkPhoto;
 
 /// Profile → Edit profile: change the name and the role's sign-up answers
 /// (phone, school, grade, expertise, bio…) without re-running onboarding. The
@@ -34,9 +41,55 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _busy = false;
   String? _error;
 
+  bool get _expert => appState.profile!.role == SummitRole.expert;
+
+  /// Only organizers change an expert's name once it is set
+  /// (expert_name_lock.sql).
+  late final bool _nameLocked =
+      _expert && appState.profile!.fullName.trim().isNotEmpty;
+
+  /// The expert's LinkedIn answer and headshot.
+  late String? _linkedInVisible =
+      switch ('${appState.profile!.details[linkedInVisibleKey] ?? ''}') {
+        'yes' => 'yes',
+        'no' => 'no',
+        _ => null,
+      };
+  late final _linkedInUrl = TextEditingController(
+    text: '${appState.profile!.details[linkedInUrlKey] ?? ''}',
+  );
+  late String? _photoUrl = appState.profile!.details['photo_url'] as String?;
+  String? _linkedInError;
+
+  Future<void> _pickPhoto() async {
+    final uid = appState.profile?.id;
+    if (uid == null) return;
+    final bytes = await pickShrunkPhoto();
+    if (bytes == null || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final url = await peopleRepository.uploadPhoto(
+        'expert_photos',
+        uid,
+        bytes,
+      );
+      if (mounted) setState(() => _photoUrl = url);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = "Couldn't upload that photo. Try again.");
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
+    _linkedInUrl.dispose();
     for (final c in _fieldControllers.values) {
       c.dispose();
     }
@@ -52,6 +105,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     for (final f in _fields) {
       if (f.required && _fieldControllers[f.key]!.text.trim().isEmpty) {
         setState(() => _error = '${f.label} is required.');
+        return;
+      }
+      if (f.schoolPicker &&
+          f.required &&
+          !isRealSchoolName(_fieldControllers[f.key]!.text)) {
+        setState(() => _error = notASchoolMessage);
+        return;
+      }
+    }
+    if (_expert) {
+      final problem = linkedInProblem(
+        _linkedInVisible,
+        _linkedInUrl.text,
+        mustChoose: false,
+      );
+      if (problem != null) {
+        setState(() => _linkedInError = problem);
         return;
       }
     }
@@ -72,10 +142,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
     }
 
+    if (_expert) {
+      if (_linkedInVisible != null) {
+        details.addAll(linkedInAnswers(_linkedInVisible, _linkedInUrl.text));
+      }
+      if (_photoUrl != null) details['photo_url'] = _photoUrl;
+    }
+
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
       await appState.updateProfileInfo(fullName: name, details: details);
+      final uid = appState.profile?.id;
+      if (_expert && _photoUrl != null && uid != null) {
+        peopleRepository.removeOtherPhotos('expert_photos', uid, _photoUrl);
+      }
       if (!mounted) return;
       navigator.pop();
       messenger
@@ -105,14 +186,58 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (_expert) ...[
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: SizedBox.square(
+                            dimension: 72,
+                            child: _photoUrl == null
+                                ? ColoredBox(
+                                    color: theme.colorScheme.primary.withValues(
+                                      alpha: .12,
+                                    ),
+                                    child: Icon(
+                                      Icons.person_outline,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  )
+                                : CachedNetworkImage(
+                                    imageUrl: _photoUrl!,
+                                    fit: BoxFit.cover,
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : _pickPhoto,
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: Text(
+                            _photoUrl == null
+                                ? 'Add a headshot'
+                                : 'Change headshot',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   TextField(
                     controller: _nameController,
                     enabled: !_busy,
+                    readOnly: _nameLocked,
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Full name',
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
+                      helperText: _nameLocked
+                          ? 'Your name is shown on your expert profile, so '
+                                'only the Summit team can change it. If it is '
+                                'wrong, email support@ehsacademics.org.'
+                          : null,
+                      helperMaxLines: 3,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -151,6 +276,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                     const SizedBox(height: 14),
                   ],
+                  if (_expert) ...[
+                    LinkedInChoiceField(
+                      visible: _linkedInVisible,
+                      onVisible: (v) => setState(() {
+                        _linkedInVisible = v;
+                        _linkedInError = null;
+                      }),
+                      url: _linkedInUrl,
+                      error: _linkedInError,
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                   _ReadOnlyRow(label: 'Email', value: profile.email),
                   _ReadOnlyRow(
                     label: 'Role',
@@ -170,6 +307,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                     ),
                   ),
+                  if (_expert)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Text(
+                        'If something on your profile looks wrong, you can '
+                        'always email support@ehsacademics.org.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   if (_error != null) ...[
                     Text(
                       _error!,

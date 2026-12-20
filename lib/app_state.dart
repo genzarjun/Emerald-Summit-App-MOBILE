@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
 import 'app_navigation.dart';
@@ -8,6 +9,7 @@ import 'backend/service_locator.dart';
 import 'models/models.dart';
 import 'models/code_of_conduct.dart';
 import 'models/metrics.dart';
+import 'models/schools.dart';
 import 'models/user_profile.dart';
 import 'widgets/in_app_banner.dart';
 
@@ -32,35 +34,35 @@ enum AddMode { participate, spectate, expert, manage }
 
 extension AddModeX on AddMode {
   String get title => switch (this) {
-        AddMode.participate => 'Participate',
-        AddMode.spectate => 'Spectate',
-        AddMode.expert => 'Serve as an expert',
-        AddMode.manage => 'Manage this session',
-      };
+    AddMode.participate => 'Participate',
+    AddMode.spectate => 'Spectate',
+    AddMode.expert => 'Serve as an expert',
+    AddMode.manage => 'Manage this track',
+  };
 
   String get blurb => switch (this) {
-        AddMode.participate =>
-          "Join in and take part. You'll tell us about your project first.",
-        AddMode.spectate => 'Watch and follow along, without taking part.',
-        AddMode.expert => 'Lead or advise as the session expert.',
-        AddMode.manage => "Run this session. It's added to your schedule.",
-      };
+    AddMode.participate =>
+      "Join in and take part. You'll tell us about your project first.",
+    AddMode.spectate => 'Watch and follow along, without taking part.',
+    AddMode.expert => 'Lead or advise as the track expert.',
+    AddMode.manage => "Run this track. It's added to your schedule.",
+  };
 
   IconData get icon => switch (this) {
-        AddMode.participate => Icons.emoji_people,
-        AddMode.spectate => Icons.visibility_outlined,
-        AddMode.expert => Icons.workspace_premium_outlined,
-        AddMode.manage => Icons.assignment_ind_outlined,
-      };
+    AddMode.participate => Icons.emoji_people,
+    AddMode.spectate => Icons.visibility_outlined,
+    AddMode.expert => Icons.workspace_premium_outlined,
+    AddMode.manage => Icons.assignment_ind_outlined,
+  };
 
   /// The participation type this mode registers as, or null for [manage] (which
   /// is a session_volunteers assignment, not a registration).
   ParticipationType? get participationType => switch (this) {
-        AddMode.participate => ParticipationType.participant,
-        AddMode.spectate => ParticipationType.spectator,
-        AddMode.expert => ParticipationType.expert,
-        AddMode.manage => null,
-      };
+    AddMode.participate => ParticipationType.participant,
+    AddMode.spectate => ParticipationType.spectator,
+    AddMode.expert => ParticipationType.expert,
+    AddMode.manage => null,
+  };
 }
 
 class AddResult {
@@ -114,8 +116,9 @@ class AppState extends ChangeNotifier {
   List<Discipline> get disciplines => _disciplines;
 
   /// Flattened list of every session across all disciplines.
-  List<Session> get allSessions =>
-      [for (final d in _disciplines) ...d.sessions];
+  List<Session> get allSessions => [
+    for (final d in _disciplines) ...d.sessions,
+  ];
 
   /// Loads the catalog. Safe to call repeatedly; used on startup and by
   /// pull-to-refresh.
@@ -162,8 +165,9 @@ class AppState extends ChangeNotifier {
   /// leaves the slideshow hidden.
   Future<void> loadGallery() async {
     final epoch = _epoch;
-    final photos = [...await galleryRepository.fetchPhotos(dashboardGalleryBucket)]
-      ..shuffle();
+    final photos = [
+      ...await galleryRepository.fetchPhotos(dashboardGalleryBucket),
+    ]..shuffle();
     if (epoch != _epoch) return;
     galleryPhotos = photos;
     notifyListeners();
@@ -174,10 +178,9 @@ class AppState extends ChangeNotifier {
   final Map<String, ParticipationType> _myRegistrations = {};
 
   List<Session> get mySessions {
-    final list = allSessions
-        .where((s) => _myRegistrations.containsKey(s.id))
-        .toList()
-      ..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
+    final list =
+        allSessions.where((s) => _myRegistrations.containsKey(s.id)).toList()
+          ..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
     return list;
   }
 
@@ -209,7 +212,9 @@ class AppState extends ChangeNotifier {
       );
     }
     final list = byId.values.toList()
-      ..sort((a, b) => a.session.startMinutes.compareTo(b.session.startMinutes));
+      ..sort(
+        (a, b) => a.session.startMinutes.compareTo(b.session.startMinutes),
+      );
     return list;
   }
 
@@ -222,11 +227,41 @@ class AppState extends ChangeNotifier {
         !now.isBefore(DateTime(date.year, date.month, date.day + 1))) {
       return null;
     }
-    final today = date != null &&
+    final today =
+        date != null &&
         !now.isBefore(DateTime(date.year, date.month, date.day));
     for (final e in scheduleEntries) {
       if (today && summitSessionCounted(e.session, date, now)) continue;
       return e.session;
+    }
+    return null;
+  }
+
+  /// The participate cap (null = none) and the time-conflict switch, from
+  /// `summit_settings`.
+  int? get maxParticipating => summitStatus.maxParticipating;
+  bool get scheduleConflictsOn => summitStatus.scheduleConflictsOn;
+
+  /// Tracks the user participates in (not spectating, expert or managing).
+  int get participatingCount => _myRegistrations.values
+      .where((t) => t == ParticipationType.participant)
+      .length;
+
+  /// True when the participate cap is set and already reached.
+  bool get participationLimitReached {
+    final cap = maxParticipating;
+    return cap != null && participatingCount >= cap;
+  }
+
+  /// The track on the user's day (registered or managing) whose time
+  /// overlaps [session], or null. Always null while time conflicts are off.
+  Session? clashFor(Session session) {
+    if (!scheduleConflictsOn) return null;
+    if (isRegistered(session.id) || isManaging(session.id)) return null;
+    for (final e in scheduleEntries) {
+      if (e.session.id != session.id && e.session.overlaps(session)) {
+        return e.session;
+      }
     }
     return null;
   }
@@ -245,13 +280,17 @@ class AppState extends ChangeNotifier {
             !isRegistered(s.id) &&
             !isManaging(s.id) &&
             !s.isFull &&
-            !busy.any((b) => b.overlaps(s)))
+            (!scheduleConflictsOn || !busy.any((b) => b.overlaps(s))))
           s,
     ]..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
     return result;
   }
 
   /// Loads the user's registrations into the local cache the UI reads.
+  /// False until the saved schedule has loaded once, so banners that depend
+  /// on it (no track yet) never flash for someone who has tracks.
+  bool scheduleLoaded = false;
+
   Future<void> loadSchedule() async {
     final epoch = _epoch;
     try {
@@ -260,6 +299,7 @@ class AppState extends ChangeNotifier {
       _myRegistrations
         ..clear()
         ..addAll(regs);
+      scheduleLoaded = true;
       notifyListeners();
     } catch (_) {
       // Leave the schedule empty on failure; the user can retry by reopening.
@@ -334,13 +374,12 @@ class AppState extends ChangeNotifier {
     required Map<String, String> answers,
     required ProjectChoice project,
     String? newOwnerId,
-  }) =>
-      scheduleRepository.updateMyRegistration(
-        session.id,
-        answers: answers,
-        project: project,
-        newOwnerId: newOwnerId,
-      );
+  }) => scheduleRepository.updateMyRegistration(
+    session.id,
+    answers: answers,
+    project: project,
+    newOwnerId: newOwnerId,
+  );
 
   /// Makes teammate [newOwnerId] the owner of the user's team in [session].
   Future<void> transferTeamOwnership(Session session, String newOwnerId) =>
@@ -357,8 +396,13 @@ class AppState extends ChangeNotifier {
   Future<AddResult> setManage(Session session, bool manage) async {
     final res = await assignmentRepository.setManage(session.id, manage);
     if (res.outcome == AssignmentOutcome.conflict) {
-      return AddResult(AddOutcome.conflict, res.conflictingTitle, null, null,
-          res.conflictKind);
+      return AddResult(
+        AddOutcome.conflict,
+        res.conflictingTitle,
+        null,
+        null,
+        res.conflictKind,
+      );
     }
     final next = {...myAssignedSessionIds};
     if (manage) {
@@ -381,19 +425,21 @@ class AppState extends ChangeNotifier {
   }
 
   static AddOutcome _toAddOutcome(RegistrationOutcome o) => switch (o) {
-        RegistrationOutcome.added => AddOutcome.added,
-        RegistrationOutcome.removed => AddOutcome.removed,
-        RegistrationOutcome.full => AddOutcome.full,
-        RegistrationOutcome.conflict => AddOutcome.conflict,
-        RegistrationOutcome.invalidProject => AddOutcome.invalidProject,
-        RegistrationOutcome.participationClosed =>
-          AddOutcome.participationClosed,
-      };
+    RegistrationOutcome.added => AddOutcome.added,
+    RegistrationOutcome.removed => AddOutcome.removed,
+    RegistrationOutcome.full => AddOutcome.full,
+    RegistrationOutcome.conflict => AddOutcome.conflict,
+    RegistrationOutcome.invalidProject => AddOutcome.invalidProject,
+    RegistrationOutcome.participationClosed => AddOutcome.participationClosed,
+  };
 
   // ---- Content management (mentors/admins) ---------------------------------
   /// Creates or updates a session, then refreshes the catalog. The backend
   /// enforces that the caller may manage [data]'s discipline.
-  Future<void> saveSession({String? id, required Map<String, dynamic> data}) async {
+  Future<void> saveSession({
+    String? id,
+    required Map<String, dynamic> data,
+  }) async {
     if (id == null) {
       await contentRepository.createSession(data);
     } else {
@@ -409,8 +455,10 @@ class AppState extends ChangeNotifier {
 
   /// How many registrants of [sessionId] would clash if it ran at [start]–[end].
   Future<int> previewSessionTimeConflicts(
-          String sessionId, String start, String end) =>
-      contentRepository.previewTimeConflicts(sessionId, start, end);
+    String sessionId,
+    String start,
+    String end,
+  ) => contentRepository.previewTimeConflicts(sessionId, start, end);
 
   /// Notifies everyone a just-saved time change now clashes for. Best-effort.
   Future<void> notifySessionTimeConflicts(String sessionId) =>
@@ -449,8 +497,10 @@ class AppState extends ChangeNotifier {
   Set<String> myAssignedSessionIds = const {};
 
   /// The sessions the signed-in volunteer is assigned to (roster + attendance).
-  List<Session> get myAssignedSessions =>
-      [for (final s in allSessions) if (myAssignedSessionIds.contains(s.id)) s];
+  List<Session> get myAssignedSessions => [
+    for (final s in allSessions)
+      if (myAssignedSessionIds.contains(s.id)) s,
+  ];
 
   /// Loads the signed-in user's session assignments (volunteer assignments, or
   /// an admin's own self-managed sessions). No-op for other roles.
@@ -545,9 +595,9 @@ class AppState extends ChangeNotifier {
   /// Discipline ids the user has an activity in (any registered session's
   /// discipline). Drives which discipline-targeted announcements reach them.
   Set<String> get myDisciplineIds => {
-        for (final d in _disciplines)
-          if (d.sessions.any((s) => _myRegistrations.containsKey(s.id))) d.id,
-      };
+    for (final d in _disciplines)
+      if (d.sessions.any((s) => _myRegistrations.containsKey(s.id))) d.id,
+  };
 
   /// Whether an announcement targeting [disciplineId] reaches this user:
   /// everyone (null target), admins (all), a volunteer who manages it, or anyone
@@ -593,7 +643,8 @@ class AppState extends ChangeNotifier {
   }) {
     final mine = createdBy != null && createdBy == _myUserId;
     final who = mine ? 'You' : (author.isEmpty ? 'Someone' : author);
-    final discipline = _disciplines
+    final discipline =
+        _disciplines
             .where((d) => d.id == disciplineId)
             .map((d) => d.name)
             .firstOrNull ??
@@ -608,11 +659,13 @@ class AppState extends ChangeNotifier {
   /// ([notificationsAvailable]), News still shows the recipient their own
   /// notices, so they're never out of sight.
   List<Announcement> get visibleAnnouncements => announcements
-      .where((a) =>
-          (a.targetUserId == null
-              ? announcementReaches(a.disciplineId)
-              : !notificationsAvailable && a.targetUserId == _myUserId) &&
-          !_dismissedAnnouncementIds.contains(a.id))
+      .where(
+        (a) =>
+            (a.targetUserId == null
+                ? announcementReaches(a.disciplineId)
+                : !notificationsAvailable && a.targetUserId == _myUserId) &&
+            !_dismissedAnnouncementIds.contains(a.id),
+      )
       .toList();
 
   // ---- Read state (per-user, two-tier) -------------------------------------
@@ -638,8 +691,8 @@ class AppState extends ChangeNotifier {
   int get unreadAnnouncementCount => !_readStateLoaded
       ? 0
       : visibleAnnouncements
-          .where((a) => !_seenAnnouncementIds.contains(a.id))
-          .length;
+            .where((a) => !_seenAnnouncementIds.contains(a.id))
+            .length;
 
   /// Whether [id] still deserves an unread dot — i.e. the user hasn't opened
   /// that specific announcement yet. Persists after the red badge clears. Shows
@@ -788,16 +841,17 @@ class AppState extends ChangeNotifier {
   /// Puts [item] in the feed (replacing any copy with the same id) in the
   /// order the database returns: pinned first, then newest first.
   void _addAnnouncement(Announcement item) {
-    final next = [
-      item,
-      for (final a in announcements)
-        if (a.id != item.id) a,
-    ]..sort((a, b) {
-        if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
-        final at = a.createdAt, bt = b.createdAt;
-        if (at == null || bt == null) return 0;
-        return bt.compareTo(at);
-      });
+    final next =
+        [
+          item,
+          for (final a in announcements)
+            if (a.id != item.id) a,
+        ]..sort((a, b) {
+          if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+          final at = a.createdAt, bt = b.createdAt;
+          if (at == null || bt == null) return 0;
+          return bt.compareTo(at);
+        });
     announcements = next;
     notifyListeners();
   }
@@ -849,13 +903,14 @@ class AppState extends ChangeNotifier {
     }
     // Only banner if it actually reaches this user (audience or personal target).
     if (!reachesMe(
-        disciplineId: event.disciplineId, targetUserId: event.targetUserId)) {
+      disciplineId: event.disciplineId,
+      targetUserId: event.targetUserId,
+    )) {
       return;
     }
     // Admins see who sent a discipline announcement where.
-    final oversight = isAdmin &&
-            event.disciplineId != null &&
-            event.targetUserId == null
+    final oversight =
+        isAdmin && event.disciplineId != null && event.targetUserId == null
         ? _sentToLabel(
             createdBy: event.createdBy,
             author: event.author,
@@ -864,14 +919,16 @@ class AppState extends ChangeNotifier {
           )
         : null;
     final personal = event.targetUserId != null;
-    inAppBanner.show(BannerMessage(
-      title: oversight ?? event.title,
-      body: oversight == null ? event.body : event.title,
-      // A personal notice lives in the bell's list; a post in News.
-      onTap: personal
-          ? () => openNotifications?.call()
-          : () => rootTab.value = kNewsTabIndex,
-    ));
+    inAppBanner.show(
+      BannerMessage(
+        title: oversight ?? event.title,
+        body: oversight == null ? event.body : event.title,
+        // A personal notice lives in the bell's list; a post in News.
+        onTap: personal
+            ? () => openNotifications?.call()
+            : () => rootTab.value = kNewsTabIndex,
+      ),
+    );
   }
 
   Future<void> _unsubscribeAnnouncements() async {
@@ -946,8 +1003,9 @@ class AppState extends ChangeNotifier {
   /// Idempotent.
   void subscribeNotifications() {
     if (_notificationsSub != null) return;
-    _notificationsSub =
-        notificationsRepository.changes.listen((_) => loadNotifications());
+    _notificationsSub = notificationsRepository.changes.listen(
+      (_) => loadNotifications(),
+    );
     // Reminders come from the live backend only.
     if (!backendInfo.isLive) return;
     Future<void> remind() async {
@@ -956,8 +1014,10 @@ class AppState extends ChangeNotifier {
     }
 
     remind();
-    _reminderTimer =
-        Timer.periodic(const Duration(minutes: 5), (_) => remind());
+    _reminderTimer = Timer.periodic(
+      const Duration(minutes: 5),
+      (_) => remind(),
+    );
   }
 
   Future<void> _unsubscribeNotifications() async {
@@ -1011,6 +1071,24 @@ class AppState extends ChangeNotifier {
     return '${p.details['grade'] ?? ''}'.trim().isEmpty;
   }
 
+  /// True when a participant or spectator has no real school on file (an
+  /// account from before school was required, or "." typed in Other). The
+  /// auth gate asks for it, like the website's Add your school step.
+  bool get needsSchool {
+    final p = profile;
+    if (p == null || !p.onboarded) return false;
+    if (p.role != SummitRole.participant &&
+        p.role != SummitRole.parentSpectator) {
+      return false;
+    }
+    return !isRealSchoolName(p.details['school']);
+  }
+
+  Future<void> saveSchool(String school) => updateProfileInfo(
+    fullName: profile!.fullName,
+    details: {...profile!.details, 'school': school.trim()},
+  );
+
   /// True for a participant whose grade is 8: they can participate only in
   /// sessions that allow 8th graders, which the session lists mark for them.
   bool get isEighthGradeParticipant {
@@ -1039,8 +1117,10 @@ class AppState extends ChangeNotifier {
     final p = profile;
     if (p == null) return;
     final version = agreementFor(p.role).version;
-    await profileRepository.agreeToCodeOfConduct(version,
-        photoConsent: photoConsent);
+    await profileRepository.agreeToCodeOfConduct(
+      version,
+      photoConsent: photoConsent,
+    );
     p.codeOfConductVersion = version;
     if (photoConsent != null) p.photoConsent = photoConsent;
     notifyListeners();
@@ -1056,6 +1136,45 @@ class AppState extends ChangeNotifier {
         p.expertStatus != ExpertStatus.approved;
   }
 
+  /// An expert who still has to tick the BeAMentor box (expert_beamentor.sql).
+  /// The auth gate shows the BeAMentor step right after the policy.
+  bool get needsBeamentor => profile?.needsBeamentor ?? false;
+
+  /// True between ticking BeAMentor and leaving Pick your tracks, so that
+  /// step shows once, right after BeAMentor, like the website's sign-up.
+  bool expertTrackPickPending = false;
+
+  /// Records the BeAMentor tick (which also approves the expert), reloads
+  /// the profile, and moves on to Pick your tracks.
+  Future<void> markBeamentorSubmitted() async {
+    await peopleRepository.markBeamentorSubmitted();
+    expertTrackPickPending = true;
+    await loadProfile();
+  }
+
+  void finishExpertTrackPick() {
+    expertTrackPickPending = false;
+    notifyListeners();
+  }
+
+  /// Banners closed on this account (auth user metadata, shared with the
+  /// website). The local set hides one at once, before the save lands.
+  final Set<String> _dismissedBanners = {};
+
+  bool bannerDismissed(String key) =>
+      _dismissedBanners.contains(key) ||
+      peopleRepository.authMetadata[key] == true;
+
+  Future<void> dismissBanner(String key) async {
+    _dismissedBanners.add(key);
+    notifyListeners();
+    try {
+      await peopleRepository.setAuthFlag(key);
+    } catch (_) {
+      // Hidden for this launch; it comes back next time if the save failed.
+    }
+  }
+
   /// True after an admin declined this account's expert request, until the
   /// person has seen the note ([acknowledgeExpertDecline]).
   bool get expertRequestDeclined =>
@@ -1065,8 +1184,9 @@ class AppState extends ChangeNotifier {
   /// Experts waiting for an admin's approval. Empty for non-admins.
   List<ExpertRequest> expertRequests = const [];
 
-  /// The title of the rolling admin notice (`refresh_expert_queue_notice`).
-  static const expertQueueNoticeTitle = 'Experts waiting for approval';
+  /// The title of the rolling admin notice (`refresh_expert_queue_notice`,
+  /// renamed by expert_beamentor.sql).
+  static const expertQueueNoticeTitle = 'Experts waiting for verification';
 
   int get pendingExpertCount => expertRequests.length;
 
@@ -1077,7 +1197,8 @@ class AppState extends ChangeNotifier {
     final seen = profile?.expertQueueSeenAt;
     if (seen == null) return true;
     return expertRequests.any(
-        (r) => r.requestedAt == null || r.requestedAt!.isAfter(seen));
+      (r) => r.requestedAt == null || r.requestedAt!.isAfter(seen),
+    );
   }
 
   Future<void> loadExpertRequests() async {
@@ -1090,9 +1211,24 @@ class AppState extends ChangeNotifier {
     }
     final epoch = _epoch;
     try {
-      final requests = await expertsRepository.fetchRequests();
+      // Experts who ticked BeAMentor and wait for an organizer to verify it
+      // (fetch_expert_dashboard). The old fetch_expert_requests misses them,
+      // since ticking already approves the account.
+      final rows = await peopleRepository.expertDashboard();
       if (epoch != _epoch) return;
-      expertRequests = requests;
+      expertRequests = [
+        for (final r in rows)
+          if (!r.verified)
+            ExpertRequest(
+              userId: r.userId,
+              fullName: r.fullName,
+              email: r.email,
+              expertise: r.expertise,
+              bio: r.bio,
+              phone: r.phone,
+              requestedAt: r.beamentorSubmittedAt ?? r.requestedAt,
+            ),
+      ];
       notifyListeners();
     } catch (_) {
       // Keep what we had; it refreshes on the next resume or notice.
@@ -1107,8 +1243,9 @@ class AppState extends ChangeNotifier {
     p.expertQueueSeenAt = now;
     notifyListeners();
     try {
-      await profileRepository
-          .patch({'expert_queue_seen_at': now.toIso8601String()});
+      await profileRepository.patch({
+        'expert_queue_seen_at': now.toIso8601String(),
+      });
     } catch (_) {}
   }
 
@@ -1153,22 +1290,21 @@ class AppState extends ChangeNotifier {
   ///   * parent/spectator        → spectate only (auto-added; no chooser shown)
   /// Defaults to participate + spectate for an unknown/absent role.
   List<AddMode> addModesForRole(SummitRole? role) => switch (role) {
-        SummitRole.expert => const [AddMode.expert, AddMode.spectate],
-        SummitRole.admin => const [
-            AddMode.participate,
-            AddMode.spectate,
-            AddMode.manage,
-          ],
-        SummitRole.parentSpectator => const [AddMode.spectate],
-        _ => const [AddMode.participate, AddMode.spectate],
-      };
+    SummitRole.expert => const [AddMode.expert, AddMode.spectate],
+    SummitRole.admin => const [
+      AddMode.participate,
+      AddMode.spectate,
+      AddMode.manage,
+    ],
+    SummitRole.parentSpectator => const [AddMode.spectate],
+    _ => const [AddMode.participate, AddMode.spectate],
+  };
 
   /// The "Add to my day" options for the signed-in user.
   List<AddMode> get myAddModes => addModesForRole(profile?.role);
 
   /// Capability flags (server-owned; admins implicitly have them all).
-  bool get canEditSessions =>
-      isAdmin || (profile?.canEditSessions ?? false);
+  bool get canEditSessions => isAdmin || (profile?.canEditSessions ?? false);
   bool get canPostAnnouncements =>
       isAdmin || (profile?.canPostAnnouncements ?? false);
   bool get canCheckInFrontDesk =>
@@ -1207,10 +1343,12 @@ class AppState extends ChangeNotifier {
     final ids = p.managedDisciplines;
     if (ids.isEmpty) return null;
     if (ids.contains('*')) return 'All disciplines';
-    return ids.map((id) {
-      final match = _disciplines.where((d) => d.id == id);
-      return match.isNotEmpty ? match.first.name : id;
-    }).join(' · ');
+    return ids
+        .map((id) {
+          final match = _disciplines.where((d) => d.id == id);
+          return match.isNotEmpty ? match.first.name : id;
+        })
+        .join(' · ');
   }
 
   // ---- Test/dev-login accounts ---------------------------------------------
@@ -1244,6 +1382,15 @@ class AppState extends ChangeNotifier {
 
   /// Loads the signed-in user's profile, then their catalog + schedule + feed.
   /// Called by the auth gate once a session exists.
+  /// Set by Sign in (not Sign up or Organizer sign in) just before the
+  /// session lands: an account that never finished sign-up is signed out
+  /// again instead of starting the sign-up steps, like the website.
+  bool signInOnlyExisting = false;
+
+  /// After such a refusal: the email and role, for "Couldn't sign you in".
+  String? refusedSignInEmail;
+  SummitRole? refusedSignInRole;
+
   Future<void> loadProfile() async {
     final epoch = _epoch;
     profileLoading = true;
@@ -1252,17 +1399,27 @@ class AppState extends ChangeNotifier {
     try {
       final mine = await profileRepository.fetchMine();
       if (epoch != _epoch) return;
+      if (signInOnlyExisting && mine != null && !mine.onboarded) {
+        signInOnlyExisting = false;
+        final role = pendingSignUpRole;
+        final email = mine.email;
+        profileLoading = false;
+        await signOut();
+        refusedSignInEmail = email;
+        refusedSignInRole = role;
+        notifyListeners();
+        return;
+      }
+      signInOnlyExisting = false;
       profile = mine;
       // Test accounts skip the manual role picker: assign the role straight from
       // the allowlist (participant if unlisted) so the tester lands in the app
       // already "being" that persona.
-      if (_isTestAccountSession &&
-          profile != null &&
-          !profile!.onboarded) {
+      if (_isTestAccountSession && profile != null && !profile!.onboarded) {
         await _autoOnboardTestAccount();
       }
     } catch (e) {
-      debugPrint('Profile load failed: $e');
+      if (kDebugMode) debugPrint('Profile load failed: $e');
       profileLoadFailed = true;
     } finally {
       profileLoading = false;
@@ -1362,7 +1519,9 @@ class AppState extends ChangeNotifier {
   /// Saves [phone] into the signed-in profile's details (the prompt shown
   /// when [needsPhoneNumber]). Keeps every other answer as is.
   Future<void> savePhoneNumber(String phone) => updateProfileInfo(
-      fullName: profile!.fullName, details: {...profile!.details, 'phone': phone});
+    fullName: profile!.fullName,
+    details: {...profile!.details, 'phone': phone},
+  );
 
   /// Saves an edited name + sign-up answers (Profile → Edit profile) without
   /// touching the role. [details] replaces `profiles.details` wholesale.
@@ -1371,13 +1530,15 @@ class AppState extends ChangeNotifier {
     required Map<String, dynamic> details,
   }) async {
     final p = profile!;
-    await completeOnboarding(UserProfile(
-      id: p.id,
-      email: p.email,
-      fullName: fullName,
-      role: p.role,
-      details: details,
-    ));
+    await completeOnboarding(
+      UserProfile(
+        id: p.id,
+        email: p.email,
+        fullName: fullName,
+        role: p.role,
+        details: details,
+      ),
+    );
   }
 
   /// Signs the user out and clears their in-memory state.
@@ -1408,6 +1569,9 @@ class AppState extends ChangeNotifier {
     _isTestAccountSession = false;
     _testAccountNotice = null;
     pendingSignUpRole = null;
+    expertTrackPickPending = false;
+    scheduleLoaded = false;
+    _dismissedBanners.clear();
     notifyListeners();
   }
 }

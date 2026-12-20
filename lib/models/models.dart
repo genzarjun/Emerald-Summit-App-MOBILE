@@ -7,23 +7,23 @@ import 'package:flutter/material.dart';
 /// admins pick from these when creating a discipline. Unknown keys fall back to
 /// a neutral icon so a new key never crashes the catalog.
 IconData disciplineIcon(String key) => switch (key) {
-      'terminal' => Icons.terminal,
-      'precision_manufacturing' => Icons.precision_manufacturing,
-      'biotech' => Icons.biotech,
-      'rocket_launch' => Icons.rocket_launch,
-      'palette' => Icons.palette,
-      'functions' => Icons.functions,
-      'science' => Icons.science,
-      'public' => Icons.public,
-      'psychology' => Icons.psychology,
-      'music_note' => Icons.music_note,
-      'engineering' => Icons.engineering,
-      'calculate' => Icons.calculate,
-      'gavel' => Icons.gavel,
-      'lightbulb' => Icons.lightbulb_outline,
-      'trending_up' => Icons.trending_up,
-      _ => Icons.category,
-    };
+  'terminal' => Icons.terminal,
+  'precision_manufacturing' => Icons.precision_manufacturing,
+  'biotech' => Icons.biotech,
+  'rocket_launch' => Icons.rocket_launch,
+  'palette' => Icons.palette,
+  'functions' => Icons.functions,
+  'science' => Icons.science,
+  'public' => Icons.public,
+  'psychology' => Icons.psychology,
+  'music_note' => Icons.music_note,
+  'engineering' => Icons.engineering,
+  'calculate' => Icons.calculate,
+  'gavel' => Icons.gavel,
+  'lightbulb' => Icons.lightbulb_outline,
+  'trending_up' => Icons.trending_up,
+  _ => Icons.category,
+};
 
 /// One of the STEAM disciplines at the summit (spec section 04).
 class Discipline {
@@ -46,14 +46,13 @@ class Discipline {
   factory Discipline.fromMap(
     Map<String, dynamic> row, {
     List<Session> sessions = const [],
-  }) =>
-      Discipline(
-        id: row['id'].toString(),
-        name: (row['name'] ?? '') as String,
-        tagline: (row['tagline'] ?? '') as String,
-        icon: disciplineIcon((row['icon'] ?? 'category') as String),
-        sessions: sessions,
-      );
+  }) => Discipline(
+    id: row['id'].toString(),
+    name: (row['name'] ?? '') as String,
+    tagline: (row['tagline'] ?? '') as String,
+    icon: disciplineIcon((row['icon'] ?? 'category') as String),
+    sessions: sessions,
+  );
 }
 
 /// One editor-authored content section on a session's "vibrant" page — a titled
@@ -65,7 +64,8 @@ class SessionPageBlock {
   final String title;
   final String body;
 
-  factory SessionPageBlock.fromMap(Map<String, dynamic> map) => SessionPageBlock(
+  factory SessionPageBlock.fromMap(Map<String, dynamic> map) =>
+      SessionPageBlock(
         title: (map['title'] ?? '') as String,
         body: (map['body'] ?? '') as String,
       );
@@ -109,9 +109,9 @@ class SessionQuestion {
   final String prompt;
 
   factory SessionQuestion.fromMap(Map<String, dynamic> map) => SessionQuestion(
-        id: (map['id'] ?? '').toString(),
-        prompt: (map['prompt'] ?? '') as String,
-      );
+    id: (map['id'] ?? '').toString(),
+    prompt: (map['prompt'] ?? '') as String,
+  );
 
   Map<String, dynamic> toMap() => {'id': id, 'prompt': prompt};
 
@@ -136,8 +136,7 @@ class SessionQuestion {
     }
     return [
       for (final e in list)
-        if (e is Map)
-          SessionQuestion.fromMap(e.cast<String, dynamic>())
+        if (e is Map) SessionQuestion.fromMap(e.cast<String, dynamic>()),
     ].where((q) => q.id.isNotEmpty && q.prompt.trim().isNotEmpty).toList();
   }
 }
@@ -146,12 +145,12 @@ class SessionQuestion {
 /// of a session's own [SessionQuestion]s. Session editors see them (read-only)
 /// in the session editor.
 abstract final class DefaultQuestions {
-  static const soloOrTeam = 'Are you participating in a team, or solo?';
+  static const soloOrTeam = 'Are you participating solo, or in a team?';
   static const projectName = 'What is your project name?';
   static const teamCode = "What's your team code?";
   static const unsureNote =
       "Not sure yet whether you'll have a team? Register as solo for now. You "
-      'can change your answer later on the session page.';
+      'can change your answer later on the track page.';
 }
 
 /// The two-letter prefix that starts every team code in a discipline (e.g.
@@ -172,7 +171,8 @@ String teamCodePrefix(String disciplineId, String disciplineName) {
   if (caps.length >= 2) return caps.substring(0, 2);
   final letters = disciplineName.replaceAll(RegExp('[^A-Za-z]'), '');
   if (letters.isEmpty) return 'TM';
-  return letters.substring(0, letters.length < 2 ? letters.length : 2)
+  return letters
+      .substring(0, letters.length < 2 ? letters.length : 2)
       .toUpperCase()
       .padRight(2, 'X');
 }
@@ -201,17 +201,17 @@ enum ProjectAction {
 /// registration (or a later edit of it).
 class ProjectChoice {
   const ProjectChoice.solo(String this.projectName)
-      : action = ProjectAction.solo,
-        teamCode = null;
+    : action = ProjectAction.solo,
+      teamCode = null;
   const ProjectChoice.createTeam(String this.projectName)
-      : action = ProjectAction.createTeam,
-        teamCode = null;
+    : action = ProjectAction.createTeam,
+      teamCode = null;
   const ProjectChoice.joinTeam(String this.teamCode)
-      : action = ProjectAction.joinTeam,
-        projectName = null;
+    : action = ProjectAction.joinTeam,
+      projectName = null;
   const ProjectChoice.stayOnTeam([this.projectName])
-      : action = ProjectAction.stayOnTeam,
-        teamCode = null;
+    : action = ProjectAction.stayOnTeam,
+      teamCode = null;
 
   final ProjectAction action;
   final String? projectName;
@@ -219,17 +219,17 @@ class ProjectChoice {
 
   /// The `p_project_mode` value the backend RPCs take.
   String get modeId => switch (action) {
-        ProjectAction.solo => 'solo',
-        ProjectAction.createTeam => 'create',
-        ProjectAction.joinTeam => 'join',
-        ProjectAction.stayOnTeam => 'stay',
-      };
+    ProjectAction.solo => 'solo',
+    ProjectAction.createTeam => 'create',
+    ProjectAction.joinTeam => 'join',
+    ProjectAction.stayOnTeam => 'stay',
+  };
 }
 
-/// Session rooms are locked while this is false: editors can't change a
-/// session's room, and the session page doesn't show it. Turn it back on once
-/// rooms are final.
-const bool kSessionRoomsEnabled = false;
+/// Session rooms are shown when this is true (turned back on Dec 19, 2026,
+/// like the website): the track page shows the room, lists show it or "Room
+/// TBD", and only organizers can change a track's room.
+const bool kSessionRoomsEnabled = true;
 
 /// The default team size limit for a session (editors can change it).
 const int kDefaultMaxTeamSize = 4;
@@ -242,7 +242,11 @@ const int kSoloOnlyTeamSize = 1;
 
 /// One person on a team, as their teammates see them.
 class TeamMember {
-  const TeamMember({required this.id, required this.name, this.isOwner = false});
+  const TeamMember({
+    required this.id,
+    required this.name,
+    this.isOwner = false,
+  });
 
   final String id;
   final String name;
@@ -251,10 +255,10 @@ class TeamMember {
   final bool isOwner;
 
   factory TeamMember.fromMap(Map<String, dynamic> map) => TeamMember(
-        id: map['id'].toString(),
-        name: (map['name'] ?? '') as String,
-        isOwner: (map['is_owner'] ?? false) as bool,
-      );
+    id: map['id'].toString(),
+    name: (map['name'] ?? '') as String,
+    isOwner: (map['is_owner'] ?? false) as bool,
+  );
 }
 
 /// The signed-in participant's project for one session — what the session page
@@ -366,24 +370,25 @@ class TeamLookup {
 
   /// The user-facing reason a code can't be used, or null when [found].
   String? get problem => switch (outcome) {
-        TeamLookupOutcome.found => null,
-        TeamLookupOutcome.full =>
-          '"${projectName ?? 'That team'}" is full ($memberCount of '
-              '$maxTeamSize members).',
-        TeamLookupOutcome.removed =>
-          "The owner of \"${projectName ?? 'that team'}\" removed you from "
-              "it, so you can't rejoin with this code.",
-        TeamLookupOutcome.teamsNotAllowed =>
-          "This session is solo only. Teams are not allowed.",
-        TeamLookupOutcome.notFound =>
-          "We couldn't find a team with that code. Check it with your teammate.",
-        TeamLookupOutcome.tooManyTries =>
-          "That's a lot of codes that didn't match. Wait 15 minutes and try "
-              'again.',
-        TeamLookupOutcome.wrongSession => sessionTitle == null
-            ? 'That code is for a different session.'
-            : 'That code is for "$sessionTitle", not this session.',
-      };
+    TeamLookupOutcome.found => null,
+    TeamLookupOutcome.full =>
+      '"${projectName ?? 'That team'}" is full ($memberCount of '
+          '$maxTeamSize members).',
+    TeamLookupOutcome.removed =>
+      "The owner of \"${projectName ?? 'that team'}\" removed you from "
+          "it, so you can't rejoin with this code.",
+    TeamLookupOutcome.teamsNotAllowed =>
+      "This track is solo only. Teams are not allowed.",
+    TeamLookupOutcome.notFound =>
+      "We couldn't find a team with that code. Check it with your teammate.",
+    TeamLookupOutcome.tooManyTries =>
+      "That's a lot of codes that didn't match. Wait 15 minutes and try "
+          'again.',
+    TeamLookupOutcome.wrongSession =>
+      sessionTitle == null
+          ? 'That code is for a different track.'
+          : 'That code is for "$sessionTitle", not this track.',
+  };
 }
 
 /// A team-code problem reported by the backend when saving a registration
@@ -433,8 +438,18 @@ String? to24HourTime(String input, {required bool pm}) {
 String formatDeadline(DateTime d) {
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   final year = d.year == DateTime.now().year ? '' : ', ${d.year}';
   final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
@@ -466,42 +481,46 @@ class Session {
     this.customProjectPrompt,
     this.participantDeadline,
     this.allowEighthGraders = false,
+    this.spectateOnly = false,
+    this.askParticipantQuestions = true,
+    this.askProjectName = true,
   });
 
   /// Builds a [Session] from a `sessions_with_counts` view row. The view carries
   /// the live `enrolled` count and the parent `discipline_name`, so capacity
   /// rules and the display name work without a second query.
   factory Session.fromMap(Map<String, dynamic> row) => Session(
-        id: row['id'].toString(),
-        disciplineId: (row['discipline_id'] ?? '').toString(),
-        title: (row['title'] ?? '') as String,
-        disciplineName: (row['discipline_name'] ?? '') as String,
-        room: (row['room'] ?? '') as String,
-        roomId: row['room_id']?.toString(),
-        expertName: (row['expert_name'] ?? '') as String,
-        start: (row['start_time'] ?? '00:00') as String,
-        end: (row['end_time'] ?? '00:00') as String,
-        capacity: (row['capacity'] ?? 0) as int,
-        enrolled: (row['enrolled'] as num?)?.toInt() ?? 0,
-        description: (row['description'] ?? '') as String,
-        heroImageUrl: (row['hero_image_url'] as String?)?.isEmpty ?? true
-            ? null
-            : row['hero_image_url'] as String?,
-        pageBlocks: SessionPageBlock.parse(row['page_blocks']),
-        participantQuestions:
-            SessionQuestion.parse(row['participant_questions']),
-        maxTeamSize:
-            (row['max_team_size'] as num?)?.toInt() ?? kDefaultMaxTeamSize,
-        customProjectPrompt: switch ((row['project_prompt'] as String?)?.trim()) {
-          final String p when p.isNotEmpty => p,
-          _ => null,
-        },
-        participantDeadline: switch (row['participant_deadline']) {
-          final String d => DateTime.tryParse(d)?.toLocal(),
-          _ => null,
-        },
-        allowEighthGraders: row['allow_eighth_graders'] == true,
-      );
+    id: row['id'].toString(),
+    disciplineId: (row['discipline_id'] ?? '').toString(),
+    title: (row['title'] ?? '') as String,
+    disciplineName: (row['discipline_name'] ?? '') as String,
+    room: (row['room'] ?? '') as String,
+    roomId: row['room_id']?.toString(),
+    expertName: (row['expert_name'] ?? '') as String,
+    start: (row['start_time'] ?? '00:00') as String,
+    end: (row['end_time'] ?? '00:00') as String,
+    capacity: (row['capacity'] ?? 0) as int,
+    enrolled: (row['enrolled'] as num?)?.toInt() ?? 0,
+    description: (row['description'] ?? '') as String,
+    heroImageUrl: (row['hero_image_url'] as String?)?.isEmpty ?? true
+        ? null
+        : row['hero_image_url'] as String?,
+    pageBlocks: SessionPageBlock.parse(row['page_blocks']),
+    participantQuestions: SessionQuestion.parse(row['participant_questions']),
+    maxTeamSize: (row['max_team_size'] as num?)?.toInt() ?? kDefaultMaxTeamSize,
+    customProjectPrompt: switch ((row['project_prompt'] as String?)?.trim()) {
+      final String p when p.isNotEmpty => p,
+      _ => null,
+    },
+    participantDeadline: switch (row['participant_deadline']) {
+      final String d => DateTime.tryParse(d)?.toLocal(),
+      _ => null,
+    },
+    allowEighthGraders: row['allow_eighth_graders'] == true,
+    spectateOnly: row['spectate_only'] == true,
+    askParticipantQuestions: row['ask_participant_questions'] != false,
+    askProjectName: row['ask_project_name'] != false,
+  );
 
   final String id;
 
@@ -556,15 +575,47 @@ class Session {
   /// participate; anyone can spectate.
   final bool allowEighthGraders;
 
+  /// `sessions.spectate_only`: nobody can register to participate (fireside
+  /// chats, panels). Spectating and serving as an expert work as usual.
+  final bool spectateOnly;
+
+  /// `sessions.ask_participant_questions`: off for tracks like workshops,
+  /// where participants register with no questions at all.
+  final bool askParticipantQuestions;
+
+  /// `sessions.ask_project_name`: off, solo or team is still asked but not a
+  /// project name, and a new team is named after its creator.
+  final bool askProjectName;
+
+  /// Whether registering to participate asks anything (the website's
+  /// `registrationAsksAnything`): nothing when the questions are off, or on a
+  /// solo-only track that asks no project name and has no questions of its own.
+  bool get registrationAsksAnything {
+    if (!askParticipantQuestions) return false;
+    if (!teamsAllowed && !askProjectName && participantQuestions.isEmpty) {
+      return false;
+    }
+    return true;
+  }
+
+  /// The open seats as the website shows them: "12 seats left", "1 seat
+  /// left", or "Full". Never the total.
+  String get seatsLabel => isFull
+      ? 'Full'
+      : seatsLeft == 1
+      ? '1 seat left'
+      : '$seatsLeft seats left';
+
   /// True once the participant deadline has passed.
   bool get participationClosed {
     final deadline = participantDeadline;
     return deadline != null && !DateTime.now().isBefore(deadline);
   }
 
-  /// The room as session lists show it: "Room TBD" while rooms are locked
-  /// ([kSessionRoomsEnabled]), like the website.
-  String get roomLabel => kSessionRoomsEnabled ? room : 'Room TBD';
+  /// The room as track lists show it, or "Room TBD" when there is none (or
+  /// rooms are locked with [kSessionRoomsEnabled]), like the website.
+  String get roomLabel =>
+      kSessionRoomsEnabled && room.trim().isNotEmpty ? room : 'Room TBD';
 
   bool get isFull => enrolled >= capacity;
   int get seatsLeft => capacity - enrolled;
@@ -608,6 +659,7 @@ class Announcement {
     this.targetUserId,
     this.createdBy,
     this.createdAt,
+    this.editedAt,
     this.attachments = const [],
   });
 
@@ -618,6 +670,32 @@ class Announcement {
   final String audience;
   final String timeAgo;
   final bool pinned;
+
+  /// Set once its author edited it (announcement_edits.sql); readers see
+  /// "· edited" after the date.
+  final DateTime? editedAt;
+
+  /// The project URL in a live build. When set, an attachment is kept only if
+  /// it is a public file in the poster's own folder of the
+  /// announcement_attachments bucket, so an edited row can't point readers at
+  /// another site or make an organizer's delete remove someone else's files.
+  static String? storageRoot;
+
+  static bool _trusted(AnnouncementAttachment a, String? poster) {
+    final root = storageRoot?.replaceFirst(RegExp(r'/$'), '');
+    if (root == null || root.isEmpty) return true;
+    final bucket = '$root/storage/v1/object/public/announcement_attachments/';
+    if (a.path.contains('..') || a.url != '$bucket${a.path}') return false;
+    // Older posts have no poster recorded; nobody but an organizer can change
+    // those, so a file in the bucket is enough.
+    if (poster == null || poster.isEmpty) return true;
+    return a.path.startsWith('$poster/');
+  }
+
+  /// [timeAgo] with "· edited" when the post was changed.
+  String get whenLabel => editedAt == null
+      ? timeAgo
+      : (timeAgo.isEmpty ? 'edited' : '$timeAgo · edited');
 
   /// User id of whoever posted it (null for system notices / sample data).
   final String? createdBy;
@@ -659,10 +737,11 @@ class Announcement {
       createdBy: row['created_by'] as String?,
       createdAt: DateTime.tryParse(row['created_at'] as String? ?? '')
           ?.toLocal(),
+      editedAt: DateTime.tryParse(row['edited_at'] as String? ?? '')?.toLocal(),
       attachments: [
         for (final a in (row['attachments'] as List? ?? const []))
           if (a is Map) AnnouncementAttachment.fromMap(a.cast()),
-      ],
+      ].where((a) => _trusted(a, row['created_by'] as String?)).toList(),
     );
   }
 
@@ -690,10 +769,10 @@ enum NotificationKind {
   reminder;
 
   static NotificationKind parse(Object? raw) => switch (raw) {
-        'announcement' => NotificationKind.announcement,
-        'reminder' => NotificationKind.reminder,
-        _ => NotificationKind.notice,
-      };
+    'announcement' => NotificationKind.announcement,
+    'reminder' => NotificationKind.reminder,
+    _ => NotificationKind.notice,
+  };
 }
 
 /// One row of the bell's Notifications list (the `notifications` table): a
@@ -732,27 +811,26 @@ class AppNotification {
   String get fullTime => notificationFullTime(createdAt);
 
   AppNotification markedRead(DateTime at) => AppNotification(
-        id: id,
-        kind: kind,
-        title: title,
-        body: body,
-        announcementId: announcementId,
-        sessionId: sessionId,
-        createdAt: createdAt,
-        readAt: readAt ?? at,
-      );
+    id: id,
+    kind: kind,
+    title: title,
+    body: body,
+    announcementId: announcementId,
+    sessionId: sessionId,
+    createdAt: createdAt,
+    readAt: readAt ?? at,
+  );
 
   factory AppNotification.fromMap(Map<String, dynamic> row) => AppNotification(
-        id: row['id'].toString(),
-        kind: NotificationKind.parse(row['kind']),
-        title: (row['title'] ?? '') as String,
-        body: (row['body'] ?? '') as String,
-        announcementId: row['announcement_id']?.toString(),
-        sessionId: row['session_id']?.toString(),
-        createdAt:
-            DateTime.tryParse(row['created_at'] as String? ?? '')?.toLocal(),
-        readAt: DateTime.tryParse(row['read_at'] as String? ?? '')?.toLocal(),
-      );
+    id: row['id'].toString(),
+    kind: NotificationKind.parse(row['kind']),
+    title: (row['title'] ?? '') as String,
+    body: (row['body'] ?? '') as String,
+    announcementId: row['announcement_id']?.toString(),
+    sessionId: row['session_id']?.toString(),
+    createdAt: DateTime.tryParse(row['created_at'] as String? ?? '')?.toLocal(),
+    readAt: DateTime.tryParse(row['read_at'] as String? ?? '')?.toLocal(),
+  );
 }
 
 /// A photo or file sent with an announcement. The bytes live in the public
@@ -797,12 +875,12 @@ class AnnouncementAttachment {
       );
 
   Map<String, dynamic> toMap() => {
-        'url': url,
-        'path': path,
-        'name': name,
-        'type': contentType,
-        'size': size,
-      };
+    'url': url,
+    'path': path,
+    'name': name,
+    'type': contentType,
+    'size': size,
+  };
 }
 
 /// "1.2 MB" / "340 KB" / "12 B", or '' for 0.
@@ -829,10 +907,10 @@ String contentTypeForFileName(String fileName) {
     'docx' =>
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'xls' => 'application/vnd.ms-excel',
-    'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'xlsx' =>
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'ppt' => 'application/vnd.ms-powerpoint',
-    'pptx' =>
-      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     'txt' => 'text/plain',
     'csv' => 'text/csv',
     'zip' => 'application/zip',
@@ -866,24 +944,24 @@ enum ParticipationType { participant, spectator, expert }
 extension ParticipationTypeX on ParticipationType {
   /// Value stored in the database.
   String get id => switch (this) {
-        ParticipationType.participant => 'participant',
-        ParticipationType.spectator => 'spectator',
-        ParticipationType.expert => 'expert',
-      };
+    ParticipationType.participant => 'participant',
+    ParticipationType.spectator => 'spectator',
+    ParticipationType.expert => 'expert',
+  };
 
   /// The short label for a schedule/roster chip.
   String get chipLabel => switch (this) {
-        ParticipationType.participant => 'Participating',
-        ParticipationType.spectator => 'Spectating',
-        ParticipationType.expert => 'Expert',
-      };
+    ParticipationType.participant => 'Participating',
+    ParticipationType.spectator => 'Spectating',
+    ParticipationType.expert => 'Expert',
+  };
 
   /// First-person status line for the session page.
   String get statusLabel => switch (this) {
-        ParticipationType.participant => "You're participating in this session.",
-        ParticipationType.spectator => "You're spectating this session.",
-        ParticipationType.expert => "You're serving as an expert here.",
-      };
+    ParticipationType.participant => "You're participating in this track.",
+    ParticipationType.spectator => "You're spectating this track.",
+    ParticipationType.expert => "You're serving as an expert here.",
+  };
 
   /// Parses the stored id, defaulting to [ParticipationType.participant] for an
   /// unknown/absent value (matches the DB column default).
@@ -928,10 +1006,10 @@ class Room {
   final int sortOrder;
 
   factory Room.fromMap(Map<String, dynamic> row) => Room(
-        id: row['id'].toString(),
-        name: (row['name'] ?? '') as String,
-        sortOrder: (row['sort_order'] as num?)?.toInt() ?? 0,
-      );
+    id: row['id'].toString(),
+    name: (row['name'] ?? '') as String,
+    sortOrder: (row['sort_order'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// A volunteer as seen by an admin (from `fetch_volunteers` /
@@ -965,13 +1043,13 @@ class VolunteerRef {
 
   /// `id` for the directory RPC, `user_id` for the session-volunteers RPC.
   factory VolunteerRef.fromMap(Map<String, dynamic> row) => VolunteerRef(
-        id: (row['id'] ?? row['user_id']).toString(),
-        name: (row['full_name'] ?? '') as String,
-        email: (row['email'] ?? '') as String,
-        subtype: row['subtype'] as String?,
-        phone: row['phone'] as String?,
-        role: row['role'] as String?,
-      );
+    id: (row['id'] ?? row['user_id']).toString(),
+    name: (row['full_name'] ?? '') as String,
+    email: (row['email'] ?? '') as String,
+    subtype: row['subtype'] as String?,
+    phone: row['phone'] as String?,
+    role: row['role'] as String?,
+  );
 }
 
 /// One participant on a session's roster (from `fetch_session_roster`), with the
@@ -1035,8 +1113,9 @@ class RosterEntry {
       name: (row['full_name'] ?? '') as String,
       email: (row['email'] ?? '') as String,
       attended: (row['attended'] ?? false) as bool,
-      participationType:
-          ParticipationTypeX.fromId(row['participation_type'] as String?),
+      participationType: ParticipationTypeX.fromId(
+        row['participation_type'] as String?,
+      ),
       answers: parseAnswers(row['answers']),
       isTeam: switch (mode) {
         'team' => true,
@@ -1070,26 +1149,24 @@ class RosterEntry {
     } else {
       return const {};
     }
-    return {
-      for (final e in map.entries) e.key.toString(): '${e.value ?? ''}',
-    };
+    return {for (final e in map.entries) e.key.toString(): '${e.value ?? ''}'};
   }
 
   RosterEntry copyWith({bool? attended}) => RosterEntry(
-        userId: userId,
-        name: name,
-        email: email,
-        attended: attended ?? this.attended,
-        participationType: participationType,
-        answers: answers,
-        isTeam: isTeam,
-        projectName: projectName,
-        teamId: teamId,
-        teamCode: teamCode,
-        isTeamOwner: isTeamOwner,
-        role: role,
-        details: details,
-      );
+    userId: userId,
+    name: name,
+    email: email,
+    attended: attended ?? this.attended,
+    participationType: participationType,
+    answers: answers,
+    isTeam: isTeam,
+    projectName: projectName,
+    teamId: teamId,
+    teamCode: teamCode,
+    isTeamOwner: isTeamOwner,
+    role: role,
+    details: details,
+  );
 }
 
 /// A summit attendee in the front-desk directory (from
@@ -1110,20 +1187,20 @@ class Attendee {
   final bool present;
 
   factory Attendee.fromMap(Map<String, dynamic> row) => Attendee(
-        id: row['id'].toString(),
-        name: (row['full_name'] ?? '') as String,
-        email: (row['email'] ?? '') as String,
-        role: (row['role'] ?? '') as String,
-        present: (row['present'] ?? false) as bool,
-      );
+    id: row['id'].toString(),
+    name: (row['full_name'] ?? '') as String,
+    email: (row['email'] ?? '') as String,
+    role: (row['role'] ?? '') as String,
+    present: (row['present'] ?? false) as bool,
+  );
 
   Attendee copyWith({bool? present}) => Attendee(
-        id: id,
-        name: name,
-        email: email,
-        role: role,
-        present: present ?? this.present,
-      );
+    id: id,
+    name: name,
+    email: email,
+    role: role,
+    present: present ?? this.present,
+  );
 }
 
 /// What a front-desk QR pass encodes: the attendee's user id, a bare UUID
@@ -1133,7 +1210,8 @@ class Attendee {
 String? parseCheckinPass(String? raw) {
   final s = raw?.trim().toLowerCase() ?? '';
   final uuid = RegExp(
-      r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  );
   return uuid.hasMatch(s) ? s : null;
 }
 
@@ -1160,14 +1238,17 @@ class ScanCheckinResult {
   /// were already checked in.
   final DateTime? checkedInAt;
 
-  factory ScanCheckinResult.fromMap(String attendeeId, Map<String, dynamic> row) {
+  factory ScanCheckinResult.fromMap(
+    String attendeeId,
+    Map<String, dynamic> row,
+  ) {
     final at = row['checked_in_at'];
     return ScanCheckinResult(
       outcome: row['attendee_found'] != true
           ? ScanCheckinOutcome.notFound
           : row['already_checked_in'] == true
-              ? ScanCheckinOutcome.alreadyCheckedIn
-              : ScanCheckinOutcome.checkedIn,
+          ? ScanCheckinOutcome.alreadyCheckedIn
+          : ScanCheckinOutcome.checkedIn,
       attendeeId: attendeeId,
       name: (row['full_name'] ?? '') as String,
       email: (row['email'] ?? '') as String,
@@ -1188,9 +1269,9 @@ class CheckinStats {
   final Map<String, CheckinCount> byRole;
 
   CheckinCount get everyone => (
-        checkedIn: byRole.values.fold(0, (n, c) => n + c.checkedIn),
-        total: byRole.values.fold(0, (n, c) => n + c.total),
-      );
+    checkedIn: byRole.values.fold(0, (n, c) => n + c.checkedIn),
+    total: byRole.values.fold(0, (n, c) => n + c.total),
+  );
 
   CheckinCount get participants =>
       byRole['participant'] ?? (checkedIn: 0, total: 0);
@@ -1213,8 +1294,10 @@ class CheckinStats {
     final byRole = <String, CheckinCount>{};
     for (final a in attendees) {
       final c = byRole[a.role] ?? (checkedIn: 0, total: 0);
-      byRole[a.role] =
-          (checkedIn: c.checkedIn + (a.present ? 1 : 0), total: c.total + 1);
+      byRole[a.role] = (
+        checkedIn: c.checkedIn + (a.present ? 1 : 0),
+        total: c.total + 1,
+      );
     }
     return CheckinStats(byRole);
   }
@@ -1337,10 +1420,28 @@ String formatDay(DateTime d) {
 /// and whether post-summit feedback is open (after the last session of summit
 /// day has ended).
 class SummitStatus {
-  const SummitStatus({this.date, this.feedbackOpen = false});
+  const SummitStatus({
+    this.date,
+    this.feedbackOpen = false,
+    this.maxParticipating,
+    this.scheduleConflictsOn = true,
+    this.registrationOpen,
+  });
 
   final DateTime? date;
   final bool feedbackOpen;
+
+  /// How many tracks one person may participate in
+  /// (`summit_settings.max_participating`), or null for no cap.
+  final int? maxParticipating;
+
+  /// `summit_settings.schedule_conflicts_on`: while true, a track that
+  /// overlaps one already on someone's day can't be added.
+  final bool scheduleConflictsOn;
+
+  /// `summit_settings.website_registration_open`, or null when unknown.
+  /// Pick your tracks says sign-up is not open yet when this is false.
+  final bool? registrationOpen;
 
   static const unknown = SummitStatus();
 
@@ -1349,6 +1450,12 @@ class SummitStatus {
     return SummitStatus(
       date: d == null ? null : DateTime.parse(d),
       feedbackOpen: row['feedback_open'] == true,
+      maxParticipating: (row['max_participating'] as num?)?.toInt(),
+      scheduleConflictsOn: row['schedule_conflicts_on'] != false,
+      registrationOpen: switch (row['website_registration_open']) {
+        final bool b => b,
+        _ => null,
+      },
     );
   }
 }
@@ -1397,12 +1504,32 @@ const _weekdaysLong = [
   'Sunday',
 ];
 const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 const _monthsLong = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 /// A bell note's stamp at [now]; see [AppNotification.timeAgo].
@@ -1410,7 +1537,8 @@ String notificationStamp(DateTime? createdAt, DateTime now) {
   if (createdAt == null) return '';
   final then = createdAt.toLocal();
   final local = now.toLocal();
-  final sameDay = then.year == local.year &&
+  final sameDay =
+      then.year == local.year &&
       then.month == local.month &&
       then.day == local.day;
   if (sameDay) {

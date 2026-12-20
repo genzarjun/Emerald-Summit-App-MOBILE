@@ -35,7 +35,7 @@ class _PhotoPermissionScreenState extends State<PhotoPermissionScreen> {
       if (mounted) setState(() => _people = people);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not load photo permission. Admins only.');
+        setState(() => _error = 'Could not load photo permission. Organizers only.');
       }
     }
   }

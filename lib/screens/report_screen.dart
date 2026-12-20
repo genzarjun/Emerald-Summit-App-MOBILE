@@ -20,7 +20,7 @@ class ReportScreen extends StatefulWidget {
   /// What else a report carries, listed under "What else is sent".
   static const attached = [
     'Your sign-in email, role, school and grade',
-    'The sessions on your day, any team, sessions you manage, and your '
+    'The tracks on your day, any team, tracks you manage, and your '
         'check-in',
     'Your last 10 notifications',
     'The screens you opened in the app before reporting, and any errors '
@@ -34,8 +34,9 @@ class ReportScreen extends StatefulWidget {
 
 class _ReportScreenState extends State<ReportScreen> {
   late ReportKind _kind = widget.kind;
-  late final _name =
-      TextEditingController(text: appState.profile?.fullName ?? '');
+  late final _name = TextEditingController(
+    text: appState.profile?.fullName ?? '',
+  );
   final _description = TextEditingController();
   final _shots = <ReportScreenshot>[];
   bool _emailCopy = true;
@@ -74,8 +75,10 @@ class _ReportScreenState extends State<ReportScreen> {
     setState(() => _problem = null);
     final room = maxReportScreenshots - _shots.length;
     if (room <= 0) {
-      setState(() => _problem =
-          'You can attach up to $maxReportScreenshots screenshots.');
+      setState(
+        () => _problem =
+            'You can attach up to $maxReportScreenshots screenshots.',
+      );
       return;
     }
     List<XFile> picked;
@@ -113,13 +116,18 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Future<void> _send() async {
     if (_name.text.trim().isEmpty) {
-      setState(() => _problem = 'Please add your name.');
+      setState(
+        () =>
+            _problem = 'Add your name in your profile before sending a report.',
+      );
       return;
     }
     if (_description.text.trim().isEmpty) {
-      setState(() => _problem = _kind == ReportKind.bug
-          ? 'Please describe the bug.'
-          : 'Please write your feedback.');
+      setState(
+        () => _problem = _kind == ReportKind.bug
+            ? 'Please describe the bug.'
+            : 'Please write your feedback.',
+      );
       return;
     }
     setState(() {
@@ -128,14 +136,16 @@ class _ReportScreenState extends State<ReportScreen> {
     });
     try {
       final client = await diagnostics.collect(context);
-      final result = await bugReportsRepository.submit(BugReportInput(
-        kind: _kind,
-        name: _name.text,
-        description: _description.text,
-        screenshots: _shots,
-        emailCopy: _emailCopy,
-        client: client,
-      ));
+      final result = await bugReportsRepository.submit(
+        BugReportInput(
+          kind: _kind,
+          name: _name.text,
+          description: _description.text,
+          screenshots: _shots,
+          emailCopy: _emailCopy,
+          client: client,
+        ),
+      );
       if (!mounted) return;
       setState(() {
         _result = result;
@@ -157,11 +167,13 @@ class _ReportScreenState extends State<ReportScreen> {
       canPop: !_sending,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(result != null
-              ? 'Sent'
-              : _kind == ReportKind.bug
-                  ? 'Report a bug'
-                  : 'Send feedback'),
+          title: Text(
+            result != null
+                ? 'Sent'
+                : _kind == ReportKind.bug
+                ? 'Report a bug'
+                : 'Send feedback',
+          ),
         ),
         body: SafeArea(
           child: result != null ? _sent(context, result) : _form(context),
@@ -172,16 +184,20 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Widget _sent(BuildContext context, ReportSubmitResult result) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodyMedium
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.check_circle_outline,
-                size: 48, color: theme.colorScheme.primary),
+            Icon(
+              Icons.check_circle_outline,
+              size: 48,
+              color: theme.colorScheme.primary,
+            ),
             const SizedBox(height: 12),
             Text(
               _kind == ReportKind.bug
@@ -227,8 +243,9 @@ class _ReportScreenState extends State<ReportScreen> {
   Widget _form(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final muted =
-        theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
@@ -249,13 +266,15 @@ class _ReportScreenState extends State<ReportScreen> {
           onSelectionChanged: _sending
               ? null
               : (s) => setState(() {
-                    _kind = s.first;
-                    _problem = null;
-                  }),
+                  _kind = s.first;
+                  _problem = null;
+                }),
         ),
         const SizedBox(height: 20),
         TextField(
           controller: _name,
+          // From the profile, like the website; not editable here.
+          readOnly: true,
           enabled: !_sending,
           maxLength: maxReporterName,
           textCapitalization: TextCapitalization.words,
@@ -282,13 +301,12 @@ class _ReportScreenState extends State<ReportScreen> {
                   : 'Your feedback',
               hintText: _kind == ReportKind.bug
                   ? 'What were you doing, what happened, and what did you '
-                      'expect to happen?'
+                        'expect to happen?'
                   : 'What would make the Summit app better?',
               hintMaxLines: 3,
               alignLabelWithHint: true,
               // Only once it gets close to the limit.
-              counterText: _description.text.length >
-                      maxReportDescription - 500
+              counterText: _description.text.length > maxReportDescription - 500
                   ? null
                   : '',
               border: const OutlineInputBorder(),
@@ -297,11 +315,15 @@ class _ReportScreenState extends State<ReportScreen> {
         ),
         const SizedBox(height: 16),
         Text.rich(
-          TextSpan(children: [
-            TextSpan(text: 'Screenshots ', style: theme.textTheme.titleSmall),
-            TextSpan(
-                text: '(optional, up to $maxReportScreenshots)', style: muted),
-          ]),
+          TextSpan(
+            children: [
+              TextSpan(text: 'Screenshots ', style: theme.textTheme.titleSmall),
+              TextSpan(
+                text: '(optional, up to $maxReportScreenshots)',
+                style: muted,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         if (_shots.isNotEmpty) ...[
@@ -336,8 +358,9 @@ class _ReportScreenState extends State<ReportScreen> {
                         visualDensity: VisualDensity.compact,
                         iconSize: 14,
                         style: IconButton.styleFrom(
-                            backgroundColor: Colors.black87,
-                            foregroundColor: Colors.white),
+                          backgroundColor: Colors.black87,
+                          foregroundColor: Colors.white,
+                        ),
                         onPressed: _sending
                             ? null
                             : () => setState(() => _shots.removeAt(i)),
@@ -378,12 +401,14 @@ class _ReportScreenState extends State<ReportScreen> {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text('What else is sent with your report',
-                            style: theme.textTheme.titleSmall),
+                        child: Text(
+                          'What else is sent with your report',
+                          style: theme.textTheme.titleSmall,
+                        ),
                       ),
-                      Icon(_showAttached
-                          ? Icons.expand_less
-                          : Icons.expand_more),
+                      Icon(
+                        _showAttached ? Icons.expand_less : Icons.expand_more,
+                      ),
                     ],
                   ),
                 ),
@@ -408,7 +433,7 @@ class _ReportScreenState extends State<ReportScreen> {
                       const SizedBox(height: 4),
                       Text(
                         "Not your phone number or student ID. Only the "
-                        "Summit's admins can read reports.",
+                        "Summit's organizers can read reports.",
                         style: muted,
                       ),
                     ],
@@ -420,8 +445,9 @@ class _ReportScreenState extends State<ReportScreen> {
         const SizedBox(height: 8),
         CheckboxListTile(
           value: _emailCopy,
-          onChanged:
-              _sending ? null : (v) => setState(() => _emailCopy = v ?? false),
+          onChanged: _sending
+              ? null
+              : (v) => setState(() => _emailCopy = v ?? false),
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
           title: const Text('Email me a copy'),
@@ -429,18 +455,24 @@ class _ReportScreenState extends State<ReportScreen> {
         ),
         if (_problem != null) ...[
           const SizedBox(height: 8),
-          Text(_problem!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.error, fontWeight: FontWeight.w600)),
+          Text(
+            _problem!,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.error,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _sending ? null : _send,
-          child: Text(_sending
-              ? 'Sending…'
-              : _kind == ReportKind.bug
-                  ? 'Send bug report'
-                  : 'Send feedback'),
+          child: Text(
+            _sending
+                ? 'Sending…'
+                : _kind == ReportKind.bug
+                ? 'Send bug report'
+                : 'Send feedback',
+          ),
         ),
       ],
     );

@@ -19,6 +19,7 @@ import 'dart:typed_data';
 
 import '../models/metrics.dart';
 import '../models/models.dart';
+import '../models/people.dart';
 import '../models/user_profile.dart';
 
 /// Outcome of toggling a session in the personal schedule. Mirrors the states
@@ -71,9 +72,9 @@ class RegistrationResult {
 String? projectProblemMessage(String? outcome) => switch (outcome) {
       'team_not_found' || 'no_team' =>
         "That team doesn't exist anymore. Check the code with your teammate.",
-      'team_wrong_session' => 'That team code is for a different session.',
+      'team_wrong_session' => 'That team code is for a different track.',
       'team_full' => 'That team is already full.',
-      'teams_not_allowed' => "This session is solo only. Teams are not allowed.",
+      'teams_not_allowed' => "This track is solo only. Teams are not allowed.",
       'removed_from_team' =>
         "That team's owner removed you from it, so you can't rejoin it.",
       'project_name_required' => 'Please enter your project name.',
@@ -85,6 +86,18 @@ String? projectProblemMessage(String? outcome) => switch (outcome) {
         'Only approved expert accounts can serve as an expert.',
       _ => null,
     };
+
+/// Shown when the participate cap is reached and the server's hint is empty.
+const participationLimitMessage = 'You have reached the most tracks you can '
+    'participate in for now. You can still spectate as many as you like.';
+
+/// The title of the dialog for a refused participant sign-up past the cap.
+const participationLimitTitle = 'Participation limit reached';
+
+/// Shown on a track that overlaps something already on the person's day,
+/// while time conflicts are on (the website's words).
+const clashNote = 'This track conflicts with the time of another track that '
+    'is already on your schedule.';
 
 /// Shown while `website_registration_open` is off and the server refuses a
 /// new sign-up with `registration_closed`. Same words as the website.
@@ -99,15 +112,15 @@ String? registrationRefusalMessage(String error) {
   }
   if (error.contains('registration_closed')) return registrationClosedMessage;
   if (error.contains('eighth_grade_not_allowed')) {
-    return "This session isn't open to 8th graders for participating. You "
+    return "This track isn't open to 8th graders for participating. You "
         'can still add it as a spectator.';
   }
   if (error.contains('middle_school_not_allowed')) {
     return 'Participating is for high schoolers, and 8th graders in some '
-        'sessions. You can still add this session as a spectator.';
+        'tracks. You can still add this track as a spectator.';
   }
   if (error.contains('removed_from_session')) {
-    return "An organizer removed you from this session, so you can't sign up "
+    return "An organizer removed you from this track, so you can't sign up "
         'for it again. If you think this was a mistake, contact the Summit '
         'team.';
   }
@@ -441,6 +454,16 @@ abstract interface class AnnouncementsRepository {
     List<AnnouncementAttachment> attachments,
   });
 
+  /// Changes the subject, message and files of a post the signed-in user
+  /// wrote (announcement_edits.sql). Sends only those three; the audience
+  /// and pin stay as posted. Returns false when nothing was updated.
+  Future<bool> update(
+    String id, {
+    required String title,
+    required String body,
+    required List<AnnouncementAttachment> attachments,
+  });
+
   /// Uploads one photo/file to send with an announcement (the caller then
   /// passes the result to [create]). Only admins and volunteers who may post
   /// announcements can upload (enforced by the backend). Throws on failure.
@@ -645,7 +668,7 @@ class ReplacedItem {
         sessionId: m['session_id'].toString(),
         title: switch (m['title']) {
           final String t when t.isNotEmpty => t,
-          _ => 'a session',
+          _ => 'a track',
         },
         kind: switch (m['kind']) {
           'registered_this' => ReplacedKind.registeredThis,
@@ -698,7 +721,7 @@ String describeReplacement(ReplacedItem item, {required bool self}) {
         '${self ? 'you manage' : 'they manage'}. '
         "${self ? 'You' : 'They'}'ll stop managing it.",
     ReplacedKind.registeredThis =>
-      '${self ? 'Your' : 'Their'} sign-up to $doing in this session. '
+      '${self ? 'Your' : 'Their'} sign-up to $doing in this track. '
           "${self ? "You'll" : "They'll"} manage it instead.",
     ReplacedKind.registered => '"${item.title}", where '
         "${self ? "you're" : "they're"} signed up to $doing.",
@@ -1253,4 +1276,82 @@ String newUuid() {
       .map((x) => x.toRadixString(16).padLeft(2, '0'))
       .join();
   return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-${hex(10, 16)}';
+}
+
+
+/// Experts and Team profiles as the public pages show them, expert
+/// verification for organizers, Team profile editing, deleting one's own
+/// account, and the auth flags that keep closed banners closed. The backend
+/// enforces who may do what (expert_public_profiles.sql,
+/// public_experts_verified_only.sql, expert_beamentor.sql,
+/// admin_edit_expert.sql, expert_tracks_admin.sql, team_accounts.sql,
+/// delete_my_account.sql).
+abstract interface class PeopleRepository {
+  /// Every verified expert serving in at least one track, in name order.
+  Future<List<PublicExpert>> publicExperts();
+
+  /// The verified experts serving in [sessionId].
+  Future<List<PublicExpert>> sessionExpertProfiles(String sessionId);
+
+  /// The Team profiles (empty when the table isn't there).
+  Future<List<TeamProfile>> publicTeam();
+
+  /// The Team profile an organizer linked to this account, or null.
+  Future<TeamProfile?> myTeamMember();
+
+  /// Saves the member's own bio and photo. False if no longer linked.
+  Future<bool> editMyTeamProfile(String bio, String? photoUrl);
+
+  /// Uploads a photo (already shrunk to a JPEG) into [bucket]/[folder]/ and
+  /// returns its public URL.
+  Future<String> uploadPhoto(String bucket, String folder, Uint8List bytes);
+
+  /// Best effort: removes every file in [bucket]/[folder] but [keepUrl].
+  Future<void> removeOtherPhotos(String bucket, String folder, String? keepUrl);
+
+  /// Deletes the signed-in account for good. Throws [AccountDeleteException]
+  /// with the message to show.
+  Future<void> deleteMyAccount();
+
+  /// The expert ticked "I have submitted my BeAMentor application".
+  Future<void> markBeamentorSubmitted();
+
+  /// Organizers: every expert who ticked BeAMentor.
+  Future<List<ExpertDashboardRow>> expertDashboard();
+
+  /// Organizers: verifies an expert's BeAMentor clearance. False if someone
+  /// else got there first.
+  Future<bool> verifyExpert(String userId);
+
+  /// Organizers: edits an expert's name and sign-up answers. False when the
+  /// account is no longer an expert.
+  Future<bool> adminEditExpert(
+      String userId, String fullName, Map<String, String> details);
+
+  /// Organizers: each expert's tracks, by expert id.
+  Future<Map<String, List<ExpertTrack>>> adminExpertTracks();
+
+  /// Organizers: sets an expert's tracks to exactly [sessionIds].
+  Future<ExpertTracksResult> adminSetExpertTracks(
+      String userId, List<String> sessionIds);
+
+  /// Organizers: changes a discipline's description (its tagline).
+  Future<void> updateDisciplineTagline(String disciplineId, String tagline);
+
+  /// The signed-in account's auth user metadata (banner flags).
+  Map<String, dynamic> get authMetadata;
+
+  /// Sets one auth user-metadata flag to true.
+  Future<void> setAuthFlag(String key);
+
+  /// The backend's base URL, for checking photo addresses. Null in sample mode.
+  String? get photoBase;
+}
+
+/// Why deleting an account failed, worded for the person.
+class AccountDeleteException implements Exception {
+  const AccountDeleteException(this.message);
+  final String message;
+  @override
+  String toString() => message;
 }

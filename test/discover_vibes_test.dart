@@ -50,7 +50,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'zzzz no match');
     await tester.pump();
-    expect(find.textContaining('No sessions match'), findsOneWidget);
+    expect(find.textContaining('No tracks match'), findsOneWidget);
   });
 
   testWidgets('each discipline page renders and filters without errors', (
@@ -68,15 +68,13 @@ void main() {
     }
   });
 
-  testWidgets('My Day sums up the day above the sessions', (
-    tester,
-  ) async {
+  testWidgets('My Day sums up the day above the sessions', (tester) async {
     final session = appState.disciplines.first.sessions.first;
     await appState.toggle(session);
     await tester.pumpWidget(host(const ScheduleScreen()));
     await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('1 session', findRichText: true), findsOneWidget);
+    expect(find.textContaining('1 track', findRichText: true), findsOneWidget);
     expect(find.text('First up'), findsNothing);
     await appState.toggle(session); // tidy up
   });

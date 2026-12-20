@@ -1,0 +1,225 @@
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
+
+import '../../models/people.dart';
+import '../repositories.dart';
+import 'supabase_config.dart';
+
+/// [PeopleRepository] on the shared Supabase project, calling the same RPCs
+/// as the website.
+class SupabasePeopleRepository implements PeopleRepository {
+  SupabasePeopleRepository(this._client);
+
+  final SupabaseClient _client;
+
+  List<Map<String, dynamic>> _rows(Object? data) => [
+    for (final r in (data as List? ?? const []))
+      if (r is Map) r.cast<String, dynamic>(),
+  ];
+
+  @override
+  String? get photoBase => SupabaseConfig.supabaseUrl;
+
+  @override
+  Future<List<PublicExpert>> publicExperts() async {
+    final data = await _client.rpc('public_experts');
+    return [
+      for (final r in _rows(data))
+        PublicExpert.fromMap(r, photoBase: photoBase),
+    ];
+  }
+
+  @override
+  Future<List<PublicExpert>> sessionExpertProfiles(String sessionId) async {
+    final data = await _client.rpc(
+      'session_expert_profiles',
+      params: {'p_session_id': sessionId},
+    );
+    return [
+      for (final r in _rows(data))
+        PublicExpert.fromMap(r, photoBase: photoBase),
+    ];
+  }
+
+  @override
+  Future<List<TeamProfile>> publicTeam() async {
+    final data = await _client.rpc('public_team_members');
+    return [
+      for (final r in _rows(data)) TeamProfile.fromMap(r, photoBase: photoBase),
+    ];
+  }
+
+  @override
+  Future<TeamProfile?> myTeamMember() async {
+    try {
+      final rows = _rows(await _client.rpc('my_team_member'));
+      return rows.isEmpty
+          ? null
+          : TeamProfile.fromMap(rows.first, photoBase: photoBase);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<bool> editMyTeamProfile(String bio, String? photoUrl) async {
+    final res = await _client.rpc(
+      'edit_my_team_profile',
+      params: {
+        'p_bio': bio,
+        'p_photo_url': (photoUrl ?? '').isEmpty ? null : photoUrl,
+      },
+    );
+    return res == 'ok';
+  }
+
+  @override
+  Future<String> uploadPhoto(
+    String bucket,
+    String folder,
+    Uint8List bytes,
+  ) async {
+    final path = '$folder/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    await _client.storage
+        .from(bucket)
+        .uploadBinary(
+          path,
+          bytes,
+          fileOptions: const FileOptions(contentType: 'image/jpeg'),
+        );
+    return _client.storage.from(bucket).getPublicUrl(path);
+  }
+
+  @override
+  Future<void> removeOtherPhotos(
+    String bucket,
+    String folder,
+    String? keepUrl,
+  ) async {
+    try {
+      final store = _client.storage.from(bucket);
+      final files = await store.list(path: folder);
+      final stale = [
+        for (final f in files)
+          if (keepUrl == null ||
+              !keepUrl.endsWith('/$bucket/$folder/${f.name}'))
+            '$folder/${f.name}',
+      ];
+      if (stale.isNotEmpty) await store.remove(stale);
+    } catch (_) {
+      // An old photo left behind does no harm.
+    }
+  }
+
+  @override
+  Future<void> deleteMyAccount() async {
+    try {
+      await _client.rpc('delete_my_account');
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST202' || e.code == '42883') {
+        throw const AccountDeleteException(
+          "Deleting accounts isn't turned on yet. Contact the Summit team "
+          'to delete your account.',
+        );
+      }
+      throw const AccountDeleteException(
+        "Couldn't delete your account. Nothing was changed. Try again, or "
+        'contact the Summit team.',
+      );
+    }
+  }
+
+  @override
+  Future<void> markBeamentorSubmitted() async {
+    await _client.rpc('mark_beamentor_submitted');
+  }
+
+  @override
+  Future<List<ExpertDashboardRow>> expertDashboard() async {
+    final data = await _client.rpc('fetch_expert_dashboard');
+    return [for (final r in _rows(data)) ?ExpertDashboardRow.fromMap(r)];
+  }
+
+  @override
+  Future<bool> verifyExpert(String userId) async {
+    final res = await _client.rpc(
+      'review_expert',
+      params: {'p_user_id': userId, 'p_approve': true},
+    );
+    return res != 'not_pending';
+  }
+
+  @override
+  Future<bool> adminEditExpert(
+    String userId,
+    String fullName,
+    Map<String, String> details,
+  ) async {
+    final res = await _client.rpc(
+      'admin_edit_expert',
+      params: {
+        'p_user_id': userId,
+        'p_full_name': fullName.trim(),
+        'p_details': {for (final e in details.entries) e.key: e.value.trim()},
+      },
+    );
+    return res == 'ok';
+  }
+
+  @override
+  Future<Map<String, List<ExpertTrack>>> adminExpertTracks() async {
+    final data = await _client.rpc('admin_expert_tracks');
+    final out = <String, List<ExpertTrack>>{};
+    for (final r in _rows(data)) {
+      (out['${r['user_id']}'] ??= []).add(
+        ExpertTrack(
+          id: '${r['session_id']}',
+          title: '${r['title'] ?? ''}',
+          disciplineId: '${r['discipline_id'] ?? ''}',
+        ),
+      );
+    }
+    return out;
+  }
+
+  @override
+  Future<ExpertTracksResult> adminSetExpertTracks(
+    String userId,
+    List<String> sessionIds,
+  ) async {
+    final res = await _client.rpc(
+      'admin_set_expert_tracks',
+      params: {'p_user_id': userId, 'p_session_ids': sessionIds},
+    );
+    final map = (res as Map?)?.cast<String, dynamic>() ?? const {};
+    return ExpertTracksResult(
+      ExpertTracksOutcome.parse(map['outcome']),
+      map['title'] as String?,
+    );
+  }
+
+  @override
+  Future<void> updateDisciplineTagline(
+    String disciplineId,
+    String tagline,
+  ) async {
+    final rows = await _client
+        .from('disciplines')
+        .update({'tagline': tagline.trim()})
+        .eq('id', disciplineId)
+        .select('id');
+    if ((rows as List).isEmpty) {
+      throw StateError('Only organizers can change the description.');
+    }
+  }
+
+  @override
+  Map<String, dynamic> get authMetadata =>
+      _client.auth.currentUser?.userMetadata ?? const {};
+
+  @override
+  Future<void> setAuthFlag(String key) async {
+    await _client.auth.updateUser(UserAttributes(data: {key: true}));
+  }
+}

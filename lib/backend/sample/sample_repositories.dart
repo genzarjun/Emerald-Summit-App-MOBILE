@@ -41,8 +41,10 @@ class SampleContentRepository implements ContentRepository {
   // No live registrations to clash with in demo mode.
   @override
   Future<int> previewTimeConflicts(
-          String sessionId, String start, String end) async =>
-      0;
+    String sessionId,
+    String start,
+    String end,
+  ) async => 0;
 
   @override
   Future<void> notifyTimeConflicts(String sessionId) async {}
@@ -54,8 +56,9 @@ class SampleScheduleRepository implements ScheduleRepository {
   final SampleStore _store;
 
   @override
-  Future<Map<String, ParticipationType>> fetchMyRegistrations() async =>
-      {..._store.myRegistrations};
+  Future<Map<String, ParticipationType>> fetchMyRegistrations() async => {
+    ..._store.myRegistrations,
+  };
 
   @override
   Future<RegistrationResult> toggle(
@@ -74,8 +77,7 @@ class SampleScheduleRepository implements ScheduleRepository {
         return RegistrationResult.invalidProject(e.message);
       }
       _store.myRegistrations.remove(sessionId);
-      _store.rosters[sessionId]
-          ?.removeWhere((e) => e.userId == _demoUserId);
+      _store.rosters[sessionId]?.removeWhere((e) => e.userId == _demoUserId);
       return const RegistrationResult(RegistrationOutcome.removed);
     }
     if (add == false) {
@@ -84,7 +86,7 @@ class SampleScheduleRepository implements ScheduleRepository {
     final session = _store.sessionById(sessionId);
     if (session == null) {
       // register_for_session raises 'Session not found' here.
-      throw StateError('Session not found');
+      throw StateError('Track not found');
     }
     // Same rule as register_for_session: only an approved expert can serve
     // as one.
@@ -93,7 +95,8 @@ class SampleScheduleRepository implements ScheduleRepository {
       if (p?.role != SummitRole.expert ||
           p?.expertStatus != ExpertStatus.approved) {
         return RegistrationResult.invalidProject(
-            projectProblemMessage('expert_not_approved')!);
+          projectProblemMessage('expert_not_approved')!,
+        );
       }
     }
     if (type == ParticipationType.participant && session.participationClosed) {
@@ -130,19 +133,23 @@ class SampleScheduleRepository implements ScheduleRepository {
   }
 
   @override
-  Future<Map<String, String>> fetchMyAnswers(String sessionId) async =>
-      {...?_myEntry(sessionId)?.answers};
+  Future<Map<String, String>> fetchMyAnswers(String sessionId) async => {
+    ...?_myEntry(sessionId)?.answers,
+  };
 
   @override
   Future<MyProject?> fetchMyProject(String sessionId) async {
     final e = _myEntry(sessionId);
     if (e == null || e.isTeam == null) return null;
-    final max = _store.sessionById(sessionId)?.maxTeamSize ??
-        kDefaultMaxTeamSize;
+    final max =
+        _store.sessionById(sessionId)?.maxTeamSize ?? kDefaultMaxTeamSize;
     final team = _teamById(e.teamId);
     if (team == null) {
       return MyProject(
-          isTeam: false, projectName: e.projectName ?? '', maxTeamSize: max);
+        isTeam: false,
+        projectName: e.projectName ?? '',
+        maxTeamSize: max,
+      );
     }
     return MyProject(
       isTeam: true,
@@ -167,11 +174,13 @@ class SampleScheduleRepository implements ScheduleRepository {
         sessionTitle: _store.sessionById(team.sessionId)?.title,
       );
     }
-    final max = _store.sessionById(sessionId)?.maxTeamSize ??
-        kDefaultMaxTeamSize;
+    final max =
+        _store.sessionById(sessionId)?.maxTeamSize ?? kDefaultMaxTeamSize;
     if (team.removedIds.contains(_demoUserId)) {
-      return TeamLookup(TeamLookupOutcome.removed,
-          projectName: team.projectName);
+      return TeamLookup(
+        TeamLookupOutcome.removed,
+        projectName: team.projectName,
+      );
     }
     if (max < 2) return const TeamLookup(TeamLookupOutcome.teamsNotAllowed);
     return TeamLookup(
@@ -194,12 +203,15 @@ class SampleScheduleRepository implements ScheduleRepository {
     final roster = _store.rosters[sessionId];
     final i = roster?.indexWhere((e) => e.userId == _demoUserId) ?? -1;
     final session = _store.sessionById(sessionId);
-    if (roster == null || i < 0 || session == null ||
+    if (roster == null ||
+        i < 0 ||
+        session == null ||
         roster[i].participationType != ParticipationType.participant) {
       throw StateError("You're not registered as a participant here.");
     }
     final current = roster[i];
-    final rejoining = project.action == ProjectAction.joinTeam &&
+    final rejoining =
+        project.action == ProjectAction.joinTeam &&
         normalizeTeamCode(project.teamCode ?? '') == current.teamCode;
     if (project.action == ProjectAction.stayOnTeam || rejoining) {
       final team = _teamById(current.teamId);
@@ -212,31 +224,38 @@ class SampleScheduleRepository implements ScheduleRepository {
     } else {
       // Validate the destination before leaving the old team so a bad code
       // (or a missing new owner) changes nothing.
-      _entryFor(session,
-          type: ParticipationType.participant,
-          answers: answers,
-          project: project,
-          dryRun: true);
+      _entryFor(
+        session,
+        type: ParticipationType.participant,
+        answers: answers,
+        project: project,
+        dryRun: true,
+      );
       _leaveTeam(current.teamId, newOwnerId);
-      roster[i] = _entryFor(session,
-          type: ParticipationType.participant,
-          answers: answers,
-          project: project,
-          attended: current.attended);
+      roster[i] = _entryFor(
+        session,
+        type: ParticipationType.participant,
+        answers: answers,
+        project: project,
+        attended: current.attended,
+      );
     }
     return (await fetchMyProject(sessionId))!;
   }
 
   @override
   Future<void> transferTeamOwnership(
-      String sessionId, String newOwnerId) async {
+    String sessionId,
+    String newOwnerId,
+  ) async {
     final team = _teamById(_myEntry(sessionId)?.teamId);
     if (team == null || team.ownerId != _demoUserId) {
       throw const TeamCodeException("Only the team's owner can hand it over.");
     }
     if (newOwnerId == _demoUserId || !team.members.containsKey(newOwnerId)) {
       throw const TeamCodeException(
-          "That person isn't on your team anymore. Pick someone else.");
+        "That person isn't on your team anymore. Pick someone else.",
+      );
     }
     team.ownerId = newOwnerId;
   }
@@ -245,11 +264,14 @@ class SampleScheduleRepository implements ScheduleRepository {
   Future<void> removeTeamMember(String sessionId, String userId) async {
     final team = _teamById(_myEntry(sessionId)?.teamId);
     if (team == null || team.ownerId != _demoUserId) {
-      throw const TeamCodeException("Only the team's owner can remove members.");
+      throw const TeamCodeException(
+        "Only the team's owner can remove members.",
+      );
     }
     if (userId == _demoUserId) {
       throw const TeamCodeException(
-          'To leave your own team, use "Leave team / go solo".');
+        'To leave your own team, use "Leave team and continue solo".',
+      );
     }
     if (team.members.remove(userId) == null) {
       throw const TeamCodeException("That person isn't on your team anymore.");
@@ -281,12 +303,14 @@ class SampleScheduleRepository implements ScheduleRepository {
     if (team.ownerId == _demoUserId && others.isNotEmpty) {
       if (newOwnerId == null) {
         throw const TeamCodeException(
-            'You own this team. Choose a teammate to take over before you '
-            'leave.');
+          'You own this team. Choose a teammate to take over before you '
+          'leave.',
+        );
       }
       if (!others.contains(newOwnerId)) {
         throw const TeamCodeException(
-            "That person isn't on your team anymore. Pick someone else.");
+          "That person isn't on your team anymore. Pick someone else.",
+        );
       }
       team.ownerId = newOwnerId;
     }
@@ -345,8 +369,10 @@ class SampleScheduleRepository implements ScheduleRepository {
           throw const TeamCodeException('Please enter your project name.');
         }
         if (dryRun) return base;
-        final prefix =
-            teamCodePrefix(session.disciplineId, session.disciplineName);
+        final prefix = teamCodePrefix(
+          session.disciplineId,
+          session.disciplineName,
+        );
         var n = 1000 + _store.teams.length;
         while (_store.teams.containsKey('$prefix$n')) {
           n++;
@@ -364,15 +390,18 @@ class SampleScheduleRepository implements ScheduleRepository {
         final team = _store.teams[normalizeTeamCode(project.teamCode ?? '')];
         if (team == null) {
           throw const TeamCodeException(
-              "We couldn't find a team with that code.");
+            "We couldn't find a team with that code.",
+          );
         }
         if (team.sessionId != session.id) {
           throw const TeamCodeException(
-              'That team code is for a different session.');
+            'That team code is for a different track.',
+          );
         }
         if (team.removedIds.contains(_demoUserId)) {
           throw const TeamCodeException(
-              "That team's owner removed you from it, so you can't rejoin it.");
+            "That team's owner removed you from it, so you can't rejoin it.",
+          );
         }
         if (!team.members.containsKey(_demoUserId) && !session.teamsAllowed) {
           throw _soloOnly;
@@ -389,7 +418,10 @@ class SampleScheduleRepository implements ScheduleRepository {
   }
 
   RosterEntry _withTeam(
-      RosterEntry e, SampleTeam team, Map<String, String> answers) {
+    RosterEntry e,
+    SampleTeam team,
+    Map<String, String> answers,
+  ) {
     team.members.putIfAbsent(e.userId, () => e.name);
     return RosterEntry(
       userId: e.userId,
@@ -408,8 +440,9 @@ class SampleScheduleRepository implements ScheduleRepository {
     );
   }
 
-  static const _soloOnly =
-      TeamCodeException("This session is solo only. Teams are not allowed.");
+  static const _soloOnly = TeamCodeException(
+    "This track is solo only. Teams are not allowed.",
+  );
 
   /// Stable id for the demo user's own roster entry in sample mode.
   static const String _demoUserId = 'demo-user';
@@ -452,8 +485,10 @@ class SampleProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<void> agreeToCodeOfConduct(String version,
-      {bool? photoConsent}) async {
+  Future<void> agreeToCodeOfConduct(
+    String version, {
+    bool? photoConsent,
+  }) async {
     final p = _store.profile;
     if (p == null) return;
     p.codeOfConductVersion = version;
@@ -468,8 +503,9 @@ class SampleProfileRepository implements ProfileRepository {
       p.volunteerHours = (fields['volunteer_hours'] as num).toDouble();
     }
     if (fields.containsKey('expert_queue_seen_at')) {
-      p.expertQueueSeenAt =
-          DateTime.parse(fields['expert_queue_seen_at'] as String);
+      p.expertQueueSeenAt = DateTime.parse(
+        fields['expert_queue_seen_at'] as String,
+      );
     }
   }
 
@@ -486,6 +522,34 @@ class SampleAnnouncementsRepository implements AnnouncementsRepository {
 
   @override
   Future<List<Announcement>> fetch() async => _store.announcements;
+
+  @override
+  Future<bool> update(
+    String id, {
+    required String title,
+    required String body,
+    required List<AnnouncementAttachment> attachments,
+  }) async {
+    final i = _store.announcements.indexWhere((a) => a.id == id);
+    if (i < 0) return false;
+    final old = _store.announcements[i];
+    _store.announcements[i] = Announcement(
+      id: old.id,
+      title: title,
+      body: body,
+      author: old.author,
+      audience: old.audience,
+      timeAgo: old.timeAgo,
+      pinned: old.pinned,
+      disciplineId: old.disciplineId,
+      targetUserId: old.targetUserId,
+      createdBy: old.createdBy,
+      createdAt: old.createdAt,
+      editedAt: DateTime.now(),
+      attachments: attachments,
+    );
+    return true;
+  }
 
   @override
   Future<void> create({
@@ -518,18 +582,20 @@ class SampleAnnouncementsRepository implements AnnouncementsRepository {
   // hides the buttons when the backend isn't live).
   @override
   Future<AnnouncementAttachment> uploadAttachment(
-          Uint8List bytes, String fileName) =>
-      throw UnsupportedError('Attachments need the live backend');
+    Uint8List bytes,
+    String fileName,
+  ) => throw UnsupportedError('Attachments need the live backend');
 
   @override
   Future<void> deleteAttachments(
-      Iterable<AnnouncementAttachment> attachments) async {}
+    Iterable<AnnouncementAttachment> attachments,
+  ) async {}
 
   @override
   Future<({Set<String> seen, Set<String> opened})> fetchReadState() async => (
-        seen: {..._store.seenAnnouncementIds},
-        opened: {..._store.openedAnnouncementIds},
-      );
+    seen: {..._store.seenAnnouncementIds},
+    opened: {..._store.openedAnnouncementIds},
+  );
 
   @override
   Future<void> markSeen(Iterable<String> ids) async =>
@@ -542,8 +608,9 @@ class SampleAnnouncementsRepository implements AnnouncementsRepository {
   }
 
   @override
-  Future<Set<String>> fetchDismissed() async =>
-      {..._store.dismissedAnnouncementIds};
+  Future<Set<String>> fetchDismissed() async => {
+    ..._store.dismissedAnnouncementIds,
+  };
 
   @override
   Future<void> hideForMe(String id) async =>
@@ -583,12 +650,16 @@ class SampleSessionMediaRepository implements SessionMediaRepository {
   final Map<String, List<GalleryPhoto>> _bySession = {};
 
   @override
-  Future<List<GalleryPhoto>> fetchPhotos(String sessionId) async =>
-      [...?_bySession[sessionId]];
+  Future<List<GalleryPhoto>> fetchPhotos(String sessionId) async => [
+    ...?_bySession[sessionId],
+  ];
 
   @override
   Future<GalleryPhoto> uploadPhoto(
-      String sessionId, Uint8List bytes, String fileName) async {
+    String sessionId,
+    Uint8List bytes,
+    String fileName,
+  ) async {
     final photo = GalleryPhoto(
       id: fileName,
       imageUrl: 'https://picsum.photos/seed/$sessionId-$fileName/1200/675',
@@ -613,13 +684,13 @@ class SampleNotificationsRepository implements NotificationsRepository {
       id: 'n1',
       kind: NotificationKind.reminder,
       title: 'Coming up at 10:30 AM: AI Playground',
-      body: 'Your session starts within the hour.',
+      body: 'Your track starts within the hour.',
       createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
     ),
     AppNotification(
       id: 'n2',
       kind: NotificationKind.announcement,
-      title: 'Summit Admin posted to everyone',
+      title: 'Summit Organizer posted to everyone',
       body: 'Parking and drop-off',
       createdAt: DateTime.now().subtract(const Duration(hours: 2)),
     ),
@@ -674,11 +745,13 @@ class SampleRoomsRepository implements RoomsRepository {
 
   @override
   Future<void> create(Map<String, dynamic> data) async {
-    _store.rooms.add(Room(
-      id: 'room-${DateTime.now().microsecondsSinceEpoch}',
-      name: (data['name'] ?? '') as String,
-      sortOrder: (data['sort_order'] as num?)?.toInt() ?? 0,
-    ));
+    _store.rooms.add(
+      Room(
+        id: 'room-${DateTime.now().microsecondsSinceEpoch}',
+        name: (data['name'] ?? '') as String,
+        sortOrder: (data['sort_order'] as num?)?.toInt() ?? 0,
+      ),
+    );
   }
 
   @override
@@ -788,50 +861,59 @@ class SampleAssignmentRepository implements AssignmentRepository {
   final SampleStore _store;
 
   @override
-  Future<Set<String>> fetchMyAssignedSessionIds() async =>
-      {..._store.myAssignedSessionIds};
+  Future<Set<String>> fetchMyAssignedSessionIds() async => {
+    ..._store.myAssignedSessionIds,
+  };
 
   @override
-  Future<List<VolunteerRef>> fetchSessionVolunteers(String sessionId) async =>
-      [...?_store.sessionVolunteers[sessionId]];
+  Future<List<VolunteerRef>> fetchSessionVolunteers(String sessionId) async => [
+    ...?_store.sessionVolunteers[sessionId],
+  ];
 
   @override
   Future<List<VolunteerRef>> fetchVolunteers() async => [..._store.volunteers];
 
   @override
   Future<List<VolunteerRef>> fetchVolunteerHub() async => const [
-        VolunteerRef(
-            id: 'demo-admin-1',
-            name: 'Sam Okafor',
-            email: '',
-            role: 'admin',
-            phone: '(925) 555-0100'),
-        VolunteerRef(
-            id: 'demo-vol-1',
-            name: 'Maya Chen',
-            email: '',
-            role: 'volunteer',
-            subtype: 'student_volunteer',
-            phone: '(925) 555-0142'),
-        VolunteerRef(
-            id: 'demo-vol-2',
-            name: 'Priya Natarajan',
-            email: '',
-            role: 'volunteer',
-            subtype: 'parent_volunteer',
-            phone: '(925) 555-0187'),
-        VolunteerRef(
-            id: 'demo-vol-3',
-            name: 'Jordan Ellis',
-            email: '',
-            role: 'volunteer',
-            subtype: 'eaf_ambassador',
-            phone: '(925) 555-0119'),
-      ];
+    VolunteerRef(
+      id: 'demo-admin-1',
+      name: 'Sam Okafor',
+      email: '',
+      role: 'admin',
+      phone: '(925) 555-0100',
+    ),
+    VolunteerRef(
+      id: 'demo-vol-1',
+      name: 'Maya Chen',
+      email: '',
+      role: 'volunteer',
+      subtype: 'student_volunteer',
+      phone: '(925) 555-0142',
+    ),
+    VolunteerRef(
+      id: 'demo-vol-2',
+      name: 'Priya Natarajan',
+      email: '',
+      role: 'volunteer',
+      subtype: 'parent_volunteer',
+      phone: '(925) 555-0187',
+    ),
+    VolunteerRef(
+      id: 'demo-vol-3',
+      name: 'Jordan Ellis',
+      email: '',
+      role: 'volunteer',
+      subtype: 'eaf_ambassador',
+      phone: '(925) 555-0119',
+    ),
+  ];
 
   @override
-  Future<AssignmentResult> assign(String sessionId, String userId,
-      {bool confirmRegistered = false}) async {
+  Future<AssignmentResult> assign(
+    String sessionId,
+    String userId, {
+    bool confirmRegistered = false,
+  }) async {
     final target = _store.sessionById(sessionId);
     if (target == null) {
       return const AssignmentResult(AssignmentOutcome.assigned);
@@ -853,15 +935,20 @@ class SampleAssignmentRepository implements AssignmentRepository {
     // Signed up for this very session: they remove it first (mirrors
     // registrations_manage_overlap.sql; confirmRegistered no longer applies).
     if (_store.mySessionIds.contains(sessionId)) {
-      return AssignmentResult(AssignmentOutcome.conflict, target.title,
-          ConflictKind.registeredThis);
+      return AssignmentResult(
+        AssignmentOutcome.conflict,
+        target.title,
+        ConflictKind.registeredThis,
+      );
     }
     (_store.assignmentsByUser[userId] ??= <String>{}).add(sessionId);
     final vols = _store.sessionVolunteers[sessionId] ??= <VolunteerRef>[];
     final ref = _store.volunteers.where((v) => v.id == userId);
-    vols.add(ref.isNotEmpty
-        ? ref.first
-        : VolunteerRef(id: userId, name: userId, email: ''));
+    vols.add(
+      ref.isNotEmpty
+          ? ref.first
+          : VolunteerRef(id: userId, name: userId, email: ''),
+    );
     return const AssignmentResult(AssignmentOutcome.assigned);
   }
 
@@ -902,7 +989,9 @@ class SampleAssignmentRepository implements AssignmentRepository {
 
   @override
   Future<List<ReplacedItem>?> previewManagerAssignment(
-      String sessionId, String userId) async {
+    String sessionId,
+    String userId,
+  ) async {
     final target = _store.sessionById(sessionId);
     if (target == null) return const [];
     final items = <ReplacedItem>[];
@@ -911,14 +1000,16 @@ class SampleAssignmentRepository implements AssignmentRepository {
         final other = _store.sessionById(e.key);
         if (other == null) continue;
         if (e.key == sessionId || other.overlaps(target)) {
-          items.add(ReplacedItem(
-            sessionId: e.key,
-            title: other.title,
-            kind: e.key == sessionId
-                ? ReplacedKind.registeredThis
-                : ReplacedKind.registered,
-            participationType: e.value,
-          ));
+          items.add(
+            ReplacedItem(
+              sessionId: e.key,
+              title: other.title,
+              kind: e.key == sessionId
+                  ? ReplacedKind.registeredThis
+                  : ReplacedKind.registered,
+              participationType: e.value,
+            ),
+          );
         }
       }
     }
@@ -928,8 +1019,13 @@ class SampleAssignmentRepository implements AssignmentRepository {
     for (final id in managed) {
       final other = _store.sessionById(id);
       if (id != sessionId && other != null && other.overlaps(target)) {
-        items.add(ReplacedItem(
-            sessionId: id, title: other.title, kind: ReplacedKind.managing));
+        items.add(
+          ReplacedItem(
+            sessionId: id,
+            title: other.title,
+            kind: ReplacedKind.managing,
+          ),
+        );
       }
     }
     return items;
@@ -937,7 +1033,9 @@ class SampleAssignmentRepository implements AssignmentRepository {
 
   @override
   Future<List<ReplacedItem>> assignManagerReplacingConflicts(
-      String sessionId, String userId) async {
+    String sessionId,
+    String userId,
+  ) async {
     final items = await previewManagerAssignment(sessionId, userId) ?? [];
     for (final item in items) {
       if (item.kind == ReplacedKind.managing) {
@@ -953,9 +1051,11 @@ class SampleAssignmentRepository implements AssignmentRepository {
       (_store.assignmentsByUser[userId] ??= <String>{}).add(sessionId);
       final vols = _store.sessionVolunteers[sessionId] ??= <VolunteerRef>[];
       final ref = _store.volunteers.where((v) => v.id == userId);
-      vols.add(ref.isNotEmpty
-          ? ref.first
-          : VolunteerRef(id: userId, name: userId, email: ''));
+      vols.add(
+        ref.isNotEmpty
+            ? ref.first
+            : VolunteerRef(id: userId, name: userId, email: ''),
+      );
     }
     return items;
   }
@@ -968,12 +1068,16 @@ class SampleAttendanceRepository implements AttendanceRepository {
   final SampleStore _store;
 
   @override
-  Future<List<RosterEntry>> fetchSessionRoster(String sessionId) async =>
-      [...?_store.rosters[sessionId]];
+  Future<List<RosterEntry>> fetchSessionRoster(String sessionId) async => [
+    ...?_store.rosters[sessionId],
+  ];
 
   @override
   Future<void> markSessionAttendance(
-      String sessionId, String userId, bool attended) async {
+    String sessionId,
+    String userId,
+    bool attended,
+  ) async {
     final roster = _store.rosters[sessionId];
     if (roster == null) return;
     final i = roster.indexWhere((e) => e.userId == userId);
@@ -982,7 +1086,9 @@ class SampleAttendanceRepository implements AttendanceRepository {
 
   @override
   Future<SessionRemovalOutcome> removeFromSession(
-      String sessionId, String userId) async {
+    String sessionId,
+    String userId,
+  ) async {
     final roster = _store.rosters[sessionId];
     final i = roster?.indexWhere((e) => e.userId == userId) ?? -1;
     if (roster == null || i < 0) return SessionRemovalOutcome.notRegistered;
@@ -1007,8 +1113,9 @@ class SampleAttendanceRepository implements AttendanceRepository {
   }
 
   @override
-  Future<List<SessionRemoval>> fetchSessionRemovals(String sessionId) async =>
-      [...?_store.sessionRemovals[sessionId]];
+  Future<List<SessionRemoval>> fetchSessionRemovals(String sessionId) async => [
+    ...?_store.sessionRemovals[sessionId],
+  ];
 
   @override
   Future<List<Attendee>> fetchAttendeeDirectory([String query = '']) async {
@@ -1025,7 +1132,9 @@ class SampleAttendanceRepository implements AttendanceRepository {
   @override
   Future<void> markSummitCheckin(String attendeeId, bool present) async {
     final i = _store.attendees.indexWhere((a) => a.id == attendeeId);
-    if (i >= 0) _store.attendees[i] = _store.attendees[i].copyWith(present: present);
+    if (i >= 0) {
+      _store.attendees[i] = _store.attendees[i].copyWith(present: present);
+    }
     if (!present) _store.checkedInAt.remove(attendeeId);
     _changes.add(null);
   }
@@ -1035,7 +1144,9 @@ class SampleAttendanceRepository implements AttendanceRepository {
     final i = _store.attendees.indexWhere((a) => a.id == attendeeId);
     if (i < 0) {
       return ScanCheckinResult(
-          outcome: ScanCheckinOutcome.notFound, attendeeId: attendeeId);
+        outcome: ScanCheckinOutcome.notFound,
+        attendeeId: attendeeId,
+      );
     }
     final a = _store.attendees[i];
     final arrivedAt = _store.checkedInAt[a.id];
@@ -1132,8 +1243,8 @@ class SampleExpertsRepository implements ExpertsRepository {
   SampleExpertsRepository({
     List<ExpertRequest>? requests,
     Map<String, List<String>>? sessionExperts,
-  })  : requests = requests ?? [],
-        sessionExperts = sessionExperts ?? {};
+  }) : requests = requests ?? [],
+       sessionExperts = sessionExperts ?? {};
 
   final List<ExpertRequest> requests;
   final Map<String, List<String>> sessionExperts;
@@ -1169,25 +1280,28 @@ class SampleMetricsRepository implements MetricsRepository {
 
   @override
   Future<List<PhotoPermission>> fetchPhotoPermissions() async => const [
-        PhotoPermission(
-            userId: 'demo-1',
-            name: 'Ava Thompson',
-            email: 'ava@example.com',
-            role: SummitRole.participant,
-            school: 'Emerald High School',
-            granted: false),
-        PhotoPermission(
-            userId: 'demo-2',
-            name: 'Ben Ortiz',
-            email: 'ben@example.com',
-            role: SummitRole.parentSpectator,
-            granted: true),
-        PhotoPermission(
-            userId: 'demo-3',
-            name: 'Chloe Park',
-            email: 'chloe@example.com',
-            role: SummitRole.volunteer),
-      ];
+    PhotoPermission(
+      userId: 'demo-1',
+      name: 'Ava Thompson',
+      email: 'ava@example.com',
+      role: SummitRole.participant,
+      school: 'Emerald High School',
+      granted: false,
+    ),
+    PhotoPermission(
+      userId: 'demo-2',
+      name: 'Ben Ortiz',
+      email: 'ben@example.com',
+      role: SummitRole.parentSpectator,
+      granted: true,
+    ),
+    PhotoPermission(
+      userId: 'demo-3',
+      name: 'Chloe Park',
+      email: 'chloe@example.com',
+      role: SummitRole.volunteer,
+    ),
+  ];
 
   @override
   Future<SummitMetrics> fetchSummitMetrics() async {
@@ -1203,17 +1317,21 @@ class SampleMetricsRepository implements MetricsRepository {
           school: schoolLabel(e.details['school']),
           grade: gradeLabel(e.details['grade']),
         );
-        registrations.add(MetricsRegistration(
-          userId: e.userId,
-          sessionId: sessionId,
-          disciplineId: session?.disciplineId ?? '',
-          disciplineName: session?.disciplineName ?? '',
-          type: e.participationType,
-        ));
+        registrations.add(
+          MetricsRegistration(
+            userId: e.userId,
+            sessionId: sessionId,
+            disciplineId: session?.disciplineId ?? '',
+            disciplineName: session?.disciplineName ?? '',
+            type: e.participationType,
+          ),
+        );
       }
     }
     return SummitMetrics(
-        people: people.values.toList(), registrations: registrations);
+      people: people.values.toList(),
+      registrations: registrations,
+    );
   }
 }
 
@@ -1245,7 +1363,9 @@ class SampleBugReportsRepository implements BugReportsRepository {
       ),
     );
     return ReportSubmitResult(
-        ticketNo: ticket, emailed: input.emailCopy ? false : null);
+      ticketNo: ticket,
+      emailed: input.emailCopy ? false : null,
+    );
   }
 
   @override

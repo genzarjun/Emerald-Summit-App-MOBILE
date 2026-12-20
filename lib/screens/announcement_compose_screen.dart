@@ -17,7 +17,11 @@ import '../models/models.dart';
 /// until Post, then uploaded to Storage and listed on the row; if posting
 /// fails, the uploads are removed again.
 class AnnouncementComposeScreen extends StatefulWidget {
-  const AnnouncementComposeScreen({super.key});
+  const AnnouncementComposeScreen({super.key, this.editing});
+
+  /// The author's own post to edit: subject, message and files only; the
+  /// audience and pin stay as posted.
+  final Announcement? editing;
 
   @override
   State<AnnouncementComposeScreen> createState() =>
@@ -43,7 +47,7 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
   static const int _maxAttachments = 10;
   static const int _maxBytes = 10 * 1024 * 1024; // matches the bucket limit
 
-  int get _remaining => _maxAttachments - _attachments.length;
+  int get _remaining => _maxAttachments - _attachments.length - _kept.length;
 
   /// Admins may post to Everyone; scoped volunteers must pick a discipline.
   bool get _everyoneAllowed => appState.isAdmin;
@@ -54,14 +58,24 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
     if (appState.isAdmin) return appState.disciplines;
     final managed = appState.profile?.managedDisciplines ?? const [];
     if (managed.contains('*')) return appState.disciplines;
-    return appState.disciplines
-        .where((d) => managed.contains(d.id))
-        .toList();
+    return appState.disciplines.where((d) => managed.contains(d.id)).toList();
   }
+
+  /// Files already on the post being edited; one taken off is deleted from
+  /// the bucket only once the edit saves.
+  late final List<AnnouncementAttachment> _kept = [
+    ...?widget.editing?.attachments,
+  ];
 
   @override
   void initState() {
     super.initState();
+    final e = widget.editing;
+    if (e != null) {
+      _titleController.text = e.title;
+      _bodyController.text = e.body;
+      return;
+    }
     // A scoped volunteer can't post to Everyone, so default to their first
     // allowed discipline.
     if (!_everyoneAllowed) {
@@ -77,6 +91,57 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
     super.dispose();
   }
 
+  Future<void> _saveEdit(String title, String body) async {
+    final e = widget.editing!;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final uploaded = <AnnouncementAttachment>[];
+    try {
+      for (var i = 0; i < _attachments.length; i++) {
+        setState(
+          () => _progress = 'Uploading ${i + 1} of ${_attachments.length}…',
+        );
+        final a = _attachments[i];
+        uploaded.add(
+          await announcementsRepository.uploadAttachment(a.bytes, a.name),
+        );
+      }
+      if (mounted) setState(() => _progress = null);
+      final ok = await announcementsRepository.update(
+        e.id,
+        title: title,
+        body: body,
+        attachments: [..._kept, ...uploaded],
+      );
+      if (!ok) throw StateError('not updated');
+    } catch (_) {
+      await announcementsRepository.deleteAttachments(uploaded);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _progress = null;
+        _error = 'Could not save your changes. Please try again.';
+      });
+      return;
+    }
+    // Saved. From here nothing may delete the new uploads: the post uses
+    // them now. Removing the dropped files is best-effort.
+    final removed = e.attachments.where((a) => !_kept.contains(a));
+    await announcementsRepository.deleteAttachments(removed);
+    try {
+      await appState.loadAnnouncements();
+    } catch (_) {}
+    if (!mounted) return;
+    navigator.pop();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Announcement updated')));
+  }
+
   Future<void> _post() async {
     final title = _titleController.text.trim();
     final body = _bodyController.text.trim();
@@ -84,6 +149,7 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
       setState(() => _error = 'Please add a subject and a message.');
       return;
     }
+    if (widget.editing != null) return _saveEdit(title, body);
     if (!_everyoneAllowed && _audience == null) {
       setState(() => _error = 'Pick a discipline to post to.');
       return;
@@ -97,11 +163,13 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
     final uploaded = <AnnouncementAttachment>[];
     try {
       for (var i = 0; i < _attachments.length; i++) {
-        setState(() =>
-            _progress = 'Uploading ${i + 1} of ${_attachments.length}…');
+        setState(
+          () => _progress = 'Uploading ${i + 1} of ${_attachments.length}…',
+        );
         final a = _attachments[i];
         uploaded.add(
-            await announcementsRepository.uploadAttachment(a.bytes, a.name));
+          await announcementsRepository.uploadAttachment(a.bytes, a.name),
+        );
       }
       if (mounted) setState(() => _progress = null);
       await announcementsRepository.create(
@@ -130,7 +198,7 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
         _error = _attachments.isEmpty
             ? 'Could not post. Please try again.'
             : 'Could not post. If this keeps happening, try without the '
-                'attachments.';
+                  'attachments.';
       });
     }
   }
@@ -164,7 +232,9 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
       if (bytes.length > _maxBytes) continue;
       // The picker re-encodes to JPEG; make sure the name says it's an image.
       var name = x.name;
-      if (!contentTypeForFileName(name).startsWith('image/')) name = '$name.jpg';
+      if (!contentTypeForFileName(name).startsWith('image/')) {
+        name = '$name.jpg';
+      }
       added.add(_PendingAttachment(bytes: bytes, name: name));
     }
     if (!mounted) return;
@@ -212,7 +282,11 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('New announcement')),
+      appBar: AppBar(
+        title: Text(
+          widget.editing == null ? 'New announcement' : 'Edit announcement',
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -239,52 +313,67 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
                     labelText: 'Message',
-                    helperText: 'The feed shows the subject and the first '
+                    helperText:
+                        'The feed shows the subject and the first '
                         'couple of lines; tapping opens the whole thing.',
                     helperMaxLines: 2,
                     alignLabelWithHint: true,
                     border: OutlineInputBorder(),
                   ),
                 ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<Discipline?>(
-                  initialValue: _audience,
-                  decoration: const InputDecoration(
-                    labelText: 'Audience',
-                    border: OutlineInputBorder(),
+                if (widget.editing == null) ...[
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<Discipline?>(
+                    initialValue: _audience,
+                    decoration: const InputDecoration(
+                      labelText: 'Audience',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      if (_everyoneAllowed)
+                        const DropdownMenuItem<Discipline?>(
+                          value: null,
+                          child: Text('Everyone'),
+                        ),
+                      for (final d in _allowedDisciplines)
+                        DropdownMenuItem<Discipline?>(
+                          value: d,
+                          child: Text(d.name),
+                        ),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (v) => setState(() => _audience = v),
                   ),
-                  items: [
-                    if (_everyoneAllowed)
-                      const DropdownMenuItem<Discipline?>(
-                        value: null,
-                        child: Text('Everyone'),
-                      ),
-                    for (final d in _allowedDisciplines)
-                      DropdownMenuItem<Discipline?>(
-                        value: d,
-                        child: Text(d.name),
-                      ),
-                  ],
-                  onChanged:
-                      _busy ? null : (v) => setState(() => _audience = v),
-                ),
+                ],
                 if (backendInfo.isLive) ...[
                   const SizedBox(height: 20),
                   _attachmentsSection(theme),
                 ],
                 const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Pin to top'),
-                  value: _pinned,
-                  onChanged:
-                      _busy ? null : (v) => setState(() => _pinned = v),
-                ),
+                if (widget.editing == null)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Pin to top'),
+                    value: _pinned,
+                    onChanged: _busy
+                        ? null
+                        : (v) => setState(() => _pinned = v),
+                  )
+                else
+                  Text(
+                    'The audience and pin stay as posted. Readers see the '
+                    'new text with "edited" after the date.',
+                    style: theme.textTheme.bodySmall,
+                  ),
                 if (_error != null) ...[
                   const SizedBox(height: 8),
-                  Text(_error!,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: theme.colorScheme.error)),
+                  Text(
+                    _error!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 16),
                 FilledButton.icon(
@@ -296,7 +385,12 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.campaign),
-                  label: Text(_progress ?? 'Post announcement'),
+                  label: Text(
+                    _progress ??
+                        (widget.editing == null
+                            ? 'Post announcement'
+                            : 'Save changes'),
+                  ),
                 ),
               ],
             ),
@@ -331,6 +425,23 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
             ),
           ],
         ),
+        for (final a in [..._kept])
+          Card(
+            margin: const EdgeInsets.only(top: 8),
+            child: ListTile(
+              leading: Icon(
+                a.isImage
+                    ? Icons.image_outlined
+                    : Icons.insert_drive_file_outlined,
+              ),
+              title: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              trailing: IconButton(
+                tooltip: 'Remove',
+                icon: const Icon(Icons.close),
+                onPressed: _busy ? null : () => setState(() => _kept.remove(a)),
+              ),
+            ),
+          ),
         if (_attachments.isNotEmpty) ...[
           const SizedBox(height: 12),
           for (var i = 0; i < _attachments.length; i++)
@@ -355,8 +466,10 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
                 ? Image.memory(a.bytes, fit: BoxFit.cover, cacheWidth: 144)
                 : ColoredBox(
                     color: theme.colorScheme.surfaceContainer,
-                    child: Icon(Icons.insert_drive_file_outlined,
-                        color: theme.colorScheme.primary),
+                    child: Icon(
+                      Icons.insert_drive_file_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
           ),
         ),
@@ -365,8 +478,9 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
         trailing: IconButton(
           tooltip: 'Remove',
           icon: const Icon(Icons.close),
-          onPressed:
-              _busy ? null : () => setState(() => _attachments.removeAt(i)),
+          onPressed: _busy
+              ? null
+              : () => setState(() => _attachments.removeAt(i)),
         ),
       ),
     );

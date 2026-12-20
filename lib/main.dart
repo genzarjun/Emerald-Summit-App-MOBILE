@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app_navigation.dart';
@@ -10,9 +11,26 @@ import 'widgets/in_app_banner.dart';
 import 'screens/auth/auth_gate.dart';
 import 'screens/root_nav.dart';
 import 'screens/splash_screen.dart';
+import 'widgets/holiday_snow.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // In release builds a widget that fails to build shows a grey box. Show a
+  // plain note instead, so nobody is left looking at a blank screen.
+  if (kReleaseMode) {
+    ErrorWidget.builder = (_) => const Material(
+      color: Colors.transparent,
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: Text(
+            "Part of this screen didn't load. Go back and try again.",
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
 
   // Remember recent errors and screens for bug reports.
   diagnostics.install();
@@ -80,7 +98,8 @@ class EmeraldSummitApp extends StatelessWidget {
             ),
           ),
           // Host the Instagram-style in-app banner above every screen.
-          child: InAppBannerHost(child: child!),
+          // December to January 9: light snow over everything.
+          child: HolidaySnow(child: InAppBannerHost(child: child!)),
         );
       },
       // The animated splash runs first, then hands off to the real first

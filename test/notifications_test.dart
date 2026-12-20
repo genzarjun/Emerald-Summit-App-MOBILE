@@ -57,8 +57,10 @@ void main() {
       expect(n.kind, NotificationKind.reminder);
       expect(n.sessionId, 's1');
       expect(n.isRead, isFalse);
-      expect(NotificationKind.parse('announcement'),
-          NotificationKind.announcement);
+      expect(
+        NotificationKind.parse('announcement'),
+        NotificationKind.announcement,
+      );
       expect(NotificationKind.parse('anything else'), NotificationKind.notice);
     });
   });
@@ -72,50 +74,62 @@ void main() {
 
     const feed = [
       Announcement(
+        id: 'post',
+        title: 'Parking',
+        body: 'b',
+        author: 'Admin',
+        audience: 'Everyone',
+        timeAgo: '',
+      ),
+      Announcement(
+        id: 'notice',
+        title: 'You have been assigned to manage Robot Showcase',
+        body: 'b',
+        author: 'Summit',
+        audience: 'Everyone',
+        timeAgo: '',
+        targetUserId: 'me',
+      ),
+    ];
+
+    test('until the bell has loaded, News still shows my own notices', () {
+      appState.profile = UserProfile(
+        id: 'me',
+        email: 'me@b.com',
+        role: SummitRole.participant,
+      );
+      appState.announcements = feed;
+      expect(appState.visibleAnnouncements.map((a) => a.id), [
+        'post',
+        'notice',
+      ]);
+    });
+
+    test('a targeted notice is not in News; a post to everyone is', () {
+      appState.profile = UserProfile(
+        id: 'me',
+        email: 'me@b.com',
+        role: SummitRole.participant,
+      );
+      appState.notificationsAvailable = true;
+      appState.announcements = const [
+        Announcement(
           id: 'post',
           title: 'Parking',
           body: 'b',
           author: 'Admin',
           audience: 'Everyone',
-          timeAgo: ''),
-      Announcement(
+          timeAgo: '',
+        ),
+        Announcement(
           id: 'notice',
           title: 'You have been assigned to manage Robot Showcase',
           body: 'b',
           author: 'Summit',
           audience: 'Everyone',
           timeAgo: '',
-          targetUserId: 'me'),
-    ];
-
-    test('until the bell has loaded, News still shows my own notices', () {
-      appState.profile = UserProfile(
-          id: 'me', email: 'me@b.com', role: SummitRole.participant);
-      appState.announcements = feed;
-      expect(appState.visibleAnnouncements.map((a) => a.id),
-          ['post', 'notice']);
-    });
-
-    test('a targeted notice is not in News; a post to everyone is', () {
-      appState.profile = UserProfile(
-          id: 'me', email: 'me@b.com', role: SummitRole.participant);
-      appState.notificationsAvailable = true;
-      appState.announcements = const [
-        Announcement(
-            id: 'post',
-            title: 'Parking',
-            body: 'b',
-            author: 'Admin',
-            audience: 'Everyone',
-            timeAgo: ''),
-        Announcement(
-            id: 'notice',
-            title: 'You have been assigned to manage Robot Showcase',
-            body: 'b',
-            author: 'Summit',
-            audience: 'Everyone',
-            timeAgo: '',
-            targetUserId: 'me'),
+          targetUserId: 'me',
+        ),
       ];
       expect(appState.visibleAnnouncements.map((a) => a.id), ['post']);
     });
@@ -151,7 +165,7 @@ void main() {
       await appState.markNotificationRead('a');
       await appState.markNotificationRead('a');
       expect(fake.markedRead, [
-        ['a']
+        ['a'],
       ]);
     });
 
@@ -171,7 +185,7 @@ void main() {
       await appState.loadNotifications();
       await tester.pumpWidget(const MaterialApp(home: NotificationsScreen()));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Session reminders'), findsOneWidget);
+      expect(find.textContaining('Track reminders'), findsOneWidget);
     });
   });
 }

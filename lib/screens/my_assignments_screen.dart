@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
-import '../models/models.dart';
 import 'session_roster_screen.dart';
 
 /// A volunteer's own session assignments. Tapping one opens its roster so they
@@ -32,7 +31,7 @@ class _MyAssignmentsScreenState extends State<MyAssignmentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Sessions I'm managing")),
+      appBar: AppBar(title: const Text("Tracks I'm managing")),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -47,8 +46,8 @@ class _MyAssignmentsScreenState extends State<MyAssignmentsScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(32),
                         child: Text(
-                          "You're not assigned to any sessions yet. An admin "
-                          'assigns volunteers to sessions — once you are, they '
+                          "You're not assigned to any tracks yet. An organizer "
+                          'assigns volunteers to tracks — once you are, they '
                           'show up here with their rosters.',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium?.copyWith(
@@ -68,7 +67,7 @@ class _MyAssignmentsScreenState extends State<MyAssignmentsScreen> {
                           title: Text(s.title),
                           subtitle: Text(
                             '${s.timeLabel} · '
-                            '${!kSessionRoomsEnabled ? s.roomLabel : s.room.isEmpty ? "Unassigned room" : s.room}',
+                            '${s.roomLabel}',
                           ),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => Navigator.of(context).push(

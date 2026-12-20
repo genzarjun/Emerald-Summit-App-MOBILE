@@ -92,8 +92,8 @@ Future<bool> showMakeManagerDialog(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'This will make them a manager of this session, and they will '
-                'no longer be $as of this session.',
+                'This will make them a manager of this track, and they will '
+                'no longer be $as of this track.',
               ),
               if (team != null) ...[
                 const SizedBox(height: 10),

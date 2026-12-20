@@ -11,7 +11,7 @@ import '../../models/user_profile.dart';
 /// Opened from the "How are you joining the Summit?" screen for one [role],
 /// in one of two modes, like the website:
 ///   * Sign in ([signUp] false) only reaches an account that already exists.
-///     A new email gets "Let's create you an account!", and Continue switches
+///     A new email gets "No account found", and Continue switches
 ///     to Sign up and emails the code.
 ///   * Sign up ([signUp] true) creates the account; the sign-up questions
 ///     follow. An existing account that signs up just signs in.
@@ -77,7 +77,7 @@ class _SignInScreenState extends State<SignInScreen> {
     });
   }
 
-  /// "Let's create you an account!": Continue switches to Sign up and sends
+  /// "No account found": Continue switches to Sign up and sends
   /// the code straight away.
   Future<void> _continueToSignUp() async {
     setState(() {
@@ -173,6 +173,9 @@ class _SignInScreenState extends State<SignInScreen> {
       _busy = true;
       _error = null;
     });
+    // Sign in only reaches finished accounts (the gate checks once the
+    // profile loads).
+    appState.signInOnlyExisting = !_createAccount;
     try {
       await authService.verifyEmailOtp(email: _email, code: code);
       // Success: the auth gate's stream picks up the new session and navigates.
@@ -234,6 +237,7 @@ class _SignInScreenState extends State<SignInScreen> {
       _busy = true;
       _error = null;
     });
+    appState.signInOnlyExisting = !_createAccount;
     try {
       await authService.signInWithGoogle();
       // Success (or the user cancelled): on a real session the auth gate reacts
@@ -383,7 +387,7 @@ class _SignInScreenState extends State<SignInScreen> {
       return 'Sign in or create your account with your email. No password '
           'needed.';
     }
-    if (_isOrganizer) return 'For Summit admins and test accounts.';
+    if (_isOrganizer) return 'For Summit organizers and test accounts.';
     return _signingUp
         ? 'Continue with Google or your email, then tell us a bit about '
             'yourself.'
@@ -401,7 +405,7 @@ class _SignInScreenState extends State<SignInScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text("Let's create you an account!",
+          Text('No account found',
               style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),
           Text(

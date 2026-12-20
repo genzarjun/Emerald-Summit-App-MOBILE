@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../app_navigation.dart';
 import '../app_state.dart';
 import '../data/sample_data.dart';
 import '../models/models.dart';
 import '../widgets/day_summary.dart';
-import 'discover_screen.dart';
+import '../widgets/discipline_vibe.dart';
 import 'session_detail_screen.dart';
 
-/// "My Day" tab — the user's full personal schedule: sessions they're attending
-/// (registered) AND sessions they're managing (assigned by an admin), each
-/// labeled with their role (spec section 04 — Build your own schedule).
+/// "My Day" tab: the user's full personal schedule, tracks they're attending
+/// (registered) and tracks they're managing (assigned by an organizer), each
+/// labeled with their role and drawn in its verse's colors, like the website.
 class ScheduleScreen extends StatefulWidget {
   const ScheduleScreen({super.key});
 
@@ -78,7 +79,7 @@ List<Widget> _timeline(BuildContext context, List<ScheduleEntry> entries) {
   if (upcoming.isEmpty && past.isNotEmpty) {
     out.add(const Padding(
       padding: EdgeInsets.fromLTRB(4, 4, 4, 12),
-      child: Text("That's the end of your day. Your sessions are under Past."),
+      child: Text("That's the end of your day. Your tracks are under Past."),
     ));
   }
   for (var i = 0; i < upcoming.length; i++) {
@@ -92,6 +93,11 @@ List<Widget> _timeline(BuildContext context, List<ScheduleEntry> entries) {
       entry: upcoming[i],
       tag: live ? 'Now' : i == nextIndex ? 'Next' : null,
     ));
+  }
+  if (upcoming.isNotEmpty) {
+    out
+      ..add(const SizedBox(height: 16))
+      ..add(const AddTrackButton());
   }
   if (past.isNotEmpty) {
     out.add(const SizedBox(height: 16));
@@ -191,6 +197,7 @@ class _EmptyPlan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final volunteer = appState.isVolunteer;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -200,22 +207,24 @@ class _EmptyPlan extends StatelessWidget {
             Icon(Icons.event_available,
                 size: 64, color: theme.colorScheme.primary),
             const SizedBox(height: 16),
-            Text('Your day is a blank slate',
+            Text('No tracks on your schedule yet.',
+                textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(
-              'Browse the six disciplines and add sessions to build your '
-              'personal schedule. We\'ll flag time clashes and full tracks.',
+              volunteer
+                  ? 'Your tracks will appear here when an organizer assigns '
+                      'them.'
+                  : 'Explore the disciplines to find tracks and add them to '
+                      'your day.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DiscoverScreen()),
-              ),
+              onPressed: () => rootTab.value = kDiscoverTabIndex,
               icon: const Icon(Icons.explore),
-              label: const Text('Browse sessions'),
+              label: const Text('Explore'),
             ),
           ],
         ),
@@ -224,6 +233,79 @@ class _EmptyPlan extends StatelessWidget {
   }
 }
 
+/// The full-width dashed "+ Add a track" button under the last card on My Day
+/// (and Home's Your day). It opens the Explore tab.
+class AddTrackButton extends StatelessWidget {
+  const AddTrackButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return CustomPaint(
+      painter: _DashedBorderPainter(color: color.withValues(alpha: .45)),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            Navigator.of(context).popUntil((r) => r.isFirst);
+            rootTab.value = kDiscoverTabIndex;
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.add, color: color),
+                const SizedBox(width: 8),
+                Text(
+                  'Add a track',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  _DashedBorderPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(16),
+    ).deflate(1);
+    final path = Path()..addRRect(rrect);
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + 7), paint);
+        d += 12;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter old) => old.color != color;
+}
+
+/// One track on My Day, in its verse's own colors (the canvas its Explore
+/// card and page use), with a glow of its first flow color, an accent edge,
+/// and a ⋯ menu holding Open track and Remove from my day.
 class _ScheduleCard extends StatelessWidget {
   const _ScheduleCard({required this.entry, this.tag});
   final ScheduleEntry entry;
@@ -235,67 +317,98 @@ class _ScheduleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final session = entry.session;
-    return Card(
-      margin: EdgeInsets.zero,
-      shape: tag == null
-          ? null
-          : RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: theme.colorScheme.primary, width: 1.5),
-            ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => openSession(context, session, from: context),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    final vibe =
+        DisciplineVibe.forKey(session.disciplineId, name: session.disciplineName);
+    final accent = vibe.accent;
+    final radius = BorderRadius.circular(16);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        color: vibe.background,
+        gradient: RadialGradient(
+          center: Alignment.topLeft,
+          radius: 1.6,
+          colors: [
+            Color.alphaBlend(
+                vibe.flowColors.first.withValues(alpha: .22), vibe.background),
+            vibe.background,
+          ],
+          stops: const [0, .6],
+        ),
+        border: Border.all(
+          color: tag != null ? accent : accent.withValues(alpha: .4),
+          width: tag != null ? 1.5 : 1,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () => openSession(context, session, from: context),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(session.timeLabel.split(' – ').first,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      )),
-                  Text(session.timeLabel.split(' – ').last,
-                      style: theme.textTheme.bodySmall),
+                  Container(width: 4, color: accent),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      session.timeLabel,
+                                      style: theme.textTheme.labelLarge
+                                          ?.copyWith(
+                                        color: accent,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    _RoleChip(entry: entry, accent: accent),
+                                    if (tag != null)
+                                      Text(
+                                        tag!,
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                          color: accent,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  session.title,
+                                  style: theme.textTheme.titleMedium
+                                      ?.copyWith(color: vibe.text),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${session.disciplineName} · ${session.roomLabel}',
+                                  style: theme.textTheme.bodySmall
+                                      ?.copyWith(color: vibe.textDim),
+                                ),
+                              ],
+                            ),
+                          ),
+                          _CardMenu(entry: entry, accent: accent),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(width: 16),
-              Container(
-                width: 3,
-                height: 44,
-                color: theme.colorScheme.primary.withValues(alpha: .3),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (tag != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: Text(
-                          tag!,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    Text(session.title, style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 4),
-                    Text('${session.disciplineName} · ${session.roomLabel}',
-                        style: theme.textTheme.bodySmall),
-                    const SizedBox(height: 8),
-                    _RoleChip(entry: entry),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right),
-            ],
+            ),
           ),
         ),
       ),
@@ -303,45 +416,137 @@ class _ScheduleCard extends StatelessWidget {
   }
 }
 
-/// A small pill showing the user's role in a scheduled session: Managing,
-/// Participating, Spectating, or Expert — each with its own color.
-class _RoleChip extends StatelessWidget {
-  const _RoleChip({required this.entry});
+/// The ⋯ chip on a My Day card: Open track, and Remove from my day (red)
+/// unless an organizer assigned the track (Managing).
+class _CardMenu extends StatelessWidget {
+  const _CardMenu({required this.entry, required this.accent});
   final ScheduleEntry entry;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = Theme.of(context).colorScheme.error;
+    return PopupMenuButton<String>(
+      tooltip: 'More options for ${entry.session.title}',
+      padding: EdgeInsets.zero,
+      onSelected: (v) {
+        if (v == 'open') {
+          openSession(context, entry.session, from: context);
+        } else {
+          confirmRemoveFromDay(context, entry.session);
+        }
+      },
+      itemBuilder: (_) => [
+        const PopupMenuItem(
+          value: 'open',
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.arrow_forward),
+            title: Text('Open track'),
+          ),
+        ),
+        if (!entry.managing)
+          PopupMenuItem(
+            value: 'remove',
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.remove, color: error),
+              title: Text('Remove from my day', style: TextStyle(color: error)),
+            ),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: accent.withValues(alpha: .14),
+          border: Border.all(color: accent.withValues(alpha: .35)),
+        ),
+        child: Icon(Icons.more_horiz, color: accent, size: 20),
+      ),
+    );
+  }
+}
+
+/// Asks "Remove from your day?" and removes [session] on a yes. A team owner
+/// with teammates is sent to the track page to pick a new owner first.
+Future<void> confirmRemoveFromDay(BuildContext context, Session session) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Remove from your day?'),
+      content: Text(
+        '"${session.title}" will come off your schedule. You can add it again '
+        'later if seats are left.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Keep it'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(ctx).colorScheme.error,
+            foregroundColor: Theme.of(ctx).colorScheme.onError,
+          ),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: const Text('Remove'),
+        ),
+      ],
+    ),
+  );
+  if (yes != true || !context.mounted) return;
+  try {
+    if (appState.participationOf(session.id) == ParticipationType.participant) {
+      final project = await appState.myProject(session);
+      if (project != null && project.mustHandOff) {
+        messenger.showSnackBar(const SnackBar(
+          content: Text('You own this team. Choose a teammate to take over '
+              'before you leave.'),
+        ));
+        if (context.mounted) openSession(context, session, from: context);
+        return;
+      }
+    }
+    final result = await appState.toggle(session);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(result.outcome == AddOutcome.removed
+            ? 'Removed "${session.title}" from your day'
+            : result.message ?? 'Updated your day'),
+      ));
+  } catch (_) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+        content: Text(
+            "Couldn't update your day. Check your connection and try again."),
+      ));
+  }
+}
+
+/// A small pill showing the user's role in a scheduled track: Managing,
+/// Participating, Spectating, or Expert, in the verse's accent.
+class _RoleChip extends StatelessWidget {
+  const _RoleChip({required this.entry, required this.accent});
+  final ScheduleEntry entry;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    // Managing keeps the strong primary fill; the participation types get
-    // distinct, softer treatments.
-    final (Color bg, Color fg) = entry.managing
-        ? (scheme.primary, scheme.onPrimary)
-        : switch (entry.participationType ?? ParticipationType.participant) {
-            ParticipationType.participant => (
-                scheme.primaryContainer,
-                scheme.onPrimaryContainer
-              ),
-            ParticipationType.spectator => (
-                scheme.surfaceContainerHighest,
-                scheme.onSurfaceVariant
-              ),
-            ParticipationType.expert => (
-                scheme.tertiaryContainer,
-                scheme.onTertiaryContainer
-              ),
-          };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: bg,
+        color: accent.withValues(alpha: .18),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         entry.roleLabel,
         style: theme.textTheme.labelSmall
-            ?.copyWith(color: fg, fontWeight: FontWeight.w600),
+            ?.copyWith(color: accent, fontWeight: FontWeight.w600),
       ),
     );
   }

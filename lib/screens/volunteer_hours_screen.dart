@@ -156,18 +156,18 @@ class _VolunteerHoursScreenState extends State<VolunteerHoursScreen> {
         ),
         _InfoNote(
           summitDate == null
-              ? 'Each session you manage on Summit day is added to your '
+              ? 'Each track you manage on Summit day is added to your '
                     'total after it ends, counted from its start time to its '
                     'end time. They will start counting once the Summit date '
                     'is set.'
-              : 'Each session you manage on ${formatDay(summitDate)} is '
+              : 'Each track you manage on ${formatDay(summitDate)} is '
                     'added to your total after it ends, counted from its start '
                     'time to its end time.',
         ),
         const SizedBox(height: 8),
         if (sessions.isEmpty)
           _EmptyNote(
-            "You are not managing any sessions yet. When an admin assigns you "
+            "You are not managing any tracks yet. When an organizer assigns you "
             'one, its hours show up here.',
           )
         else

@@ -74,24 +74,33 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.enterText(find.byType(TextField).first, 'Sam Lee');
-    await tester.ensureVisible(find.text('Continue'));
-    await tester.tap(find.text('Continue'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    // Archie asks one question per screen.
+    Future<void> next() async {
+      final finish = find.text('Finish');
+      await tester.tap(
+        finish.evaluate().isEmpty ? find.text('Continue') : finish,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+    }
 
-    await tester.tap(find.text('School'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Emerald High School').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Grade'));
-    await tester.tap(find.text('Grade'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('11th grade').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Finish & enter the app'));
-    await tester.tap(find.text('Finish & enter the app'));
-    await tester.pump();
+    await tester.enterText(find.byType(TextField).first, 'Sam Lee');
+    await next(); // name
+    for (var i = 0; i < 12 && find.byType(RootNav).evaluate().isEmpty; i++) {
+      if (find.text('School').evaluate().isNotEmpty) {
+        await tester.tap(find.text('School'));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.tap(find.text('Emerald High School').last);
+        await tester.pump(const Duration(milliseconds: 500));
+      } else if (find.text('Grade').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Grade'));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.tap(find.text('11th grade').last);
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      await next();
+    }
     await tester.pump(const Duration(seconds: 1));
 
     expect(tester.takeException(), isNull);
@@ -110,6 +119,7 @@ void main() {
       fullName: 'Sam Lee',
       role: SummitRole.parentSpectator,
       onboarded: true,
+      details: {'school': 'Dublin High School'},
     );
 
     await tester.pumpWidget(

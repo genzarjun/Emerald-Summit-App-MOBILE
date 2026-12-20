@@ -182,11 +182,11 @@ class _SessionRosterViewState extends State<SessionRosterView> {
           widget.session.id, e.userId);
       messenger.showSnackBar(SnackBar(
         content: Text(switch (outcome) {
-          SessionRemovalOutcome.removed => 'Removed $who from this session',
+          SessionRemovalOutcome.removed => 'Removed $who from this track',
           SessionRemovalOutcome.notRegistered =>
-            '$who had already left this session',
+            '$who had already left this track',
           SessionRemovalOutcome.cannotRemoveSelf =>
-            "You can't remove yourself. Remove the session from your day "
+            "You can't remove yourself. Remove the track from your day "
                 'instead.',
         }),
       ));
@@ -208,7 +208,7 @@ class _SessionRosterViewState extends State<SessionRosterView> {
       await attendanceRepository.allowBackToSession(
           widget.session.id, r.userId);
       messenger.showSnackBar(SnackBar(
-          content: Text('$who can sign up for this session again')));
+          content: Text('$who can sign up for this track again')));
     } catch (_) {
       messenger.showSnackBar(
           SnackBar(content: Text("Couldn't allow $who back. Try again.")));
@@ -376,7 +376,7 @@ class _SessionRosterViewState extends State<SessionRosterView> {
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: Text(
             '${widget.session.timeLabel} · '
-            '${!kSessionRoomsEnabled ? widget.session.roomLabel : widget.session.room.isEmpty ? "Unassigned room" : widget.session.room}'
+            '${widget.session.roomLabel}'
             '  ·  $present / ${_roster.length} present'
             '${projectCount > 0 ? '  ·  $projectCount project${projectCount == 1 ? '' : 's'}' : ''}',
             style: theme.textTheme.bodySmall
@@ -388,7 +388,7 @@ class _SessionRosterViewState extends State<SessionRosterView> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: Text(
               'View only. Attendance is marked by the volunteers assigned to '
-              'this session.',
+              'this track.',
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
@@ -401,7 +401,7 @@ class _SessionRosterViewState extends State<SessionRosterView> {
                     padding: const EdgeInsets.all(32),
                     child: Text(
                       widget.emptyMessage ??
-                          'No one has registered for this session yet.',
+                          'No one has registered for this track yet.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(color: theme.colorScheme.onSurfaceVariant),

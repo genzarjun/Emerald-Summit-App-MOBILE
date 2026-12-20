@@ -1,12 +1,14 @@
 import 'package:get_it/get_it.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../models/models.dart';
 import '../diagnostics.dart';
 
 import '../backend.dart';
 import 'supabase_archie_repository.dart';
 import 'supabase_auth_service.dart';
 import 'supabase_config.dart';
+import 'supabase_people_repository.dart';
 import 'supabase_repositories.dart';
 
 /// Composition root for the Supabase backend. Initializes the SDK and registers
@@ -27,43 +29,50 @@ class SupabaseBackend {
     );
     final client = Supabase.instance.client;
 
+    // Announcement files only count when they sit in the poster's own
+    // storage folder (see Announcement.fromMap).
+    Announcement.storageRoot = SupabaseConfig.supabaseUrl;
     getIt
       ..registerSingleton<BackendDescriptor>(
         const BackendDescriptor(name: 'Supabase', isLive: true),
       )
       ..registerSingleton<AuthService>(SupabaseAuthService(client))
-      ..registerSingleton<CatalogRepository>(
-          SupabaseCatalogRepository(client))
-      ..registerSingleton<ContentRepository>(
-          SupabaseContentRepository(client))
+      ..registerSingleton<CatalogRepository>(SupabaseCatalogRepository(client))
+      ..registerSingleton<ContentRepository>(SupabaseContentRepository(client))
       ..registerSingleton<ScheduleRepository>(
-          SupabaseScheduleRepository(client))
-      ..registerSingleton<ProfileRepository>(
-          SupabaseProfileRepository(client))
+        SupabaseScheduleRepository(client),
+      )
+      ..registerSingleton<ProfileRepository>(SupabaseProfileRepository(client))
       ..registerSingleton<AnnouncementsRepository>(
-          SupabaseAnnouncementsRepository(client))
+        SupabaseAnnouncementsRepository(client),
+      )
       ..registerSingleton<AllowlistRepository>(
-          SupabaseAllowlistRepository(client))
+        SupabaseAllowlistRepository(client),
+      )
       ..registerSingleton<NotificationsRepository>(
-          SupabaseNotificationsRepository(client))
-      ..registerSingleton<GalleryRepository>(
-          SupabaseGalleryRepository(client))
+        SupabaseNotificationsRepository(client),
+      )
+      ..registerSingleton<GalleryRepository>(SupabaseGalleryRepository(client))
       ..registerSingleton<SessionMediaRepository>(
-          SupabaseSessionMediaRepository(client))
+        SupabaseSessionMediaRepository(client),
+      )
       ..registerSingleton<RoomsRepository>(SupabaseRoomsRepository(client))
       ..registerSingleton<AssignmentRepository>(
-          SupabaseAssignmentRepository(client))
+        SupabaseAssignmentRepository(client),
+      )
       ..registerSingleton<AttendanceRepository>(
-          SupabaseAttendanceRepository(client))
+        SupabaseAttendanceRepository(client),
+      )
       ..registerSingleton<SummitRepository>(SupabaseSummitRepository(client))
       ..registerSingleton<VolunteerHoursRepository>(
-          SupabaseVolunteerHoursRepository(client))
+        SupabaseVolunteerHoursRepository(client),
+      )
       ..registerSingleton<ArchieRepository>(SupabaseArchieRepository(client))
-      ..registerSingleton<ExpertsRepository>(
-          SupabaseExpertsRepository(client))
-      ..registerSingleton<MetricsRepository>(
-          SupabaseMetricsRepository(client))
+      ..registerSingleton<ExpertsRepository>(SupabaseExpertsRepository(client))
+      ..registerSingleton<MetricsRepository>(SupabaseMetricsRepository(client))
+      ..registerSingleton<PeopleRepository>(SupabasePeopleRepository(client))
       ..registerSingleton<BugReportsRepository>(
-          SupabaseBugReportsRepository(client));
+        SupabaseBugReportsRepository(client),
+      );
   }
 }

@@ -22,7 +22,7 @@ VoidCallback? openNotifications;
 String tabName(int index) => switch (index) {
       kHomeTabIndex => 'Home',
       kScheduleTabIndex => 'Schedule',
-      kDiscoverTabIndex => 'Discover',
+      kDiscoverTabIndex => 'Explore',
       kNewsTabIndex => 'Announcements',
       kArchieTabIndex => 'Ask Archie',
       _ => '$index',
