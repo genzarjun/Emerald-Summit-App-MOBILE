@@ -1020,6 +1020,14 @@ Times, time display and clash checks are unchanged. Setting the constant to
 
 ## Switches added in the Dec 19, 2026 website sync
 
+- **Email code sign-in** (`kEmailCodeSignIn` in
+  [sign_in_screen.dart](lib/screens/auth/sign_in_screen.dart), off since
+  Dec 20, 2026; the website's matching switch is `isEmailCodeSignInEnabled`
+  in `src/lib/emailCodeSignIn.ts`): off, every role's sign-in and sign-up
+  screen shows only Google (and LinkedIn for experts), with no email box.
+  The code flow is all still there. Organizer sign in keeps the email box
+  either way, because test accounts sign in through it, and a screen with
+  no Google or LinkedIn falls back to it.
 - **Archie sign-up** (`kArchieSignUpEnabled` in
   [archie_onboarding_screen.dart](lib/screens/auth/archie_onboarding_screen.dart),
   on): Archie asks the sign-up questions one per screen with a progress bar.
