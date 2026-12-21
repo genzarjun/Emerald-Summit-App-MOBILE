@@ -192,7 +192,7 @@ class Summit27Screen extends StatefulWidget {
   /// The section it opens on: 0 Keynote, 1 Sponsors, 2 Experts, 3 Team.
   final int initialTab;
 
-  /// Plays the opening: blur, a rising sun, the logo, the heading rolling in.
+  /// Plays the opening: blur, the logo, the heading rolling in.
   final bool intro;
 
   @override
@@ -452,8 +452,6 @@ class _Summit27ScreenState extends State<Summit27Screen>
             Curves.easeOut.transform((t / .2).clamp(0.0, 1.0)) *
             (1 - Curves.easeIn.transform(((t - .7) / .3).clamp(0.0, 1.0)));
         final pageIn = Curves.easeOut.transform(((t - .5) / .25).clamp(0, 1));
-        final sun = Curves.easeOutCubic.transform(((t - .05) / .4).clamp(0, 1));
-        final sunFade = 1 - ((t - .6) / .3).clamp(0.0, 1.0);
         final rise = Curves.easeOutCubic.transform(
           ((t - .12) / .3).clamp(0, 1),
         );
@@ -495,14 +493,6 @@ class _Summit27ScreenState extends State<Summit27Screen>
               Positioned.fill(
                 child: Opacity(opacity: pageIn, child: page),
               ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: sunFade.clamp(0.0, 1.0) * sun,
-                    child: CustomPaint(painter: _SunPainter(sun)),
-                  ),
-                ),
-              ),
               Positioned.fromRect(
                 rect: logo,
                 child: Opacity(
@@ -516,48 +506,6 @@ class _Summit27ScreenState extends State<Summit27Screen>
       },
     );
   }
-}
-
-/// A sun coming up at the bottom centre: a bright core and soft light
-/// pouring out, no rays.
-class _SunPainter extends CustomPainter {
-  _SunPainter(this.t);
-  final double t;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height * (1.08 - .14 * t));
-    final r = size.width * (.35 + .35 * t);
-    canvas.drawCircle(
-      c,
-      r * 2.2,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xFFFFE6A8).withValues(alpha: .55),
-            const Color(0xFFFFC46B).withValues(alpha: .18),
-            const Color(0x00FFC46B),
-          ],
-          stops: const [0, .45, 1],
-        ).createShader(Rect.fromCircle(center: c, radius: r * 2.2)),
-    );
-    canvas.drawCircle(
-      c,
-      r * .42,
-      Paint()
-        ..shader = RadialGradient(
-          colors: const [
-            Color(0xFFFFFFF4),
-            Color(0xFFFFE9A6),
-            Color(0x00FFE9A6),
-          ],
-          stops: const [0, .6, 1],
-        ).createShader(Rect.fromCircle(center: c, radius: r * .42)),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SunPainter old) => old.t != t;
 }
 
 /// The heading rolling in letter by letter.
