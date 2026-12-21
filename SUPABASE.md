@@ -846,7 +846,8 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     `session_participant_removal.sql`. Safe to re-run. *(Tested Dec 20, 2026
     in a rolled-back transaction on the live database: trigger gone,
     `session_removals` empty; 2 test-account registrations exist to be left
-    out.)*
+    out. Run on the live database Dec 20, 2026: `session_removals` empty, the
+    trigger gone, and `fetch_session_roster` filters on `test_accounts`.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
