@@ -1536,11 +1536,12 @@ test/widget_test.dart       Widget tests
     Anyone who passes the roster's gate can take someone off a session
     (website only for now): `remove_session_registration` deletes the
     registration, records it in `session_removals`, and sends a personal
-    "Removed from a session" notice; a `before insert` trigger on
-    `registrations` then refuses that person with `removed_from_session`
-    until `allow_back_to_session` lifts it. `fetch_session_removals` lists
-    them. [session_participant_removal.sql](supabase/session_participant_removal.sql)
-    (run on the dev project Nov 13, 2026)
+    "Removed from a session" notice. [session_participant_removal.sql](supabase/session_participant_removal.sql)
+    (run on the dev project Nov 13, 2026) also blocked them from signing up
+    again until `allow_back_to_session`; since Dec 20, 2026
+    [roster_no_tests_no_removal_block.sql](supabase/roster_no_tests_no_removal_block.sql)
+    drops that block, so they can sign up again, and leaves test accounts
+    out of `fetch_session_roster`
   - `announcements` gains `created_by` + `discipline_id`, **admin** write
     policies, and **Realtime**. [announcements_write_setup.sql](supabase/announcements_write_setup.sql)
     Later gains `target_user_id` for **personal** announcements (RLS: a targeted
@@ -1816,6 +1817,17 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **No Removed list; removed people can sign up again; no test accounts
+  on rosters (Dec 20, 2026).** The website's session roster dropped the
+  **Removed** section and **Allow back**, and the Remove dialog now ends
+  "They can sign up again later if they want to." instead of "They can't
+  sign up for it again unless someone allows them back."
+  [roster_no_tests_no_removal_block.sql](supabase/roster_no_tests_no_removal_block.sql)
+  drops the block trigger and empties `session_removals`, and
+  `fetch_session_roster` leaves out test accounts, so the app gets both
+  backend changes already. To do in the app: remove the Removed list and
+  `_allowBack` from `session_roster_screen.dart`, and change the dialog
+  text there.
 - [x] **One expert card everywhere, no See more popup (Dec 19, 2026).** On
   the website the expert card is now the same on the Experts page, a
   discipline's Experts tab and track pages: photo, name, title, company,

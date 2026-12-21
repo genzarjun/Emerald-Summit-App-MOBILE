@@ -812,6 +812,21 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     still found its account, one letter returned nothing, and a non-admin was
     refused. Run on the live database Dec 20, 2026: the function is security
     definer, signed-in users can call it and signed-out visitors cannot.)*
+88. `supabase/roster_no_tests_no_removal_block.sql`: **rosters leave out
+    test accounts, and removing someone no longer blocks them** (Dec 20,
+    2026). `fetch_session_roster` skips every account on
+    `public.test_accounts` (matched on the sign-in email, as
+    `fetch_summit_metrics` does), so test accounts are on no track's
+    Participants, Spectators or Experts list. `remove_session_registration`
+    still deletes the registration and sends the notice, but no longer writes
+    `session_removals`; the `registrations_block_removed` trigger is dropped
+    and `session_removals` is emptied, so anyone removed can sign up again.
+    `fetch_session_removals` and `allow_back_to_session` stay (always empty).
+    Run after steps for `roster_profile_details.sql` and
+    `session_participant_removal.sql`. Safe to re-run. *(Tested Dec 20, 2026
+    in a rolled-back transaction on the live database: trigger gone,
+    `session_removals` empty; 2 test-account registrations exist to be left
+    out.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
