@@ -1048,6 +1048,10 @@ Times, time display and clash checks are unchanged. Setting the constant to
     the 'Edit profile' section of the app."
   - Multi-line answers (the expert bio) use the multi-line keyboard. Before
     this, debug builds showed a red error screen on the bio step.
+  - The website has the same sign-up since Dec 20, 2026
+    (`src/components/ArchieSignUp.tsx` there): same questions and wording,
+    except its headshot screen leaves out "of the app". There the role is
+    always picked before sign-in, so Archie never asks it.
   - **Try it without an account:** `flutter run -t lib/dev_archie_preview.dart`
     runs only the sign-up on demo data (no Supabase). Pick a role, or let
     Archie ask; a switch fills in the name as Google or LinkedIn would. After
@@ -3878,11 +3882,6 @@ See [TESTFLIGHT.md](TESTFLIGHT.md). Bundle ID: `com.emeraldsummit.emeraldSummit`
   push / announcement to experts, volunteers and admins **when post-summit
   feedback opens** (once `summit_feedback_open()` turns true; until then the
   app finds out at launch or on returning to the foreground); email fan-out.
-- **Archie sign-up on the website (later; asked Dec 20, 2026, not built).**
-  The website should ask the sign-up questions the way the app's Archie
-  sign-up does (one per screen, the same wording, name filled in from Google
-  or LinkedIn, Emerald High first). Not yet: the website keeps its one-page
-  form until the organizers say to switch.
 - Per-session **attendance roster marking stays toggle-based** (no QR) — QR
   is only for summit-wide front-desk check-in.
 - **Per-subtype volunteer onboarding** — tailor the sign-up questionnaire to the
