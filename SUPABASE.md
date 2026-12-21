@@ -798,6 +798,20 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     was left behind. Run on the live database Dec 20, 2026; the secrets are
     set and `send-push`, `push-sheet` and `sync-allowlist` deployed the same
     day. A call to each worked: the sheet read, Firebase accepted the key.)*
+86. `supabase/team_find_accounts_words.sql`: **the Team link search matches
+    any word of the name** (website Team profiles, Dec 20, 2026). Replaces
+    step 82's `admin_find_accounts`. The Link dialog fills in the profile's
+    full name, and the old search needed that whole phrase, so "Sanika Kris"
+    never found the account "Sanika K". Each word of 2 or more letters is now
+    searched on its own in the name and email. The whole phrase still ranks
+    first, then accounts whose name words match more searched words (an
+    initial counts), then more words anywhere, then by name. At most 20,
+    admins only. Run after step 82. Safe to re-run. *(Tested Dec 20, 2026 in
+    a rolled-back transaction on the live database as an admin: "Sanika Kris"
+    put Sanika K first, "Anvitha Logaprabakaran" found Anvitha L, an email
+    still found its account, one letter returned nothing, and a non-admin was
+    refused. Run on the live database Dec 20, 2026: the function is security
+    definer, signed-in users can call it and signed-out visitors cannot.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
