@@ -1926,7 +1926,9 @@ the website-only list at the end. Tick an item off here when it lands.
   session's copy of the metadata only updates when its token refreshes (up
   to an hour), so since Dec 20, 2026 the banners read the account again
   (`PeopleRepository.refreshAuthMetadata`, a `getUser` call, experts only)
-  when Home opens and each time the app comes back to the front. Tests:
+  when Home opens and each time the app comes back to the front. The
+  website does the same in `useAccountDismissal` (page open and tab back in
+  view), so an X in the app hides the banner there too. Tests:
   `test/account_banners_test.dart`. In Expert
   verification each card lists the expert's tracks, and **Edit tracks**
   opens the same picker for the admin; Save sets the whole list at once (a
