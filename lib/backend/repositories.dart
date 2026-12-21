@@ -1399,3 +1399,15 @@ class AccountDeleteException implements Exception {
   @override
   String toString() => message;
 }
+
+/// This phone's push token, so the backend knows where to send pushes
+/// (push_notifications.sql). One row per phone, moved to whoever signs in on it.
+abstract interface class DeviceTokensRepository {
+  /// Saves [token] for the signed-in account. [platform] is `ios` or
+  /// `android`. Never throws.
+  Future<void> register(String token, String platform);
+
+  /// Removes [token] from the signed-in account, before signing out, so the
+  /// next person on this phone doesn't get the last one's pushes. Never throws.
+  Future<void> unregister(String token);
+}

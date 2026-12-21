@@ -366,6 +366,7 @@ class UserProfile {
     this.canCheckInFrontDesk = false,
     this.expertStatus,
     this.expertQueueSeenAt,
+    this.pushEnabled = true,
     this.codeOfConductVersion,
     this.photoConsent,
     this.tracksCodeOfConduct = false,
@@ -408,6 +409,12 @@ class UserProfile {
   /// Admins: when they last opened Profile. The red badge on the Home avatar
   /// shows while an expert has been waiting for approval since then.
   DateTime? expertQueueSeenAt;
+
+  /// The Push notifications switch in Profile (`profiles.notifications_enabled`).
+  /// Off: no pushes to any of this account's phones. The bell and the in-app
+  /// banner don't change. Written only through its own update, never by
+  /// [toMap].
+  bool pushEnabled;
 
   /// The Code of Conduct version this account agreed to, or null if it
   /// hasn't (code_of_conduct.sql).
@@ -503,6 +510,7 @@ class UserProfile {
         expertQueueSeenAt: row['expert_queue_seen_at'] == null
             ? null
             : DateTime.parse(row['expert_queue_seen_at'] as String),
+        pushEnabled: (row['notifications_enabled'] ?? true) as bool,
         managedDisciplines:
             (row['managed_disciplines'] as List?)?.cast<String>() ?? const [],
         details: (row['details'] as Map?)?.cast<String, dynamic>() ?? {},

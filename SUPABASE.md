@@ -771,6 +771,38 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     all four; both functions refused a non-admin. Nothing was left behind.
     Run on the live database Dec 19, 2026: both functions defined as security
     definer, authenticated can execute them, anon cannot.)*
+84. `supabase/push_notifications.sql`: **push notifications** (Dec 20, 2026).
+    Adds `device_tokens` (one row per phone; no policies, written only by
+    `register_device_token(token, platform)` and
+    `unregister_device_token(token)`, which signed-in users can call and anon
+    cannot), `private.push_config` (the `send-push` URL, a secret generated in
+    the database, and an `enabled` switch) and `private.push_cooldowns`. A
+    statement-level trigger on `notifications` INSERT posts all the new rows
+    for people with a phone saved to `send-push` in one pg_net call. The
+    "Problem with the Google Sheet" notice pushes at most once per admin per
+    30 minutes. A failure there never blocks the note. Run after
+    `notifications_setup.sql` and `allowlist_sync_secret.sql`. Safe to
+    re-run. Then do §3e. *(Run on the live database Dec 20, 2026.)*
+85. `supabase/push_switch_and_sheet.sql`: **the Push notifications switch,
+    and pushes from a Google Sheet** (Dec 20, 2026). The push trigger now
+    skips accounts with `profiles.notifications_enabled = false` (the Profile
+    switch) and limits "Problem with the push sheet" like the Google Sheet
+    notice. Adds `sheet_pushes` (one row per time + Who that went out),
+    `send_sheet_push(...)` (service role only: writes a bell note, with
+    `{first name}` / `{name}` filled in, for everyone the row reaches) and the
+    `push-sheet` cron job (every 5 minutes, same secret as `send-push`). Run
+    after step 84. Safe to re-run. *(Tested Dec 20, 2026 in a rolled-back
+    transaction on the live database: admins-only reached the 5 onboarded
+    admins, TechVerse 21 people, Everyone all 92; the same key a second time
+    sent nothing; names filled in, and dropped cleanly with no name. Nothing
+    was left behind. Run on the live database Dec 20, 2026; the secrets are
+    set and `send-push`, `push-sheet` and `sync-allowlist` deployed the same
+    day. A call to each worked: the sheet read, Firebase accepted the key.)*
+
+`session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
+`select cron.schedule('session-reminders', '*/5 * * * *',
+$$select public.queue_session_reminders()$$);` so session reminders reach
+the bell, and push, with the app closed.
 
 `qr_checkin_setup.sql` (step 42) was re-run on Nov 22, 2026. The live
 database had an older version: no `fetch_checkin_stats`, no Realtime on
@@ -1042,14 +1074,39 @@ Settings** (keep Custom SMTP on), replace the Workspace values with:
 Then sign in with a real email once to check the code arrives. The email
 templates (both with `{{ .Token }}`) don't change.
 
+## 3e. Push notifications (`send-push`)
+
+Firebase project `emerald-summit`: the APNs key (.p8) is uploaded under
+Cloud Messaging, and the app's config files come from `flutterfire configure`.
+After step 84:
+
+```bash
+supabase db query --linked "select secret from private.push_config"
+supabase secrets set PUSH_WEBHOOK_SECRET=<that value>
+supabase secrets set FCM_SERVICE_ACCOUNT="$(cat <firebase-service-account>.json)"
+supabase functions deploy send-push --no-verify-jwt   # it checks x-push-secret itself
+```
+
+For pushes from the sheet (after step 85): make a Google Sheet with the
+headers **Date | Time | Who | Title | Message** in row 1, share it (Viewer)
+with the service account in `GOOGLE_SERVICE_ACCOUNT_EMAIL`, then:
+
+```bash
+supabase secrets set PUSH_SHEET_ID=<the id from the sheet's link>
+supabase functions deploy push-sheet --no-verify-jwt
+```
+
+Keep the service-account JSON out of git. Until the deploy, the trigger's
+calls fail quietly. To pause every push:
+`update private.push_config set enabled = false;`. The function's logs show
+how many pushes went out, failed, or hit a token FCM no longer knows (those
+rows are deleted). Test on a real iPhone from a TestFlight build.
+
 ## 4. Verify Realtime
 Dashboard → Database → Replication → ensure `announcements` is in the
 `supabase_realtime` publication (step 8's SQL adds it). With two devices signed
 in, an admin posting an announcement should update the other's News feed live
 and show the in-app banner.
 
-## Deferred: OS push notifications
-Not built yet (banner-when-closed). The planned pipeline — `device_tokens`
-table, Firebase/APNs, a `send-announcement-push` Edge Function on an
-`announcements` INSERT webhook via FCM HTTP v1 — is described in the README
-Roadmap. Nothing here needs to change to add it later.
+## Push notifications
+Built; see step 84 and §3e, and the README's **Push notifications**.

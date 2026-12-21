@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1059568822482",
+    "project_id": "emerald-summit",
+    "storage_bucket": "emerald-summit.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1059568822482:android:29f9aec92a7214eec3a50b",
+        "android_client_info": {
+          "package_name": "com.emeraldsummit.emerald_summit"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBSkpsPYXrXGeEF_V82u0FrluPw3k_sGtk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

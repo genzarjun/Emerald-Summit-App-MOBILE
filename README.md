@@ -51,8 +51,10 @@ that track.
 > Resources tab and is **live on the dev project**. Saved chat history is
 > code-complete; run `archie_history_setup.sql` to activate it (see
 > [SUPABASE.md](SUPABASE.md) §3c).
-> **OS push notifications** (banner when the app is closed) and server-side PDF
-> generation are the main things still to come (see Roadmap).
+> **OS push notifications** are live on the server (Dec 20, 2026): steps 84
+> and 85 ran and `send-push` / `push-sheet` are deployed. They reach phones
+> once a build with push is installed (TestFlight next). Server-side PDF generation is the main thing still to come
+> (see Roadmap).
 
 ## What's implemented
 Five-tab app (**Home · Schedule · Discover · News · Archie**) matching the
@@ -409,8 +411,8 @@ stays put on Ask Archie and for screen-reader users.
   the owner. **Admins** also get **"Delete for everyone"** in the same menu,
   which asks first, **hard-deletes the row** (admin-only DELETE policy) and
   **propagates live over Realtime** so it disappears on every open device.
-  Without the dismissals table, a removal doesn't persist across restarts. **OS push** (when the app is closed) is designed but not yet built
-  (see Roadmap).
+  Without the dismissals table, a removal doesn't persist across restarts. **OS push** (when the app is closed): see
+  **Push notifications** below.
 - **Notifications** — the **bell** on Home, beside the avatar
   ([notifications_screen.dart](lib/screens/notifications_screen.dart)), with a
   red count of unread notes. Short notes about you, separate from News: a new
@@ -427,18 +429,71 @@ stays put on Ask Archie and for screen-reader users.
   `announcements` fan new posts out to their audience and copy personal
   notices; reminders come from `queue_my_session_reminders()`, which the app
   calls on sign-in and every 5 minutes (they start once `summit_date` is set; a
-  pg_cron job can run `queue_session_reminders()` for everyone, for push
-  later). Realtime keeps the list live. The website has the same bell and
+  pg_cron job, `session-reminders`, runs `queue_session_reminders()` for
+  everyone every 5 minutes since Dec 20, 2026, so reminders also push to
+  closed apps). Realtime keeps the list live. The website has the same bell and
   list.
-- **No notification setting in the app or on the website** (decided Nov 13,
-  2026). The in-app banner always shows, in the app and on the website, and
-  nothing mutes it. Push, once built, is turned on or off only in the phone's
-  own Settings: Profile's **Notifications** row (no switch) opens the app's
-  notification settings there (the `app_settings` package; on iPhone, iOS 16
-  and up go straight to Notifications). The website has no row at all, since
-  it has no browser push. `profiles.notifications_enabled` stays in the table
-  (schema changes are additive) but the app's code no longer has the field;
-  nothing reads or writes it.
+- **Push notifications switch in Profile** (decided Dec 20, 2026, replacing
+  the Nov 13 "no setting" rule). Profile → Settings → **Push notifications**,
+  on by default, saved on the account as `profiles.notifications_enabled`, so
+  it covers every phone they sign in on. Off: the backend sends that account
+  no pushes. The bell and the in-app banner don't change; nothing mutes the
+  banner. Turning it on while the phone blocks notifications for the app shows
+  a note with a button to the phone's Settings (`app_settings`). The website
+  has no switch, since it has no browser push.
+- **Push notifications** (live on the server Dec 20, 2026: steps 84 and 85
+  ran, `send-push` and `push-sheet` deployed, SUPABASE.md §3e; phones get
+  them once they run a build with push).
+  **Every new note in the bell is also a push** to that person's phones,
+  unless they turned the Profile switch off: posts that reach them,
+  personal notices (expert approvals, the Google Sheet notice, assignments)
+  and reminders. One statement-level trigger on `notifications` INSERT sends
+  all the new rows in one call to the `send-push` Edge Function, which sends
+  through **Firebase Cloud Messaging** (FCM HTTP v1; APNs on iPhone). A note
+  rewritten in place (a changed sheet problem, the expert count) updates the
+  bell and sends no push. **Google Sheet notice:** at most one push per admin
+  per 30 minutes (`private.push_cooldowns`), so a sheet that breaks and gets
+  fixed over and over while someone edits it doesn't keep buzzing; anyone made
+  admin while a problem is open gets the notice on the next sync. The app side
+  is [push_service.dart](lib/push_service.dart), started by RootNav: it asks
+  for permission **once** (a saved flag; after a no, the Profile switch points
+  to the phone's settings), saves the phone's FCM token through
+  `register_device_token` (one row per phone in `device_tokens`, moved to
+  whoever signs in, at most 10 per account) even if they said no, and removes
+  it on sign-out (`unregister_device_token`, then a fresh token). Tapping a
+  push opens News for a post, else the bell. While the app is open there's no
+  system notification: posts and notices already get the Realtime banner, so
+  only reminders get the banner from the push. Tokens FCM reports as gone are
+  deleted. Firebase project **`emerald-summit`**, set up with `flutterfire
+  configure` ([firebase_options.dart](lib/firebase_options.dart),
+  `ios/Runner/GoogleService-Info.plist`, `android/app/google-services.json`;
+  client config, safe to commit). The APNs key (.p8) is uploaded in Firebase;
+  iOS has the `aps-environment` entitlement
+  ([Runner.entitlements](ios/Runner/Runner.entitlements), automatic signing
+  switches it to production for TestFlight) and the remote-notification
+  background mode; Android has `POST_NOTIFICATIONS`. App-only: the website has
+  no browser push. Uses FCM tokens (`getToken`), deprecated in
+  firebase_messaging 17 for Installation IDs; moving needs a native opt-in and
+  a different send target.
+- **Pushes from a Google Sheet** (live Dec 20, 2026; the
+  organizers' way to write their own, e.g. *"The Emerald Summit is in 3 days
+  {first name}!! Are you excited?"*). One row per push in the push sheet
+  (`PUSH_SHEET_ID`, shared Viewer with the same service account as the
+  allowlist sheets): **Date**, **Time** (Pacific), **Who** (Everyone, or any of
+  Participants, Volunteers, Experts, Parents, Admins and discipline names,
+  separated by commas), **Title**, **Message**. `{first name}` and `{name}`
+  are filled in per person (dropped, with the space before them, when there's
+  no name). The `push-sheet` Edge Function runs every 5 minutes (cron
+  `push-sheet`): a row goes out once its time passes, if that was within the
+  last hour, through `send_sheet_push`, which writes a bell note (`notice`)
+  for each onboarded person it reaches, so the push trigger sends them and it
+  stays in the bell. Discipline means registered in one of its sessions, or a
+  volunteer managing it, like News posts. Each time + Who sends once
+  (`sheet_pushes`), so fixing a typo after it went out doesn't resend it. A
+  row with a Title and Message but an unreadable Date, Time or Who puts one
+  rolling **"Problem with the push sheet"** notice in each admin's bell (push
+  limited to once per 30 minutes); it's removed once every row reads. The
+  function can't write to the sheet, so nothing there marks a row as sent.
 - **Archie** — the in-app **AI assistant**
   ([lib/screens/archie_screen.dart](lib/screens/archie_screen.dart)), a dragon
   mascot in shades (`assets/branding/archie.png`), replacing the old Resources
@@ -899,8 +954,8 @@ primary-colored.
     waiting. A **red count on the Home avatar** shows while an expert has
     signed up since the admin last opened Profile (opening Profile clears it,
     stored as `profiles.expert_queue_seen_at`), and a red count **beside
-    Expert approvals** shows while anyone is waiting. *(When OS push
-    notifications are built, send a push alongside this notice; see Roadmap.)*
+    Expert approvals** shows while anyone is waiting. Each insert is also a
+    push (see **Push notifications**).
   - **Review:** **Profile → Expert approvals**
     ([expert_approvals_screen.dart](lib/screens/expert_approvals_screen.dart)):
     name, expertise, bio, email, phone, sign-up time, **Approve** /
@@ -1237,6 +1292,8 @@ lib/
   theme_setting.dart        Light / Dark / System choice, saved on device
   app_state.dart            Catalog, schedule, announcements, profile, roles (talks only to backend/)
   app_navigation.dart       Global selected-tab notifier + tab-index constants (banner/dashboard → tabs)
+  push_service.dart         Push: permission once, FCM token save/remove, tap → News or the bell
+  firebase_options.dart     Generated by `flutterfire configure` (Firebase project emerald-summit)
   models/models.dart        Discipline, Session, Announcement, GalleryPhoto, disciplineIcon()
   models/user_profile.dart  UserProfile + SummitRole + per-role fields + scope helpers
   backend/                  The backend seam — see "Swapping backends" under Backend
@@ -1574,7 +1631,8 @@ test/widget_test.dart       Widget tests
     check the sheet. It's posted once, not every 5 minutes; its text is kept
     current (edits don't stream live, so open apps see them on the next feed
     load); it's deleted after the next clean sync. Built in the function
-    itself, not SQL. *(When OS push is built, push it too; see Roadmap.)*
+    itself, not SQL. It's also a push, at most one per admin per 30 minutes;
+    an admin added while it's open gets it on the next sync.
 - Note the dev project has "auto-expose new tables" **off**, so every table's
   SQL must `grant` privileges to the right role explicitly (`anon` for public
   reads, `authenticated` for per-user tables).
@@ -3707,8 +3765,9 @@ See [TESTFLIGHT.md](TESTFLIGHT.md). Bundle ID: `com.emeraldsummit.emeraldSummit`
   Saved chats + Archie insights are code-complete and unit-tested but need
   `archie_history_setup.sql` run and the function redeployed — SUPABASE.md
   §3c.)*
-- ⏳ **Next: OS push notifications** — deliver announcements as real push even
-  when the app is closed (see Roadmap for the planned pipeline).
+- ⏳ **Next: test push on a real iPhone** — the server side is live (steps 84
+  and 85, both functions, the push sheet). Install a TestFlight build, allow
+  notifications, and post something or add a row to the push sheet.
 
 ## Roadmap (later, from the spec)
 - **Choose how long you stay in a track (later; asked for Nov 22, 2026, not
@@ -3732,61 +3791,12 @@ See [TESTFLIGHT.md](TESTFLIGHT.md). Bundle ID: `com.emeraldsummit.emeraldSummit`
   and, **before release**, saying we log activity in the privacy policy, the
   App Store privacy label and the Google Play data safety form (many users are
   minors).
-- **OS push notifications (deferred — designed, not built).** Announcements are
-  already "instant" while the app is open (Realtime + in-app banner); this adds
-  delivery when the app is **closed/backgrounded**. Planned pipeline:
-  - A `device_tokens` table (per-user FCM tokens, RLS-scoped) written on sign-in.
-  - Flutter `firebase_core` + `firebase_messaging`; a **Firebase project** with
-    an **APNs auth key** (.p8) from the Apple Developer account uploaded to
-    Firebase Cloud Messaging, so iOS pushes route through APNs — one FCM code
-    path for both platforms. iOS also needs the Push Notifications + Background
-    Modes capabilities.
-  - A `send-announcement-push` **Edge Function** triggered by a **Database
-    Webhook on `announcements` INSERT**, which loads the target device tokens
-    (all, or by `discipline_id` audience) and sends via **FCM HTTP v1** (service
-    account stored as a function secret).
-  - Foreground messages reuse the existing in-app banner
-    ([lib/widgets/in_app_banner.dart](lib/widgets/in_app_banner.dart)).
-  - **When building it, in the app** (decided Nov 13, 2026; see **No
-    notification setting** above):
-    - [ ] Ask the phone for permission once, the first time the app opens
-      after push ships. iOS: `FirebaseMessaging.requestPermission()`.
-      Android 13 and up: the `POST_NOTIFICATIONS` runtime permission (add it
-      to `AndroidManifest.xml`); older Android needs no prompt. If they say
-      no, don't ask again.
-    - [ ] Keep Profile's **Notifications** row as it is: no switch, and it
-      opens the phone's notification settings for the app
-      (`AppSettings.openAppSettings(type: AppSettingsType.notification)`).
-      It's how someone who said no turns push on later. On iPhone the app's
-      Settings page only gets a Notifications entry once the app has asked,
-      which is why the first step comes first.
-    - [ ] Send to every device token in the audience. Don't filter by a
-      profile column (there isn't one: `notifications_enabled` is unused);
-      the phone drops pushes the person turned off.
-    - [ ] While the app is open, show the in-app banner instead of a system
-      notification, so nothing shows twice
-      (`FirebaseMessaging.onMessage` → `inAppBanner.show`). The banner
-      always shows; nothing mutes it.
-    - [ ] Tapping a push opens the post in Announcements, or the bell's list
-      for a personal notice, the same places the banner goes.
-    - [ ] Delete the device's token on sign-out, so the next person on that
-      phone doesn't get the last one's pushes.
-    - [ ] Nothing on the website: it has no browser push and no setting.
-  - **Expert approvals:** also push the admins' *"Experts waiting for
-    approval"* notice (posted by `refresh_expert_queue_notice` in
-    [role_change_downgrades.sql](supabase/role_change_downgrades.sql)). The
-    webhook on `announcements` INSERT covers it, since a new waiting expert
-    re-inserts the notice; it only needs to send to `target_user_id`.
-  - **Google Sheet problems:** also push the admins' *"Problem with the Google
-    Sheet"* notice from `sync-allowlist`, so they hear about it with the app
-    closed. The INSERT webhook covers it too: the function inserts it once
-    when the problem starts and only updates it after that, so admins get one
-    push per problem, not one every 5 minutes.
-  - Also planned: per-user "next session" reminders; email fan-out; and a
-    push / announcement to experts, volunteers and admins **when post-summit
-    feedback opens** (on summit day once the last session ends, i.e. when
-    `summit_feedback_open()` turns true). Until then the app finds out on its
-    own at launch or when it comes back to the foreground.
+- **Push notifications, later.** Built (see **Push notifications**); still
+  to do: a monochrome Android
+  notification icon (Android shows the launcher icon as a plain shape); a
+  push / announcement to experts, volunteers and admins **when post-summit
+  feedback opens** (once `summit_feedback_open()` turns true; until then the
+  app finds out at launch or on returning to the foreground); email fan-out.
 - **Archie sign-up on the website (later; asked Dec 20, 2026, not built).**
   The website should ask the sign-up questions the way the app's Archie
   sign-up does (one per screen, the same wording, name filled in from Google

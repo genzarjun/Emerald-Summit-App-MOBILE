@@ -11,6 +11,7 @@ import 'models/code_of_conduct.dart';
 import 'models/metrics.dart';
 import 'models/schools.dart';
 import 'models/user_profile.dart';
+import 'push_service.dart';
 import 'widgets/in_app_banner.dart';
 
 /// Result of trying to add a session to the day plan (app/UI-facing).
@@ -1254,6 +1255,26 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// The Push notifications switch in Profile. Off stops pushes to every
+  /// phone on this account (the backend skips them); the bell and the in-app
+  /// banner stay as they are. Optimistic; rethrows so Profile can say it
+  /// didn't save, after putting the switch back.
+  bool get pushEnabled => profile?.pushEnabled ?? true;
+
+  Future<void> setPushEnabled(bool on) async {
+    final p = profile;
+    if (p == null || p.pushEnabled == on) return;
+    p.pushEnabled = on;
+    notifyListeners();
+    try {
+      await profileRepository.patch({'notifications_enabled': on});
+    } catch (_) {
+      p.pushEnabled = !on;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   /// What switching to [role] would do to the user's sessions.
   Future<List<RoleChangeItem>> previewRoleChange(SummitRole role) =>
       profileRepository.previewRoleChange(role);
@@ -1551,6 +1572,8 @@ class AppState extends ChangeNotifier {
     _epoch++;
     await _unsubscribeAnnouncements();
     await _unsubscribeNotifications();
+    // While still signed in, so the token can be removed from this account.
+    await pushService.stop();
     await authService.signOut();
     signInOnlyExisting = false;
     profile = null;

@@ -502,6 +502,9 @@ class SampleProfileRepository implements ProfileRepository {
     if (fields.containsKey('volunteer_hours')) {
       p.volunteerHours = (fields['volunteer_hours'] as num).toDouble();
     }
+    if (fields.containsKey('notifications_enabled')) {
+      p.pushEnabled = fields['notifications_enabled'] as bool;
+    }
     if (fields.containsKey('expert_queue_seen_at')) {
       p.expertQueueSeenAt = DateTime.parse(
         fields['expert_queue_seen_at'] as String,
@@ -1379,4 +1382,13 @@ class SampleBugReportsRepository implements BugReportsRepository {
 
   @override
   Future<List<String>> screenshotUrls(List<String> paths) async => const [];
+}
+
+/// Demo mode has no pushes, so there's nothing to save.
+class SampleDeviceTokensRepository implements DeviceTokensRepository {
+  @override
+  Future<void> register(String token, String platform) async {}
+
+  @override
+  Future<void> unregister(String token) async {}
 }

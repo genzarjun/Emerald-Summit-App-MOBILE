@@ -2,6 +2,7 @@ import 'package:app_settings/app_settings.dart';
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../push_service.dart';
 import '../backend/service_locator.dart';
 import '../theme_setting.dart';
 import '../widgets/change_role_sheet.dart';
@@ -173,6 +174,35 @@ class _PassSection extends StatelessWidget {
   }
 }
 
+/// Saves the Push notifications switch. Turning it on while the phone itself
+/// blocks notifications for the app offers the phone's Settings, since the
+/// switch alone can't get past that.
+Future<void> _setPush(BuildContext context, bool on) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await appState.setPushEnabled(on);
+  } catch (_) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text("Couldn't save that. Try again.")),
+    );
+    return;
+  }
+  if (!on || await pushService.phoneAllows()) return;
+  messenger.showSnackBar(
+    SnackBar(
+      content: const Text(
+        "Your phone has notifications off for Emerald Summit.",
+      ),
+      action: SnackBarAction(
+        label: 'Settings',
+        onPressed: () => AppSettings.openAppSettings(
+          type: AppSettingsType.notification,
+        ),
+      ),
+    ),
+  );
+}
+
 void _openEditProfile(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute<void>(builder: (_) => const EditProfileScreen()));
 
@@ -197,21 +227,21 @@ class _VisibilityCard extends StatelessWidget {
                     child: Text('Settings', style: theme.textTheme.titleMedium),
                   ),
                 ),
-                // Push is turned on or off in the phone's own Settings, so
-                // this only takes you there. There's no in-app switch.
-                ListTile(
-                  leading: Icon(
+                // Saved on the account, so it covers every phone they sign
+                // in on. The bell and the in-app banner don't change.
+                SwitchListTile(
+                  secondary: Icon(
                     Icons.notifications_outlined,
                     color: theme.colorScheme.primary,
                   ),
-                  title: const Text('Notifications'),
+                  title: const Text('Push notifications'),
                   subtitle: const Text(
-                    "Turn them on or off in your phone's Settings",
+                    'On your phone, even when the app is closed',
                   ),
-                  trailing: const Icon(Icons.open_in_new, size: 20),
-                  onTap: () => AppSettings.openAppSettings(
-                    type: AppSettingsType.notification,
-                  ),
+                  value: appState.pushEnabled,
+                  onChanged: appState.profile == null
+                      ? null
+                      : (on) => _setPush(context, on),
                 ),
                 const _AppearanceTile(),
                 if (appState.profile != null)

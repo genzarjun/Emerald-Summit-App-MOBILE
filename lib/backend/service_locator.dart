@@ -56,6 +56,8 @@ MetricsRepository get metricsRepository => getIt<MetricsRepository>();
 PeopleRepository get peopleRepository => getIt<PeopleRepository>();
 BugReportsRepository get bugReportsRepository =>
     getIt<BugReportsRepository>();
+DeviceTokensRepository get deviceTokensRepository =>
+    getIt<DeviceTokensRepository>();
 
 /// Description of the active backend, for UI copy.
 BackendDescriptor get backendInfo => getIt<BackendDescriptor>();

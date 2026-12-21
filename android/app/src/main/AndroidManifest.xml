@@ -9,6 +9,9 @@
          camera-less devices can still install the app. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Push notifications. Android 13 and up asks once, the first time the
+         app opens after sign-in; older versions need no prompt. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="emerald_summit"
         android:name="${applicationName}"

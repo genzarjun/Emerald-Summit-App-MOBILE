@@ -1485,3 +1485,30 @@ class SupabaseBugReportsRepository implements BugReportsRepository {
     }
   }
 }
+
+class SupabaseDeviceTokensRepository implements DeviceTokensRepository {
+  SupabaseDeviceTokensRepository(this._client);
+
+  final SupabaseClient _client;
+
+  @override
+  Future<void> register(String token, String platform) async {
+    if (_client.auth.currentUser == null) return;
+    try {
+      await _client.rpc('register_device_token',
+          params: {'p_token': token, 'p_platform': platform});
+    } catch (e) {
+      if (kDebugMode) debugPrint('register_device_token failed: $e');
+    }
+  }
+
+  @override
+  Future<void> unregister(String token) async {
+    if (_client.auth.currentUser == null) return;
+    try {
+      await _client.rpc('unregister_device_token', params: {'p_token': token});
+    } catch (e) {
+      if (kDebugMode) debugPrint('unregister_device_token failed: $e');
+    }
+  }
+}

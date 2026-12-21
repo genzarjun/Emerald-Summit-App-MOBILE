@@ -73,6 +73,9 @@ class SupabaseBackend {
       ..registerSingleton<PeopleRepository>(SupabasePeopleRepository(client))
       ..registerSingleton<BugReportsRepository>(
         SupabaseBugReportsRepository(client),
+      )
+      ..registerSingleton<DeviceTokensRepository>(
+        SupabaseDeviceTokensRepository(client),
       );
   }
 }

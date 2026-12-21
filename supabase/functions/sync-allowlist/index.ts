@@ -377,26 +377,27 @@ async function refreshSheetNotice(supabase: SupabaseClient, lines: string[]) {
 
   const body = [...lines, "Please tell Arjun to check the Google Sheet."].join("\n\n");
   const { data: existing, error: readError } = await supabase
-    .from("announcements").select("body")
+    .from("announcements").select("body, target_user_id")
     .eq("title", SHEET_NOTICE_TITLE).eq("audience", "Personal");
   if (readError) throw fail("read", readError);
 
-  if (existing && existing.length > 0) {
-    if (existing.some((n) => n.body !== body)) {
-      const { error } = await supabase.from("announcements").update({ body })
-        .eq("title", SHEET_NOTICE_TITLE).eq("audience", "Personal");
-      if (error) throw fail("update", error);
-    }
-    return;
+  if (existing && existing.some((n) => n.body !== body)) {
+    const { error } = await supabase.from("announcements").update({ body })
+      .eq("title", SHEET_NOTICE_TITLE).eq("audience", "Personal");
+    if (error) throw fail("update", error);
   }
 
+  // Every admin, including anyone made admin while the problem was open,
+  // gets the notice once.
   const { data: admins, error: adminsError } = await supabase
     .from("profiles").select("id").eq("role", "admin");
   if (adminsError) throw fail("admin lookup", adminsError);
-  if (!admins || admins.length === 0) return;
+  const have = new Set((existing ?? []).map((n) => n.target_user_id));
+  const missing = (admins ?? []).filter((a) => !have.has(a.id));
+  if (missing.length === 0) return;
 
   const { error } = await supabase.from("announcements").insert(
-    admins.map((a) => ({
+    missing.map((a) => ({
       title: SHEET_NOTICE_TITLE,
       body,
       author: "Emerald Summit",

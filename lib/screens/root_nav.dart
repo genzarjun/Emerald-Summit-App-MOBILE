@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_navigation.dart';
 import '../app_state.dart';
+import '../push_service.dart';
 import '../widgets/floating_tab_bar.dart';
 import '../widgets/scroll_aware_bottom_bar.dart';
 import 'dashboard_screen.dart';
@@ -40,6 +41,9 @@ class _RootNavState extends State<RootNav>
     openNotifications = () {
       if (mounted) openNotificationsScreen(context);
     };
+    // Ask for push once, save this phone's token, and open the bell if a
+    // push launched the app.
+    pushService.start().then((_) => pushService.openPendingTap());
   }
 
   @override
