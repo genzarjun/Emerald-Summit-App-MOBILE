@@ -2,6 +2,35 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 
+/// Why an expert can't tick [s], or null when they can: a full track they
+/// hold no seat in, or (while [conflictsOn]) one at the same time as a track
+/// already [picked] or already on the rest of their day ([busy]). [all] is
+/// every track that can be picked. Shared by [ExpertTrackPicker] and Pick
+/// your tracks.
+String? expertTrackBlockedReason(
+  Session s, {
+  required Set<String> picked,
+  required List<Session> all,
+  bool conflictsOn = true,
+  List<Session> busy = const [],
+  Set<String> held = const {},
+}) {
+  if (picked.contains(s.id)) return null;
+  if (s.isFull && !held.contains(s.id)) return 'This track is full.';
+  if (!conflictsOn) return null;
+  for (final other in all) {
+    if (other.id != s.id && picked.contains(other.id) && other.overlaps(s)) {
+      return 'Same time as ${other.title}, which you picked.';
+    }
+  }
+  for (final other in busy) {
+    if (other.id != s.id && other.overlaps(s)) {
+      return 'Same time as ${other.title}, already on your day.';
+    }
+  }
+  return null;
+}
+
 /// Every track by discipline with its time and a search box, for picking the
 /// tracks an expert serves in (the website's `ExpertTrackPicker`). Full
 /// tracks, and while time conflicts are on, tracks overlapping one already
@@ -32,26 +61,6 @@ class ExpertTrackPicker extends StatefulWidget {
 
 class _ExpertTrackPickerState extends State<ExpertTrackPicker> {
   String _query = '';
-
-  /// Why [s] can't be ticked, or null when it can.
-  String? _blocked(Session s, List<Session> all) {
-    if (widget.picked.contains(s.id)) return null;
-    if (s.isFull && !widget.held.contains(s.id)) return 'This track is full.';
-    if (!widget.conflictsOn) return null;
-    for (final other in all) {
-      if (other.id != s.id &&
-          widget.picked.contains(other.id) &&
-          other.overlaps(s)) {
-        return 'Same time as ${other.title}, which you picked.';
-      }
-    }
-    for (final other in widget.busy) {
-      if (other.id != s.id && other.overlaps(s)) {
-        return 'Same time as ${other.title}, already on your day.';
-      }
-    }
-    return null;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +121,14 @@ class _ExpertTrackPickerState extends State<ExpertTrackPicker> {
           for (final s in sessions)
             Builder(
               builder: (context) {
-                final reason = _blocked(s, all);
+                final reason = expertTrackBlockedReason(
+                  s,
+                  picked: widget.picked,
+                  all: all,
+                  conflictsOn: widget.conflictsOn,
+                  busy: widget.busy,
+                  held: widget.held,
+                );
                 final on = widget.picked.contains(s.id);
                 return CheckboxListTile(
                   value: on,

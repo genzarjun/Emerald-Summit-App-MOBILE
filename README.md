@@ -1052,8 +1052,12 @@ Times, time display and clash checks are unchanged. Setting the constant to
     runs only the sign-up on demo data (no Supabase). Pick a role, or let
     Archie ask; a switch fills in the name as Google or LinkedIn would. After
     the questions it shows the Code of Conduct, then a summary with "Try
-    another role". Experts go on to BeAMentor and Pick your tracks (demo
-    tracks), as in the real app. Dev only; the app never opens it. Tests:
+    another role". Experts go on to BeAMentor and Pick your tracks, as in the
+    real app. **Jump to Pick your tracks** opens that step straight away for
+    an expert with the area of expertise and job title you type (or one of
+    the examples), to see which discipline it opens in. The preview uses the
+    Summit's real six disciplines and tracks (copied Dec 20, 2026), not the
+    older demo ones. Dev only; the app never opens it. Tests:
     `test/archie_signup_test.dart`.
 - **Archie chat** (`kArchieChatEnabled` in
   [archie_coming_screen.dart](lib/screens/archie_coming_screen.dart), off):
@@ -1922,8 +1926,37 @@ the website-only list at the end. Tick an item off here when it lands.
   them. **Continue to the app** adds each through `register_for_session` as
   an expert and lists any the server refused; **Skip for now** goes Home.
   While registration is closed it only says sign-up is not open yet. An
-  expert who started sign-up from a track's Add to my day skips it. An
-  approved expert in no track sees a dismissible banner at the top of the
+  expert who started sign-up from a track's Add to my day skips it.
+  - **In the app, it opens in the expert's discipline (Dec 20, 2026).**
+    [expert_tracks_screen.dart](lib/screens/auth/expert_tracks_screen.dart)
+    is drawn in that discipline's colors, with its 3D world in a header card
+    ("Your discipline", its name and tagline, and why: "Based on your area of
+    expertise: Music production"). Its tracks are cards in time order with a
+    check; a full or same-time track is dimmed with a lock and the reason.
+    **Tracks in other disciplines** opens the rest, each in its own colors,
+    and **Not your discipline? Choose another** opens the list of all six.
+    The discipline is the one their tracks are already in, or else the one
+    their sign-up answers point to
+    ([expert_discipline_match.dart](lib/models/expert_discipline_match.dart)):
+    area of expertise first, then job title, then bio, never the company.
+    Each answer is searched for words and phrases that belong to one
+    discipline only (music, theatre, attorney, genetics, robotics,
+    marketing, climate…). Longer phrases are tried first and use their words
+    up, so "sound engineer" is ImagineX, not TechVerse, and "state of the
+    art" is not art. Words that fit several ("design", "science", "data",
+    "research") are left out. It only picks when the answers point to one
+    discipline. An answer naming two ("Music and marketing") always asks, and
+    a phrase that fits two by itself ("bioengineering", "game design") asks
+    unless a later answer settles it ("Bioengineering" with the job title
+    "Geneticist" is BioSphere). When it can't tell, it asks first: "Which
+    discipline fits you best?" with the six as cards in their worlds, any
+    that fit marked "Fits your profile". A discipline missing from the
+    catalog is never picked. Nothing is saved about the choice; it only
+    decides where the screen opens. Tests:
+    `test/expert_discipline_match_test.dart`,
+    `test/expert_track_pick_test.dart`. The website's page is unchanged
+    (one list of every track).
+  An approved expert in no track sees a dismissible banner at the top of the
   app: "You haven't selected a track to serve as an expert in yet. Please
   select one that suits your schedule." with **Explore tracks** (opens
   Explore); it hides once they serve in a track, and the X is remembered on

@@ -11,8 +11,9 @@ import 'sample_store.dart';
 class SampleBackend {
   const SampleBackend._();
 
-  static void register(GetIt getIt) {
-    final store = SampleStore();
+  /// [store] lets a dev preview start from its own demo data.
+  static void register(GetIt getIt, {SampleStore? store}) {
+    store ??= SampleStore();
 
     getIt
       ..registerSingleton<BackendDescriptor>(
@@ -24,26 +25,34 @@ class SampleBackend {
       ..registerSingleton<ScheduleRepository>(SampleScheduleRepository(store))
       ..registerSingleton<ProfileRepository>(SampleProfileRepository(store))
       ..registerSingleton<AnnouncementsRepository>(
-          SampleAnnouncementsRepository(store))
+        SampleAnnouncementsRepository(store),
+      )
       ..registerSingleton<AllowlistRepository>(SampleAllowlistRepository())
       ..registerSingleton<NotificationsRepository>(
-          SampleNotificationsRepository())
+        SampleNotificationsRepository(),
+      )
       ..registerSingleton<GalleryRepository>(SampleGalleryRepository(store))
       ..registerSingleton<SessionMediaRepository>(
-          SampleSessionMediaRepository())
+        SampleSessionMediaRepository(),
+      )
       ..registerSingleton<RoomsRepository>(SampleRoomsRepository(store))
       ..registerSingleton<AssignmentRepository>(
-          SampleAssignmentRepository(store))
+        SampleAssignmentRepository(store),
+      )
       ..registerSingleton<AttendanceRepository>(
-          SampleAttendanceRepository(store))
+        SampleAttendanceRepository(store),
+      )
       ..registerSingleton<SummitRepository>(SampleSummitRepository(store))
       ..registerSingleton<VolunteerHoursRepository>(
-          SampleVolunteerHoursRepository(store))
+        SampleVolunteerHoursRepository(store),
+      )
       ..registerSingleton<ArchieRepository>(SampleArchieRepository())
       ..registerSingleton<ExpertsRepository>(SampleExpertsRepository())
       ..registerSingleton<MetricsRepository>(SampleMetricsRepository(store))
       ..registerSingleton<BugReportsRepository>(SampleBugReportsRepository())
-      ..registerSingleton<DeviceTokensRepository>(SampleDeviceTokensRepository())
+      ..registerSingleton<DeviceTokensRepository>(
+        SampleDeviceTokensRepository(),
+      )
       ..registerSingleton<PeopleRepository>(SamplePeopleRepository());
   }
 }

@@ -2,13 +2,18 @@
 // sample backend, so it can be tried for any role without making a real
 // account. Pick a role on the first screen (and whether the sign-in gave a
 // name); when sign-up ends, or you tap Sign out, you come back to that list.
+// "Jump to Pick your tracks" opens that step for an expert with the area of
+// expertise and job title you type, to see which discipline it opens in. The
+// catalog is the Summit's real six disciplines, not the older demo ones.
 //
 //   flutter run -t lib/dev_archie_preview.dart
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
 import 'backend/sample/sample_backend.dart';
+import 'backend/sample/sample_store.dart';
 import 'backend/service_locator.dart';
+import 'models/models.dart';
 import 'models/user_profile.dart';
 import 'screens/auth/archie_onboarding_screen.dart';
 import 'screens/auth/beamentor_screen.dart';
@@ -18,7 +23,11 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SampleBackend.register(getIt);
+  final store = SampleStore();
+  store.disciplines
+    ..clear()
+    ..addAll(_summitDisciplines);
+  SampleBackend.register(getIt, store: store);
   await appState.loadCatalog();
   runApp(
     MaterialApp(
@@ -63,6 +72,31 @@ class _PreviewState extends State<_Preview> {
     setState(() {});
   }
 
+  /// An expert who is past sign-up, Code of Conduct and BeAMentor, with
+  /// these answers, straight into Pick your tracks.
+  Future<void> _jump(String expertise, String title) async {
+    final p = UserProfile.fromMap({
+      'id': 'tracks-preview-${++_run}',
+      'email': 'preview@example.com',
+      'full_name': 'Maya Chen',
+      'role': 'expert',
+      'onboarded': true,
+      'expert_status': 'approved',
+      'beamentor_submitted_at': DateTime.now().toIso8601String(),
+      'details': {
+        'expertise': expertise,
+        'title': title,
+        'bio': '',
+        'linkedin_visible': 'no',
+      },
+    });
+    await profileRepository.save(p);
+    appState.profile = p;
+    await appState.loadSchedule();
+    appState.expertTrackPickPending = true;
+    setState(() {});
+  }
+
   void _reset() => setState(() => appState.profile = null);
 
   @override
@@ -74,6 +108,7 @@ class _PreviewState extends State<_Preview> {
         if (appState.profile == null) {
           return _RolePicker(
             onPick: _start,
+            onJump: _jump,
             nameFromSignIn: _nameFromSignIn,
             onNameFromSignIn: (v) => setState(() => _nameFromSignIn = v),
           );
@@ -97,19 +132,49 @@ class _PreviewState extends State<_Preview> {
   }
 }
 
-class _RolePicker extends StatelessWidget {
+class _RolePicker extends StatefulWidget {
   const _RolePicker({
     required this.onPick,
+    required this.onJump,
     required this.nameFromSignIn,
     required this.onNameFromSignIn,
   });
 
   final void Function(SummitRole?) onPick;
+  final void Function(String expertise, String title) onJump;
   final bool nameFromSignIn;
   final ValueChanged<bool> onNameFromSignIn;
 
   @override
+  State<_RolePicker> createState() => _RolePickerState();
+}
+
+class _RolePickerState extends State<_RolePicker> {
+  final _expertise = TextEditingController(text: 'Music production');
+  final _title = TextEditingController(text: 'Producer');
+
+  static const _examples = [
+    ('Music production', 'Producer'),
+    ('Robotics, Bioengineering', 'Senior Robotics Engineer'),
+    ('Constitutional law', 'Attorney'),
+    ('Climate change', 'Research scientist'),
+    ('Music and marketing', 'Founder'),
+    ('Bioengineering', 'Geneticist'),
+    ('Leadership', 'Director'),
+  ];
+
+  @override
+  void dispose() {
+    _expertise.dispose();
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final onPick = widget.onPick;
+    final nameFromSignIn = widget.nameFromSignIn;
+    final onNameFromSignIn = widget.onNameFromSignIn;
     return Scaffold(
       appBar: AppBar(title: const Text('Archie sign-up preview')),
       body: ListView(
@@ -138,6 +203,47 @@ class _RolePicker extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => onPick(null),
             ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Jump to Pick your tracks',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final (e, t) in _examples)
+                ActionChip(
+                  label: Text(e),
+                  onPressed: () => setState(() {
+                    _expertise.text = e;
+                    _title.text = t;
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _expertise,
+            decoration: const InputDecoration(
+              labelText: 'Area of expertise',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _title,
+            decoration: const InputDecoration(
+              labelText: 'Job title',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          FilledButton(
+            onPressed: () => widget.onJump(_expertise.text, _title.text),
+            child: const Text('Open Pick your tracks'),
           ),
         ],
       ),
@@ -181,3 +287,403 @@ class _Done extends StatelessWidget {
     );
   }
 }
+
+Session _track(
+  String id,
+  String disciplineId,
+  String disciplineName,
+  String title,
+  String start,
+  String end,
+  int capacity,
+) => Session(
+  id: id,
+  disciplineId: disciplineId,
+  title: title,
+  disciplineName: disciplineName,
+  room: '',
+  expertName: '',
+  start: start,
+  end: end,
+  capacity: capacity,
+  enrolled: 0,
+  description: '',
+);
+
+/// The Summit's real disciplines and tracks (copied Dec 20, 2026), so the
+/// preview shows the same six worlds as the app. Nobody has a seat yet.
+final _summitDisciplines = <Discipline>[
+  Discipline(
+    id: 'techverse',
+    name: 'TechVerse',
+    tagline: 'Computer Science Exhibits, AI Playground, Engineering Exhibits, CADathon, Product Design',
+    icon: Icons.terminal,
+    sessions: [
+      _track(
+        'p1',
+        'techverse',
+        'TechVerse',
+        'Product Design (Part 1)',
+        '09:30',
+        '10:30',
+        36,
+      ),
+      _track(
+        'p2',
+        'techverse',
+        'TechVerse',
+        'Computer Science Exhibits',
+        '09:30',
+        '12:00',
+        30,
+      ),
+      _track(
+        'p3',
+        'techverse',
+        'TechVerse',
+        'Computer Science Presentations (Part 1)',
+        '09:30',
+        '10:30',
+        30,
+      ),
+      _track(
+        'p4',
+        'techverse',
+        'TechVerse',
+        'Engineering Exhibits',
+        '09:30',
+        '12:00',
+        40,
+      ),
+      _track(
+        'p5',
+        'techverse',
+        'TechVerse',
+        'Engineering Presentations (Part 1)',
+        '09:30',
+        '10:30',
+        30,
+      ),
+      _track(
+        'p6',
+        'techverse',
+        'TechVerse',
+        'Engineering Fireside Chat',
+        '10:30',
+        '11:00',
+        35,
+      ),
+      _track(
+        'p7',
+        'techverse',
+        'TechVerse',
+        'Computer Science Fireside Chat',
+        '10:30',
+        '11:00',
+        36,
+      ),
+      _track(
+        'p8',
+        'techverse',
+        'TechVerse',
+        'Engineering Presentations (Part 2)',
+        '11:00',
+        '12:00',
+        30,
+      ),
+      _track(
+        'p9',
+        'techverse',
+        'TechVerse',
+        'Product Design (Part 2)',
+        '11:00',
+        '12:00',
+        36,
+      ),
+      _track(
+        'p10',
+        'techverse',
+        'TechVerse',
+        'Computer Science Presentations (Part 2)',
+        '11:00',
+        '12:00',
+        30,
+      ),
+      _track(
+        'p11',
+        'techverse',
+        'TechVerse',
+        'CADathon Workshop',
+        '12:45',
+        '14:15',
+        35,
+      ),
+      _track(
+        'p12',
+        'techverse',
+        'TechVerse',
+        'AI Playground',
+        '12:45',
+        '14:15',
+        30,
+      ),
+    ],
+  ),
+  Discipline(
+    id: 'ventureverse',
+    name: 'VentureVerse',
+    tagline: 'Entrepreneurship & Marketing',
+    icon: Icons.trending_up,
+    sessions: [
+      _track(
+        'p13',
+        'ventureverse',
+        'VentureVerse',
+        'Entrepreneurship Shark Tank (Part 1)',
+        '09:30',
+        '10:30',
+        30,
+      ),
+      _track(
+        'p14',
+        'ventureverse',
+        'VentureVerse',
+        'VentureVerse Fireside Chat',
+        '10:30',
+        '11:00',
+        136,
+      ),
+      _track(
+        'p15',
+        'ventureverse',
+        'VentureVerse',
+        'Entrepreneurship Shark Tank (Part 2)',
+        '11:00',
+        '12:00',
+        30,
+      ),
+      _track(
+        'p16',
+        'ventureverse',
+        'VentureVerse',
+        'Marketing',
+        '12:45',
+        '14:15',
+        35,
+      ),
+    ],
+  ),
+  Discipline(
+    id: 'biosphere',
+    name: 'BioSphere',
+    tagline: 'Psychology, Genetics, Health Sciences, Presentations',
+    icon: Icons.biotech,
+    sessions: [
+      _track(
+        'p17',
+        'biosphere',
+        'BioSphere',
+        'Presentations (Part 1)',
+        '09:30',
+        '10:30',
+        15,
+      ),
+      _track(
+        'p18',
+        'biosphere',
+        'BioSphere',
+        'BioSphere Fireside Chat',
+        '10:30',
+        '11:00',
+        33,
+      ),
+      _track(
+        'p19',
+        'biosphere',
+        'BioSphere',
+        'Presentations (Part 2)',
+        '11:00',
+        '12:00',
+        15,
+      ),
+      _track(
+        'p20',
+        'biosphere',
+        'BioSphere',
+        'Health Science',
+        '12:45',
+        '13:30',
+        30,
+      ),
+      _track('p21', 'biosphere', 'BioSphere', 'Genetics', '13:30', '14:15', 30),
+      _track(
+        'p22',
+        'biosphere',
+        'BioSphere',
+        'Psychology',
+        '14:15',
+        '15:00',
+        30,
+      ),
+    ],
+  ),
+  Discipline(
+    id: 'novasphere',
+    name: 'NovaSphere',
+    tagline: 'Core Sciences, Climate Change & Sustainability',
+    icon: Icons.public,
+    sessions: [
+      _track(
+        'p23',
+        'novasphere',
+        'NovaSphere',
+        'Core Sciences Presentations and Exhibits (Part 1)',
+        '09:30',
+        '10:30',
+        30,
+      ),
+      _track(
+        'p24',
+        'novasphere',
+        'NovaSphere',
+        'NovaSphere Fireside Chat',
+        '10:30',
+        '11:00',
+        35,
+      ),
+      _track(
+        'p25',
+        'novasphere',
+        'NovaSphere',
+        'Core Sciences Presentations and Exhibits (Part 2)',
+        '11:00',
+        '12:00',
+        30,
+      ),
+      _track(
+        'p26',
+        'novasphere',
+        'NovaSphere',
+        'Climate Change & Sustainability Presentations',
+        '12:45',
+        '13:45',
+        35,
+      ),
+    ],
+  ),
+  Discipline(
+    id: 'civicverse',
+    name: 'CivicVerse',
+    tagline: 'Mock Trial, Government Policy & Rights',
+    icon: Icons.gavel,
+    sessions: [
+      _track(
+        'p27',
+        'civicverse',
+        'CivicVerse',
+        'Law and Rights Seminar',
+        '09:30',
+        '10:30',
+        30,
+      ),
+      _track(
+        'p28',
+        'civicverse',
+        'CivicVerse',
+        'CivicVerse Fireside Chat',
+        '10:30',
+        '10:45',
+        36,
+      ),
+      _track(
+        'p29',
+        'civicverse',
+        'CivicVerse',
+        'Mock Trial',
+        '11:00',
+        '11:30',
+        36,
+      ),
+      _track(
+        'p30',
+        'civicverse',
+        'CivicVerse',
+        'Civic Engagement Panel',
+        '11:30',
+        '12:00',
+        30,
+      ),
+      _track(
+        'p31',
+        'civicverse',
+        'CivicVerse',
+        'Civic Deliberative Poll',
+        '12:45',
+        '14:00',
+        10,
+      ),
+    ],
+  ),
+  Discipline(
+    id: 'imaginex',
+    name: 'ImagineX',
+    tagline: 'Arts, Literature, Music, Drama & Improv',
+    icon: Icons.palette,
+    sessions: [
+      _track(
+        'p32',
+        'imaginex',
+        'ImagineX',
+        'Art and Literature Gallery (Part 1)',
+        '09:30',
+        '10:30',
+        30,
+      ),
+      _track(
+        'p33',
+        'imaginex',
+        'ImagineX',
+        'Arts and Literature Fireside Chat',
+        '10:30',
+        '11:00',
+        34,
+      ),
+      _track(
+        'p34',
+        'imaginex',
+        'ImagineX',
+        'Art and Literature Gallery (Part 2)',
+        '11:00',
+        '12:00',
+        30,
+      ),
+      _track(
+        'p35',
+        'imaginex',
+        'ImagineX',
+        'Drama and Improv Fireside Chat',
+        '12:45',
+        '13:15',
+        34,
+      ),
+      _track(
+        'p36',
+        'imaginex',
+        'ImagineX',
+        'Drama and Improv Workshop',
+        '13:15',
+        '14:15',
+        30,
+      ),
+      _track(
+        'p37',
+        'imaginex',
+        'ImagineX',
+        'Music Performance',
+        '14:15',
+        '15:00',
+        30,
+      ),
+    ],
+  ),
+];
