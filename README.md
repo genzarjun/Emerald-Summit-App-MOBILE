@@ -1817,6 +1817,18 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [x] **Verify and BeAMentor cleared are two separate checks (Dec 20,
+  2026).** In Expert verification, **Verify** now means the expert's profile
+  and details look legit: it still puts them on the public pages, and their
+  notice is now "Your expert profile is verified", which says it is not
+  their BeAMentor clearance. **BeAMentor cleared** is a new checkbox on
+  every card (`set_beamentor_cleared`, `supabase/expert_beamentor_cleared.sql`),
+  only for the organizers' tracking: ticked and unticked freely, no notice,
+  nothing changes for the expert. It is hidden until that SQL runs. The
+  expert-facing words changed to match (waiting banner, track notices,
+  "Only you can see your card", the BeAMentor screen). Done in the app the
+  same day: `expert_approvals_screen.dart`, `ExpertDashboardRow.cleared` in
+  `people.dart`, `PeopleRepository.setBeamentorCleared`.
 - [ ] **No Removed list; removed people can sign up again; no test accounts
   on rosters (Dec 20, 2026).** The website's session roster dropped the
   **Removed** section and **Allow back**, and the Remove dialog now ends
@@ -2954,7 +2966,9 @@ has it too since Nov 14, 2026; see below.
   experts who ticked BeAMentor, so every expert in the app is one or the
   other), the photo, title and company,
   and **Verify**, which sends the expert the notice "Your BeAMentor
-  clearance is verified".
+  clearance is verified" (since Dec 20, 2026 "Your expert profile is
+  verified", with BeAMentor cleared a separate organizers-only tick; see the
+  to-do list).
   - Backend: `supabase/expert_beamentor.sql`. New profile columns
     `beamentor_submitted_at`, `beamentor_verified_at`, `beamentor_verified_by`
     (only the RPCs can set them); `mark_beamentor_submitted()` (sets

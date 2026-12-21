@@ -393,8 +393,8 @@ class _VisibilityCard extends StatelessWidget {
                     ),
                     title: const Text('Expert verification'),
                     subtitle: const Text(
-                      'Verify BeAMentor, edit experts and '
-                      'their tracks',
+                      'Verify experts, track BeAMentor clearance, '
+                      'edit experts and their tracks',
                     ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,

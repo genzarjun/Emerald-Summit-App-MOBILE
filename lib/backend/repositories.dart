@@ -1358,9 +1358,15 @@ abstract interface class PeopleRepository {
   /// Organizers: every expert who ticked BeAMentor.
   Future<List<ExpertDashboardRow>> expertDashboard();
 
-  /// Organizers: verifies an expert's BeAMentor clearance. False if someone
-  /// else got there first.
+  /// Organizers: verifies an expert's profile and details, which puts them on
+  /// the public pages and sends them a notice (one that says it is not their
+  /// BeAMentor clearance). False if someone else got there first.
   Future<bool> verifyExpert(String userId);
+
+  /// Organizers: ticks or unticks BeAMentor cleared, only for their own
+  /// tracking: no notice, nothing changes for the expert
+  /// (`set_beamentor_cleared`). False when the account is no longer an expert.
+  Future<bool> setBeamentorCleared(String userId, bool cleared);
 
   /// Organizers: edits an expert's name and sign-up answers. False when the
   /// account is no longer an expert.

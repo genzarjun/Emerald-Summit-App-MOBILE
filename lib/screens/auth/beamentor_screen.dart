@@ -215,7 +215,7 @@ class _BeAMentorScreenState extends State<BeAMentorScreen> {
                 Text(
                   'Come back here and tick the box. If you applied for a past '
                   'Summit, tick it now. You can use the app straight away, and '
-                  'a Summit organizer will verify your clearance.',
+                  'a Summit organizer will verify your expert profile.',
                   style: dim,
                 ),
                 const SizedBox(height: 8),

@@ -192,6 +192,15 @@ class SupabasePeopleRepository implements PeopleRepository {
   }
 
   @override
+  Future<bool> setBeamentorCleared(String userId, bool cleared) async {
+    final res = await _client.rpc(
+      'set_beamentor_cleared',
+      params: {'p_user_id': userId, 'p_cleared': cleared},
+    );
+    return res == 'ok';
+  }
+
+  @override
   Future<bool> adminEditExpert(
     String userId,
     String fullName,

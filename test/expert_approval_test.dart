@@ -151,6 +151,53 @@ void main() {
       expect(find.text('Not verified (0)'), findsOneWidget);
     });
 
+    testWidgets('BeAMentor cleared is its own tick and does not verify', (
+      tester,
+    ) async {
+      await pump(tester);
+      final tick = find.widgetWithText(CheckboxListTile, 'BeAMentor cleared');
+      expect(tester.widget<CheckboxListTile>(tick).value, isFalse);
+      await tester.tap(tick);
+      await tester.pumpAndSettle();
+      expect(people.clearedCalls, [('a', true)]);
+      expect(people.verified, isEmpty);
+      expect(tester.widget<CheckboxListTile>(tick).value, isTrue);
+      expect(find.text('Ticked by Sam. Only organizers see this.'), findsOne);
+      // Still not verified: the Verify button stays.
+      expect(find.text('Not verified (1)'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Verify'), findsOneWidget);
+      await tester.tap(tick);
+      await tester.pumpAndSettle();
+      expect(people.clearedCalls.last, ('a', false));
+      expect(tester.widget<CheckboxListTile>(tick).value, isFalse);
+    });
+
+    testWidgets('verifying leaves BeAMentor cleared unticked', (tester) async {
+      await pump(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Verify'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('not their BeAMentor clearance'), findsOne);
+      await tester.tap(find.widgetWithText(FilledButton, 'Verify').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Verified (2)'));
+      await tester.pumpAndSettle();
+      final ticks = find.widgetWithText(CheckboxListTile, 'BeAMentor cleared');
+      expect(ticks, findsNWidgets(2));
+      for (final t in tester.widgetList<CheckboxListTile>(ticks)) {
+        expect(t.value, isFalse);
+      }
+      expect(people.clearedCalls, isEmpty);
+    });
+
+    testWidgets('hides the tick before its database change runs', (
+      tester,
+    ) async {
+      people.rows[0] = _row('a', 'Ana Rivera', clearedKnown: false);
+      await pump(tester);
+      expect(find.text('Ana Rivera'), findsOneWidget);
+      expect(find.text('BeAMentor cleared'), findsNothing);
+    });
+
     testWidgets('says so when everyone is verified', (tester) async {
       people.rows.removeAt(0);
       await pump(tester);
@@ -228,6 +275,7 @@ ExpertDashboardRow _row(
   String name, {
   String? expertise,
   bool verified = false,
+  bool clearedKnown = true,
 }) => ExpertDashboardRow(
   userId: id,
   fullName: name,
@@ -235,6 +283,26 @@ ExpertDashboardRow _row(
   details: {'expertise': ?expertise},
   beamentorSubmittedAt: DateTime(2026, 12, 1),
   verifiedAt: verified ? DateTime(2026, 12, 2) : null,
+  clearedKnown: clearedKnown,
+);
+
+ExpertDashboardRow _copy(
+  ExpertDashboardRow r, {
+  DateTime? verifiedAt,
+  DateTime? clearedAt,
+  bool keepCleared = true,
+}) => ExpertDashboardRow(
+  userId: r.userId,
+  fullName: r.fullName,
+  email: r.email,
+  details: r.details,
+  beamentorSubmittedAt: r.beamentorSubmittedAt,
+  verifiedAt: verifiedAt ?? r.verifiedAt,
+  clearedAt: keepCleared ? (clearedAt ?? r.clearedAt) : clearedAt,
+  clearedByName: (keepCleared ? (clearedAt ?? r.clearedAt) : clearedAt) == null
+      ? null
+      : 'Sam',
+  clearedKnown: r.clearedKnown,
 );
 
 class _FakePeople extends SamplePeopleRepository {
@@ -244,6 +312,7 @@ class _FakePeople extends SamplePeopleRepository {
   final List<ExpertDashboardRow> rows;
   final Map<String, List<PublicExpert>> sessionExperts;
   final List<String> verified = [];
+  final List<(String, bool)> clearedCalls = [];
 
   @override
   Future<List<ExpertDashboardRow>> expertDashboard() async => [...rows];
@@ -252,14 +321,18 @@ class _FakePeople extends SamplePeopleRepository {
   Future<bool> verifyExpert(String userId) async {
     verified.add(userId);
     final i = rows.indexWhere((r) => r.userId == userId);
-    final r = rows[i];
-    rows[i] = ExpertDashboardRow(
-      userId: r.userId,
-      fullName: r.fullName,
-      email: r.email,
-      details: r.details,
-      beamentorSubmittedAt: r.beamentorSubmittedAt,
-      verifiedAt: DateTime(2026, 12, 3),
+    rows[i] = _copy(rows[i], verifiedAt: DateTime(2026, 12, 3));
+    return true;
+  }
+
+  @override
+  Future<bool> setBeamentorCleared(String userId, bool cleared) async {
+    clearedCalls.add((userId, cleared));
+    final i = rows.indexWhere((r) => r.userId == userId);
+    rows[i] = _copy(
+      rows[i],
+      clearedAt: cleared ? DateTime(2026, 12, 4) : null,
+      keepCleared: false,
     );
     return true;
   }

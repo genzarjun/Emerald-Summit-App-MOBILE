@@ -103,6 +103,9 @@ class SamplePeopleRepository implements PeopleRepository {
   Future<bool> verifyExpert(String userId) async => false;
 
   @override
+  Future<bool> setBeamentorCleared(String userId, bool cleared) async => false;
+
+  @override
   Future<bool> adminEditExpert(
     String userId,
     String fullName,

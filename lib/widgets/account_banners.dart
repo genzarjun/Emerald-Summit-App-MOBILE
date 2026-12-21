@@ -81,9 +81,7 @@ class _AccountBannersState extends State<AccountBanners>
             if (showBeamentor)
               _Banner(
                 icon: Icons.schedule,
-                text:
-                    '$beamentorBannerText You will get a notification once '
-                    'it is verified.',
+                text: beamentorBannerText,
                 amber: true,
                 onClose: () =>
                     appState.dismissBanner(beamentorBannerDismissedKey),

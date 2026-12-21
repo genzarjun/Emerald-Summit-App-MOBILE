@@ -195,7 +195,7 @@ String expertTrackNotice(String trackTitle, {bool verified = true}) => verified
           'experts.'
     : 'Your profile will be visible to students on the $trackTitle page, its '
           'discipline page and our Experts page once a Summit organizer '
-          'verifies your BeAMentor clearance. Until then, only you can see your '
+          'verifies your expert profile. Until then, only you can see your '
           'card on the track page.';
 
 /// [expertTrackNotice] for the sign-up step, where several tracks are picked.
@@ -205,12 +205,12 @@ String expertTracksNotice({bool verified = true}) => verified
           'recognize all our experts.'
     : 'Your profile will be visible to students on the pages of the tracks '
           'you pick, their discipline pages and our Experts page once a Summit '
-          'organizer verifies your BeAMentor clearance.';
+          'organizer verifies your expert profile.';
 
 /// "Only you can see your card…" under an unverified expert's own card.
 const ownExpertCardNote =
     'Only you can see your card. It shows to everyone '
-    'once a Summit organizer verifies your BeAMentor clearance.';
+    'once a Summit organizer verifies your expert profile.';
 
 /// A LinkedIn profile or company link written out in full
 /// ("https://www.linkedin.com/in/x"), or null when [raw] isn't one.
@@ -274,11 +274,14 @@ const beamentorPastExpert =
     'and tick the box. Not sure? Sign in to BeAMentor and check that EHS shows '
     'in My Activities.';
 
-/// The banner an expert sees while their BeAMentor clearance waits for an
-/// organizer.
+/// The banner an expert sees after ticking BeAMentor, while their expert
+/// profile waits for an organizer to verify it. Verifying the profile is not
+/// BeAMentor clearance, which organizers tick separately and the expert never
+/// sees (expert_beamentor_cleared.sql).
 const beamentorBannerText =
-    'BeAMentor submitted. It is waiting to be '
-    'verified by a Summit organizer.';
+    'BeAMentor submitted. A Summit organizer will '
+    'check your expert profile next. You will get a notification once your '
+    'profile is verified.';
 
 /// The banner an approved expert in no track sees.
 const expertNoTrackBannerText =
@@ -293,7 +296,9 @@ const expertNoTrackBannerDismissedKey = 'expert_no_track_banner_dismissed';
 // ---- Expert verification (organizers) ----------------------------------------
 
 /// One expert in Expert verification (`fetch_expert_dashboard`): only experts
-/// who ticked BeAMentor, so each is Verified or Not verified.
+/// who ticked BeAMentor, so each is Verified or Not verified. Separately an
+/// organizer can tick BeAMentor cleared, only for their own tracking
+/// ([clearedAt], expert_beamentor_cleared.sql).
 class ExpertDashboardRow {
   const ExpertDashboardRow({
     required this.userId,
@@ -304,6 +309,9 @@ class ExpertDashboardRow {
     this.beamentorSubmittedAt,
     this.verifiedAt,
     this.verifiedByName,
+    this.clearedAt,
+    this.clearedByName,
+    this.clearedKnown = false,
   });
 
   final String userId;
@@ -315,7 +323,15 @@ class ExpertDashboardRow {
   final DateTime? verifiedAt;
   final String? verifiedByName;
 
+  /// When an organizer ticked BeAMentor cleared; null when not ticked.
+  final DateTime? clearedAt;
+  final String? clearedByName;
+
+  /// False before expert_beamentor_cleared.sql runs: the tick is hidden.
+  final bool clearedKnown;
+
   bool get verified => verifiedAt != null;
+  bool get cleared => clearedAt != null;
   String? get title => _text(details['title']);
   String? get company => _text(details['company']);
   String? get expertise => _text(details['expertise']);
@@ -341,6 +357,9 @@ class ExpertDashboardRow {
       beamentorSubmittedAt: submitted,
       verifiedAt: verified,
       verifiedByName: _text(r['verified_by_name']),
+      clearedAt: at(r['beamentor_cleared_at']),
+      clearedByName: _text(r['cleared_by_name']),
+      clearedKnown: r.containsKey('beamentor_cleared_at'),
     );
   }
 }

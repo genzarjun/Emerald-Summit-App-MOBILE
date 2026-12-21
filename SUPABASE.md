@@ -812,6 +812,26 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     still found its account, one letter returned nothing, and a non-admin was
     refused. Run on the live database Dec 20, 2026: the function is security
     definer, signed-in users can call it and signed-out visitors cannot.)*
+87. `supabase/expert_beamentor_cleared.sql`: **Verify and BeAMentor
+    cleared are two separate checks** (website Expert verification and the
+    app's, Dec 20, 2026). Verify keeps `beamentor_verified_at` (the expert's
+    profile and details look legit; it still puts them on the public pages)
+    and its notice is now "Your expert profile is verified", saying it is
+    not their BeAMentor clearance. New columns `beamentor_cleared_at` /
+    `beamentor_cleared_by`, guarded like the other `beamentor_*` columns;
+    `set_beamentor_cleared(user, cleared)` (admins only, no notice, logs
+    `beamentor_cleared` / `beamentor_uncleared`); `fetch_expert_dashboard()`
+    gains `beamentor_cleared_at` and `cleared_by_name` (dropped and
+    recreated, since its columns change). The first run ticks BeAMentor
+    cleared for experts already verified, who were checked on BeAMentor
+    under the old rule; a re-run ticks nobody again. Run after
+    `expert_beamentor.sql` and `activity_log_setup.sql`. Safe to re-run.
+    *(Tested Dec 20, 2026 in a rolled-back transaction on the live database:
+    the 2 verified experts were ticked, a non-admin was refused, an expert
+    writing the column on their own profile changed nothing, tick and untick
+    sent no notice, Verify left the tick off and sent the new notice, the
+    activity log got both entries, and running the file twice ticked nobody
+    extra. Not run on the live database yet.)*
 88. `supabase/roster_no_tests_no_removal_block.sql`: **rosters leave out
     test accounts, and removing someone no longer blocks them** (Dec 20,
     2026). `fetch_session_roster` skips every account on

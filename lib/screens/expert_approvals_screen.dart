@@ -11,10 +11,14 @@ import '../widgets/expert_track_picker.dart';
 
 /// Organizers' Expert verification (website `ExpertApprovalsPage.tsx`): every
 /// expert who ticked BeAMentor, in Not verified and Verified tabs, with their
-/// photo, title, company, LinkedIn and tracks. **Verify** confirms their
-/// BeAMentor clearance (which puts them on the public pages and sends "Your
-/// BeAMentor clearance is verified"), **Edit profile** changes any field and
-/// **Edit tracks** sets the tracks they serve in. The RPCs are admin-only.
+/// photo, title, company, LinkedIn and tracks. Two separate checks (Dec 20,
+/// 2026): **Verify** confirms their profile and details look legit (which puts
+/// them on the public pages and sends "Your expert profile is verified", a
+/// notice that says it is not their BeAMentor clearance), and **BeAMentor
+/// cleared** is a tick only for the organizers' tracking, with no notice
+/// (`set_beamentor_cleared`, hidden until expert_beamentor_cleared.sql runs).
+/// **Edit profile** changes any field and **Edit tracks** sets the tracks
+/// they serve in. The RPCs are admin-only.
 class ExpertApprovalsScreen extends StatefulWidget {
   const ExpertApprovalsScreen({super.key});
 
@@ -76,10 +80,10 @@ class _ExpertApprovalsScreenState extends State<ExpertApprovalsScreen> {
       builder: (ctx) => AlertDialog(
         title: Text('Verify ${_nameOf(r)}?'),
         content: const Text(
-          'Check BeAMentor first: EHS should show in their '
-          'My Activities with a clearance level. Verifying puts their '
-          'profile on the track, discipline and Experts pages, and tells '
-          'them it is verified.',
+          'Verify when their profile and details look legit. It puts their '
+          'profile on the track, discipline and Experts pages, and they get '
+          'a notification that their profile is verified. It tells them this '
+          'is not their BeAMentor clearance: tick BeAMentor cleared for that.',
         ),
         actions: [
           TextButton(
@@ -115,6 +119,34 @@ class _ExpertApprovalsScreenState extends State<ExpertApprovalsScreen> {
           content: Text(
             "Couldn't verify. Check your connection and try "
             'again.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy.remove(r.userId));
+    }
+  }
+
+  Future<void> _setCleared(ExpertDashboardRow r, bool cleared) async {
+    setState(() => _busy.add(r.userId));
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final done = await peopleRepository.setBeamentorCleared(
+        r.userId,
+        cleared,
+      );
+      HapticFeedback.selectionClick();
+      if (!done) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('${_nameOf(r)} is no longer an expert.')),
+        );
+      }
+      await _load();
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Couldn't save that. Check your connection and try again.",
           ),
         ),
       );
@@ -214,6 +246,7 @@ class _ExpertApprovalsScreenState extends State<ExpertApprovalsScreen> {
                         tracks: _tracks[r.userId] ?? const [],
                         busy: _busy.contains(r.userId),
                         onVerify: () => _verify(r),
+                        onCleared: (v) => _setCleared(r, v),
                         onEdit: () => _editProfile(r),
                         onTracks: () => _editTracks(r),
                       ),
@@ -231,6 +264,7 @@ class _ExpertRowCard extends StatelessWidget {
     required this.tracks,
     required this.busy,
     required this.onVerify,
+    required this.onCleared,
     required this.onEdit,
     required this.onTracks,
   });
@@ -239,6 +273,7 @@ class _ExpertRowCard extends StatelessWidget {
   final List<ExpertTrack> tracks;
   final bool busy;
   final VoidCallback onVerify;
+  final ValueChanged<bool> onCleared;
   final VoidCallback onEdit;
   final VoidCallback onTracks;
 
@@ -331,9 +366,29 @@ class _ExpertRowCard extends StatelessWidget {
             ),
             if (r.verified && r.verifiedByName != null)
               Text(
-                'Verified by ${r.verifiedByName}',
+                'Profile verified by ${r.verifiedByName}',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
+                ),
+              ),
+            if (r.clearedKnown)
+              CheckboxListTile(
+                value: r.cleared,
+                onChanged: busy ? null : (v) => onCleared(v == true),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: const Text('BeAMentor cleared'),
+                subtitle: Text(
+                  r.cleared
+                      ? [
+                          if (r.clearedByName != null)
+                            'Ticked by ${r.clearedByName}.',
+                          'Only organizers see this.',
+                        ].join(' ')
+                      : 'Tick once BeAMentor shows EHS in their My '
+                            'Activities. Only organizers see this; they are '
+                            'not told.',
                 ),
               ),
             const SizedBox(height: 10),
