@@ -831,7 +831,10 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     writing the column on their own profile changed nothing, tick and untick
     sent no notice, Verify left the tick off and sent the new notice, the
     activity log got both entries, and running the file twice ticked nobody
-    extra. Not run on the live database yet.)*
+    extra. Run on the live database Dec 20, 2026: the 2 verified experts are
+    ticked, `set_beamentor_cleared` is security definer, signed-in users can
+    call it and signed-out visitors cannot, and `fetch_expert_dashboard`
+    returns the two new columns.)*
 88. `supabase/roster_no_tests_no_removal_block.sql`: **rosters leave out
     test accounts, and removing someone no longer blocks them** (Dec 20,
     2026). `fetch_session_roster` skips every account on
