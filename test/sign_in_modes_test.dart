@@ -47,10 +47,16 @@ class _Auth implements AuthService {
   Future<void> signOut() async {}
 }
 
-Future<_Auth> _setUp() async {
+/// [_Auth] with Google sign-in on.
+class _GoogleAuth extends _Auth {
+  @override
+  bool get supportsGoogleSignIn => true;
+}
+
+Future<_Auth> _setUp({bool google = false}) async {
   await getIt.reset();
   await configureBackend();
-  final auth = _Auth();
+  final auth = google ? _GoogleAuth() : _Auth();
   getIt
     ..unregister<AuthService>()
     ..registerSingleton<AuthService>(auth);
@@ -68,7 +74,9 @@ void main() {
   testWidgets('sign in reaches an existing account only', (tester) async {
     final auth = await _setUp();
     await tester.pumpWidget(
-      const MaterialApp(home: SignInScreen(role: SummitRole.participant)),
+      const MaterialApp(
+        home: SignInScreen(role: SummitRole.participant, emailCode: true),
+      ),
     );
     expect(find.text('Sign in as Participant'), findsOneWidget);
     await _sendCode(tester, 'known@example.com');
@@ -82,7 +90,9 @@ void main() {
   testWidgets('a new email from sign in is offered sign up', (tester) async {
     final auth = await _setUp();
     await tester.pumpWidget(
-      const MaterialApp(home: SignInScreen(role: SummitRole.parentSpectator)),
+      const MaterialApp(
+        home: SignInScreen(role: SummitRole.parentSpectator, emailCode: true),
+      ),
     );
     await _sendCode(tester, 'new@example.com');
     expect(find.text('No account found'), findsOneWidget);
@@ -108,7 +118,11 @@ void main() {
     final auth = await _setUp();
     await tester.pumpWidget(
       const MaterialApp(
-        home: SignInScreen(role: SummitRole.volunteer, signUp: true),
+        home: SignInScreen(
+          role: SummitRole.volunteer,
+          signUp: true,
+          emailCode: true,
+        ),
       ),
     );
     expect(appState.pendingSignUpRole, SummitRole.volunteer);
@@ -116,10 +130,34 @@ void main() {
     expect(auth.requests.single.create, isTrue);
   });
 
+  testWidgets('role screens hide the email code by default', (tester) async {
+    await _setUp(google: true);
+    await tester.pumpWidget(
+      const MaterialApp(home: SignInScreen(role: SummitRole.participant)),
+    );
+    expect(find.text('Email me a code'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(
+      find.text('Continue with Google, using the email on your account.'),
+      findsOneWidget,
+    );
+
+    // Organizer sign in keeps it: test accounts sign in through that box.
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SignInScreen(key: ValueKey(2), role: SummitRole.admin),
+      ),
+    );
+    expect(find.text('Email me a code'), findsOneWidget);
+  });
+
   testWidgets('sign in and sign up link to each other', (tester) async {
     await _setUp();
     await tester.pumpWidget(
-      const MaterialApp(home: SignInScreen(role: SummitRole.expert)),
+      const MaterialApp(
+        home: SignInScreen(role: SummitRole.expert, emailCode: true),
+      ),
     );
     expect(find.text('New to the Summit?'), findsOneWidget);
     await tester.ensureVisible(find.text('Sign up'));

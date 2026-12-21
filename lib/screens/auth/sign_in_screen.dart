@@ -6,6 +6,14 @@ import '../../backend/backend.dart';
 import '../../backend/service_locator.dart';
 import '../../models/user_profile.dart';
 
+/// Whether role sign-in and sign-up screens offer the emailed code.
+///
+/// Turned off for now (Dec 20, 2026): those screens show only Google (and
+/// LinkedIn for experts). The code flow is all still here; set this back to
+/// true to bring the email box back. Organizer sign in keeps it either way,
+/// because test accounts sign in through that box.
+const bool kEmailCodeSignIn = false;
+
 /// Passwordless email sign-in (email one-time code, via the backend seam).
 ///
 /// Opened from the "How are you joining the Summit?" screen for one [role],
@@ -26,10 +34,19 @@ import '../../models/user_profile.dart';
 /// password box instead of an emailed code, and the shared test-account
 /// password signs straight in (see the dev-login function).
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key, this.role, this.signUp = false, this.onBack});
+  const SignInScreen({
+    super.key,
+    this.role,
+    this.signUp = false,
+    this.onBack,
+    this.emailCode = kEmailCodeSignIn,
+  });
 
   final SummitRole? role;
   final bool signUp;
+
+  /// Offer the emailed code on a role screen (see [kEmailCodeSignIn]).
+  final bool emailCode;
 
   /// Back to the role list; null hides the back button.
   final VoidCallback? onBack;
@@ -55,6 +72,18 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _noAccount = false;
 
   bool get _isOrganizer => widget.role == SummitRole.admin;
+
+  /// Google or LinkedIn is on offer here.
+  bool get _hasOtherSignIn =>
+      authService.supportsGoogleSignIn || _offerLinkedIn;
+
+  /// The email box (and its code) shows. Organizer sign in and the no-role
+  /// screen always keep it, and so does any screen with nothing else to offer.
+  bool get _showEmailCode =>
+      widget.emailCode ||
+      _isOrganizer ||
+      widget.role == null ||
+      !_hasOtherSignIn;
 
   /// Whether an email code may create a new account.
   bool get _createAccount => widget.role == null || _signingUp || _isOrganizer;
@@ -427,6 +456,16 @@ class _SignInScreenState extends State<SignInScreen> {
           'needed.';
     }
     if (_isOrganizer) return 'For Summit organizers and test accounts.';
+    if (!_showEmailCode) {
+      final services = _offerLinkedIn && authService.supportsGoogleSignIn
+          ? 'LinkedIn or Google'
+          : _offerLinkedIn
+          ? 'LinkedIn'
+          : 'Google';
+      return _signingUp
+          ? 'Continue with $services, then tell us a bit about yourself.'
+          : 'Continue with $services, using the email on your account.';
+    }
     return _signingUp
         ? 'Continue with Google or your email, then tell us a bit about '
               'yourself.'
@@ -465,46 +504,53 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   Widget _emailPhase(ThemeData theme) {
+    final showEmail = _showEmailCode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _emailController,
-          enabled: !_busy,
-          keyboardType: TextInputType.emailAddress,
-          autofillHints: const [AutofillHints.email],
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _busy ? null : _sendCode(),
-          decoration: const InputDecoration(
-            labelText: 'Email',
-            hintText: 'you@example.com',
-            prefixIcon: Icon(Icons.alternate_email),
-            border: OutlineInputBorder(),
+        if (showEmail) ...[
+          TextField(
+            controller: _emailController,
+            enabled: !_busy,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _busy ? null : _sendCode(),
+            decoration: const InputDecoration(
+              labelText: 'Email',
+              hintText: 'you@example.com',
+              prefixIcon: Icon(Icons.alternate_email),
+              border: OutlineInputBorder(),
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: _busy ? null : _sendCode,
-          child: _busy ? const _ButtonSpinner() : const Text('Email me a code'),
-        ),
-        if (authService.supportsGoogleSignIn || _offerLinkedIn) ...[
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              const Expanded(child: Divider()),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  'or',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _busy ? null : _sendCode,
+            child: _busy
+                ? const _ButtonSpinner()
+                : const Text('Email me a code'),
+          ),
+        ],
+        if (_hasOtherSignIn) ...[
+          if (showEmail) ...[
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                const Expanded(child: Divider()),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'or',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              ),
-              const Expanded(child: Divider()),
-            ],
-          ),
-          const SizedBox(height: 20),
+                const Expanded(child: Divider()),
+              ],
+            ),
+            const SizedBox(height: 20),
+          ],
           if (_offerLinkedIn) ...[
             FilledButton.icon(
               onPressed: _busy ? null : _signInWithLinkedIn,
