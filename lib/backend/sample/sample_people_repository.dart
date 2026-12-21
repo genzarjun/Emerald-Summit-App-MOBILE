@@ -129,4 +129,7 @@ class SamplePeopleRepository implements PeopleRepository {
 
   @override
   Future<void> setAuthFlag(String key) async => _metadata[key] = true;
+
+  @override
+  Future<void> refreshAuthMetadata() async {}
 }

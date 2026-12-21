@@ -1044,8 +1044,9 @@ Times, time display and clash checks are unchanged. Setting the constant to
     runs only the sign-up on demo data (no Supabase). Pick a role, or let
     Archie ask; a switch fills in the name as Google or LinkedIn would. After
     the questions it shows the Code of Conduct, then a summary with "Try
-    another role". It skips BeAMentor and Pick your tracks. Dev only; the app
-    never opens it. Tests: `test/archie_signup_test.dart`.
+    another role". Experts go on to BeAMentor and Pick your tracks (demo
+    tracks), as in the real app. Dev only; the app never opens it. Tests:
+    `test/archie_signup_test.dart`.
 - **Archie chat** (`kArchieChatEnabled` in
   [archie_coming_screen.dart](lib/screens/archie_coming_screen.dart), off):
   the Archie tab shows "Archie is coming". The chat code is unchanged; set it
@@ -1919,7 +1920,14 @@ the website-only list at the end. Tick an item off here when it lands.
   select one that suits your schedule." with **Explore tracks** (opens
   Explore); it hides once they serve in a track, and the X is remembered on
   the account (`expert_no_track_banner_dismissed` in auth user metadata,
-  like the BeAMentor banner's flag). In Expert
+  like the BeAMentor banner's flag). Both banners are
+  [account_banners.dart](lib/widgets/account_banners.dart) and use the
+  website's flags, so an X on either one closes the banner on both. The
+  session's copy of the metadata only updates when its token refreshes (up
+  to an hour), so since Dec 20, 2026 the banners read the account again
+  (`PeopleRepository.refreshAuthMetadata`, a `getUser` call, experts only)
+  when Home opens and each time the app comes back to the front. Tests:
+  `test/account_banners_test.dart`. In Expert
   verification each card lists the expert's tracks, and **Edit tracks**
   opens the same picker for the admin; Save sets the whole list at once (a
   move is one save) and the expert gets a **Your tracks changed** notice.
@@ -2886,7 +2894,7 @@ has it too since Nov 14, 2026; see below.
   were taken out on the website, so leave them out in the app too); once
   closed it never comes back on any device (the website saves
   `beamentor_banner_dismissed: true` in the account's auth user_metadata;
-  the app should read the same flag). Admins' **Expert approvals** became
+  the app reads the same flag; see Pick your tracks above). Admins' **Expert approvals** became
   **Expert verification**, with two tabs, Not verified and Verified (only
   experts who ticked BeAMentor, so every expert in the app is one or the
   other), the photo, title and company,

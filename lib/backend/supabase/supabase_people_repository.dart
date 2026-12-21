@@ -255,9 +255,27 @@ class SupabasePeopleRepository implements PeopleRepository {
     }
   }
 
+  /// Metadata read straight from the server by [refreshAuthMetadata]. The
+  /// signed-in session's copy only updates when its token refreshes.
+  Map<String, dynamic>? _serverMetadata;
+  String? _serverMetadataUser;
+
   @override
-  Map<String, dynamic> get authMetadata =>
-      _client.auth.currentUser?.userMetadata ?? const {};
+  Map<String, dynamic> get authMetadata {
+    final user = _client.auth.currentUser;
+    if (user == null) return const {};
+    final fromServer = _serverMetadataUser == user.id ? _serverMetadata : null;
+    // Banner flags only ever turn on, so a flag in either copy counts.
+    return {...?fromServer, ...user.userMetadata ?? const {}};
+  }
+
+  @override
+  Future<void> refreshAuthMetadata() async {
+    final user = (await _client.auth.getUser()).user;
+    if (user == null) return;
+    _serverMetadata = user.userMetadata;
+    _serverMetadataUser = user.id;
+  }
 
   @override
   Future<void> setAuthFlag(String key) async {

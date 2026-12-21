@@ -82,7 +82,12 @@ class _PreviewState extends State<_Preview> {
           return ArchieOnboardingScreen(key: ValueKey(_run));
         }
         if (appState.needsCodeOfConduct) return const CodeOfConductScreen();
-        if (appState.needsBeamentor) return const BeAMentorScreen();
+        // The demo account has no BeAMentor flag, so send experts through
+        // it here; ticking it opens Pick your tracks, as in the real app.
+        final p = appState.profile!;
+        if (p.role == SummitRole.expert && p.beamentorSubmittedAt == null) {
+          return const BeAMentorScreen();
+        }
         if (appState.expertTrackPickPending && appState.isExpert) {
           return const ExpertTracksScreen();
         }

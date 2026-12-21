@@ -1388,6 +1388,11 @@ abstract interface class PeopleRepository {
   /// Sets one auth user-metadata flag to true.
   Future<void> setAuthFlag(String key);
 
+  /// Reads the account's metadata from the server again, so a flag set on
+  /// the website (a banner closed there) shows here without waiting for the
+  /// next sign-in refresh, which can be an hour away.
+  Future<void> refreshAuthMetadata();
+
   /// The backend's base URL, for checking photo addresses. Null in sample mode.
   String? get photoBase;
 }

@@ -2,14 +2,53 @@ import 'package:flutter/material.dart';
 
 import '../app_navigation.dart';
 import '../app_state.dart';
+import '../backend/service_locator.dart';
 import '../models/people.dart';
 
 /// The banners an expert sees at the top of Home, like the website's
 /// `BeamentorBanner` and `ExpertNoTrackBanner`: BeAMentor waiting for an
 /// organizer, and no track picked yet. Each X is saved on the account (auth
 /// user metadata), so it stays closed on every device and on the website.
-class AccountBanners extends StatelessWidget {
+///
+/// The account is read again when Home opens and each time the app comes
+/// back to the front, so a banner closed on the website goes away here too.
+class AccountBanners extends StatefulWidget {
   const AccountBanners({super.key});
+
+  @override
+  State<AccountBanners> createState() => _AccountBannersState();
+}
+
+class _AccountBannersState extends State<AccountBanners>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  /// Only experts see these banners, so only they need the extra read.
+  Future<void> _refresh() async {
+    if (!appState.isExpert) return;
+    try {
+      await peopleRepository.refreshAuthMetadata();
+    } catch (_) {
+      return; // Offline: keep what the session already had.
+    }
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
