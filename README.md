@@ -1846,7 +1846,8 @@ the website-only list at the end. Tick an item off here when it lands.
   expertise, the About (six lines, then See more / See less in place only
   when it is longer), and **Serving as an expert in** with each track as a
   tile, not a bullet (the discipline's icon in its color, the track name,
-  the discipline under it, an arrow; opens the track). A small LinkedIn icon
+  the discipline under it, an arrow; opens the track; left out on a track
+  page, since that is the track). A small LinkedIn icon
   in the card's top right corner opens their LinkedIn when they attached it.
   The See more profile popup is gone, since the card shows the whole public
   profile. The count lines are gone too ("N experts are sharing their time
