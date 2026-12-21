@@ -183,7 +183,7 @@ extension SummitRoleX on SummitRole {
   ///
   /// Kept deliberately minimal: we only collect what the summit actually uses.
   /// Volunteers and admins give a number for day-of coordination (shared in
-  /// the volunteer hub); experts give a one-line bio (and optionally a number
+  /// the volunteer hub); experts give a bio (and optionally a number
   /// we'll only use day-of); parents/spectators may give a school.
   ///
   /// TODO(volunteer-subtypes): tailor these per [VolunteerSubtype] once the
@@ -293,9 +293,9 @@ extension SummitRoleX on SummitRole {
                 hint: 'e.g. Robotics, Bioengineering'),
             ProfileField(
                 key: 'bio',
-                label: 'Short bio',
+                label: 'Bio',
                 required: true,
-                lines: 2,
+                lines: 4,
                 hints: [
                   'I am a freelance graphic designer who builds brand identities for startups',
                   'I am a robotics engineer who designs warehouse automation systems',

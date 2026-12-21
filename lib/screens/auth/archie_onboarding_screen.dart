@@ -132,9 +132,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
           'title' => "What's your job title?",
           'company' => 'Where do you work?',
           'expertise' => "What's your area of expertise?",
-          'bio' =>
-            'Tell students a little about yourself, in a sentence or '
-                'two.',
+          'bio' => 'Tell students about yourself. Please enter your bio.',
           _ => f.label,
         };
     }
@@ -531,7 +529,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
           keyboardType: f.lines > 1 ? TextInputType.multiline : f.keyboard,
           inputFormatters: f.inputFormatters,
           minLines: f.lines,
-          maxLines: math.max(f.lines, f.key == 'bio' ? 5 : 1),
+          maxLines: math.max(f.lines, f.key == 'bio' ? 10 : 1),
           textCapitalization: f.keyboard == TextInputType.text
               ? TextCapitalization.sentences
               : TextCapitalization.none,

@@ -913,8 +913,8 @@ primary-colored.
   Collection is kept minimal: participants give school + grade (required) and
   an optional mobile; volunteers give a mobile number and an optional
   **student ID** (digits only, goes on the hours sheet); experts give area
-  of expertise + a required one-line bio (the placeholder cycles through
-  example bios) and an optional mobile, noted as used only to reach them
+  of expertise + a required bio (a full bio, not one line; the placeholder
+  cycles through example bios) and an optional mobile, noted as used only to reach them
   day-of; admins give a mobile number (required), an optional student ID and
   an optional grade; parents/spectators give an optional school.
   **School is a dropdown** ([school_picker.dart](lib/widgets/school_picker.dart))
@@ -1046,6 +1046,9 @@ Times, time display and clash checks are unchanged. Setting the constant to
     the shared `SchoolPicker`, so Edit profile and the one-page form match.
   - The expert headshot screen says they can skip it "and add one later in
     the 'Edit profile' section of the app."
+  - The bio screen asks "Tell students about yourself. Please enter your
+    bio." It's a full bio, not a one-liner: the field is called **Bio**
+    (was "Short bio") and its box is 4 lines tall, growing to 10.
   - Multi-line answers (the expert bio) use the multi-line keyboard. Before
     this, debug builds showed a red error screen on the bio step.
   - The website has the same sign-up since Dec 20, 2026
