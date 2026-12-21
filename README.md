@@ -1979,8 +1979,11 @@ the website-only list at the end. Tick an item off here when it lands.
     catalog is never picked. Nothing is saved about the choice; it only
     decides where the screen opens. Tests:
     `test/expert_discipline_match_test.dart`,
-    `test/expert_track_pick_test.dart`. The website's page is unchanged
-    (one list of every track).
+    `test/expert_track_pick_test.dart`. The website's page works the same
+    since Dec 20, 2026 (`src/components/DisciplineTrackPicker.tsx`, with the
+    word list ported to `src/models/expertDiscipline.ts`; keep the two lists
+    in step). Both say "Pick the tracks you'd like to serve in as an expert.
+    You can always change this later."
   An approved expert in no track sees a dismissible banner at the top of the
   app: "You haven't selected a track to serve as an expert in yet. Please
   select one that suits your schedule." with **Explore tracks** (opens

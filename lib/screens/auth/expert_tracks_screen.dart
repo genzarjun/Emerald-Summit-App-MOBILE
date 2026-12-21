@@ -362,8 +362,7 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
       const SizedBox(height: 4),
       Text(
         "Pick the tracks you'd like to serve in as an expert. You can "
-        "change them later on each track's page, and a Summit organizer "
-        'can adjust them for you.',
+        'always change this later.',
         style: theme.textTheme.bodyMedium?.copyWith(
           color: scheme.onSurfaceVariant,
           height: 1.45,
