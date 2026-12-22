@@ -79,9 +79,14 @@ class DisciplineVibe {
     required this.flowColors,
     required this._entrance,
     this.mark,
+    this.brightness = Brightness.dark,
   });
 
-  /// Page canvas. Always dark: each discipline is its own little world.
+  /// Dark, except the daytime version from [by].
+  final Brightness brightness;
+
+  /// Page canvas. Discipline and track pages are always dark: each is its own
+  /// little world. Pick your tracks follows the light or dark setting ([by]).
   final Color background;
 
   /// Cards and raised panels on [background].
@@ -106,8 +111,100 @@ class DisciplineVibe {
   /// the discipline row is drawn instead.
   final DuotoneIconData? mark;
 
-  Color get text => const Color(0xFFF2F5F7);
-  Color get textDim => const Color(0xFFB9C2CC);
+  bool get _day => brightness == Brightness.light;
+
+  Color get text => _day ? const Color(0xFF16211C) : const Color(0xFFF2F5F7);
+  Color get textDim => _day ? const Color(0xFF4F5B63) : const Color(0xFFB9C2CC);
+
+  /// The page under the cards: by day the palest tint, so text in [accent]
+  /// reads on it.
+  Color get page => _day ? surface : background;
+
+  /// Cards on [page].
+  Color get card => _day ? Colors.white : surface;
+
+  /// Text and checks on [accent].
+  Color get onAccent => _day ? Colors.white : background;
+
+  /// Small highlighted text on [background] or a tint of [accent], where the
+  /// daytime accents are too light to read.
+  Color get onTint => _day ? text : accent;
+
+  /// Glints and stars in the artwork.
+  Color get highlight => _day ? accent : Colors.white;
+
+  /// This discipline in light or dark. The daytime colors are the website's
+  /// (`LIGHT` in its `src/models/verseVibes.ts`).
+  DisciplineVibe by(Brightness brightness) =>
+      brightness == Brightness.dark ? this : _byDay[this] ?? this;
+
+  static final Map<DisciplineVibe, DisciplineVibe> _byDay = {
+    techVerse: techVerse._light(
+      0xFFCDEBF5,
+      0xFFF3FAFD,
+      0xFF0B7F88,
+      0xFF2F5FA8,
+      [0xFF119DA4, 0xFF254F93, 0xFF6D9DC5, 0xFF3FBFB8],
+    ),
+    ventureVerse: ventureVerse._light(
+      0xFFFFE0C4,
+      0xFFFFF8F0,
+      0xFFB84F17,
+      0xFFC98A1E,
+      [0xFFFFA552, 0xFFE0A43A, 0xFFBA5624, 0xFF7A3A4E],
+    ),
+    bioSphere: bioSphere._light(
+      0xFFE6EEBF,
+      0xFFFAFCEC,
+      0xFF5F7012,
+      0xFF9A7F3C,
+      [0xFF8C9C2A, 0xFFB6C454, 0xFFC2A866, 0xFF6E7D1B],
+    ),
+    novaSphere: novaSphere._light(
+      0xFFCDEDD9,
+      0xFFF2FBF5,
+      0xFF0C7A42,
+      0xFFB0605B,
+      [0xFF3FB06A, 0xFF329F5B, 0xFF0C8346, 0xFFD19A97],
+    ),
+    civicVerse: civicVerse._light(
+      0xFFEEDDE9,
+      0xFFFCF7FA,
+      0xFF7E3F6B,
+      0xFF93753A,
+      [0xFFC2A86B, 0xFF824C71, 0xFF4A2545, 0xFFA86F95],
+    ),
+    imagineX: imagineX._light(0xFFDCDFF8, 0xFFF7F7FE, 0xFF4F5AA6, 0xFF805D93, [
+      0xFFA6B1E1,
+      0xFF6F7CC4,
+      0xFFB4869F,
+      0xFF805D93,
+    ]),
+    emerald: emerald._light(0xFFD0EEDD, 0xFFF3FBF7, 0xFF0C7A55, 0xFF1E3A6B, [
+      0xFF34D399,
+      0xFF1E3A6B,
+      0xFF14B8A6,
+    ]),
+  };
+
+  DisciplineVibe _light(
+    int background,
+    int surface,
+    int accent,
+    int accent2,
+    List<int> flowColors,
+  ) => DisciplineVibe(
+    brightness: Brightness.light,
+    background: Color(background),
+    surface: Color(surface),
+    accent: Color(accent),
+    accent2: Color(accent2),
+    motif: motif,
+    flow: flow,
+    flowColors: [for (final c in flowColors) Color(c)],
+    entrance: _entrance,
+    mark: mark,
+  );
 
   /// Plays this discipline's entrance haptic (a short tap pattern).
   Future<void> playEntrance() async {
@@ -128,23 +225,23 @@ class DisciplineVibe {
 
   static final Map<DisciplineVibe, ThemeData> _themes = {};
 
-  /// A dark theme in this discipline's colors for its page and sheets.
+  /// A theme in this discipline's colors for its page and sheets.
   ThemeData get theme => _themes.putIfAbsent(this, () {
-    final base = EmeraldTheme.dark();
+    final base = _day ? EmeraldTheme.light() : EmeraldTheme.dark();
     final scheme = base.colorScheme.copyWith(
       primary: accent,
-      onPrimary: background,
-      primaryContainer: Color.lerp(surface, accent, .35),
+      onPrimary: onAccent,
+      primaryContainer: Color.lerp(surface, accent, _day ? .18 : .35),
       onPrimaryContainer: text,
       secondary: accent2,
-      onSecondary: background,
-      secondaryContainer: Color.lerp(surface, accent, .28),
+      onSecondary: onAccent,
+      secondaryContainer: Color.lerp(surface, accent, _day ? .14 : .28),
       onSecondaryContainer: text,
       tertiary: accent2,
-      surface: surface,
+      surface: card,
       onSurface: text,
       onSurfaceVariant: textDim,
-      surfaceContainerLowest: background,
+      surfaceContainerLowest: _day ? card : background,
       surfaceContainerLow: surface,
       surfaceContainer: Color.lerp(surface, accent, .08),
       surfaceContainerHigh: Color.lerp(surface, accent, .12),
@@ -153,19 +250,22 @@ class DisciplineVibe {
     );
     return base.copyWith(
       colorScheme: scheme,
-      scaffoldBackgroundColor: background,
+      scaffoldBackgroundColor: page,
       appBarTheme: base.appBarTheme.copyWith(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         foregroundColor: text,
+        systemOverlayStyle: _day
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: accent,
-        foregroundColor: background,
+        foregroundColor: onAccent,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: accent),
       chipTheme: ChipThemeData(
-        backgroundColor: surface,
+        backgroundColor: card,
         selectedColor: accent,
         side: WidgetStateBorderSide.resolveWith(
           (states) => states.contains(WidgetState.selected)
@@ -174,8 +274,7 @@ class DisciplineVibe {
         ),
         labelStyle: TextStyle(
           color: WidgetStateColor.resolveWith(
-            (states) =>
-                states.contains(WidgetState.selected) ? background : text,
+            (states) => states.contains(WidgetState.selected) ? onAccent : text,
           ),
           fontWeight: FontWeight.w600,
         ),

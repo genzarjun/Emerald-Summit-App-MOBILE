@@ -41,14 +41,6 @@ GradeBlock? participationGradeBlock(String? grade, bool allowEighthGraders) {
   return GradeBlock.middleSchoolNotAllowed;
 }
 
-/// The note under a greyed-out Participate, like the website's.
-String gradeBlockNote(GradeBlock block) => switch (block) {
-  GradeBlock.eighthGradeNotAllowed =>
-    "This track isn't open to 8th graders. You can spectate it.",
-  GradeBlock.middleSchoolNotAllowed =>
-    'Participating is for high schoolers. You can spectate.',
-};
-
 /// Grade columns in reading order: numbers ascending, then Other, then blank.
 int compareGrades(String a, String b) {
   int rank(String g) =>

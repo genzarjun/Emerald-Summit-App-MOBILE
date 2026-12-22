@@ -34,12 +34,15 @@ Future<void> signIn(Map<String, dynamic> details) async {
   await appState.loadSchedule();
 }
 
-Future<void> open(WidgetTester tester) async {
+Future<void> open(WidgetTester tester, {bool dark = false}) async {
   tester.view.physicalSize = const Size(800, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(theme: EmeraldTheme.light(), home: const PickTracksScreen()),
+    MaterialApp(
+      theme: dark ? EmeraldTheme.dark() : EmeraldTheme.light(),
+      home: const PickTracksScreen(),
+    ),
   );
   await settle(tester);
 }
@@ -139,7 +142,7 @@ void main() {
     // In a BioSphere screen, the diagram itself stays emerald.
     expect(
       Theme.of(tester.element(find.text('How the Summit works'))).colorScheme,
-      DisciplineVibe.emerald.theme.colorScheme,
+      DisciplineVibe.emerald.by(Brightness.light).theme.colorScheme,
     );
 
     // They can still choose another.
@@ -149,6 +152,47 @@ void main() {
     await tester.tap(find.text('TechVerse'));
     await settle(tester);
     expect(find.text('Tracks in TechVerse'), findsOneWidget);
+  });
+
+  testWidgets('follows the light or dark setting', (tester) async {
+    await tester.runAsync(() => signIn({'expertise': 'Genetics'}));
+    for (final brightness in Brightness.values) {
+      await open(tester, dark: brightness == Brightness.dark);
+      for (final text in ['How the Summit works', 'Tracks in BioSphere']) {
+        final context = tester.element(find.text(text));
+        expect(Theme.of(context).brightness, brightness, reason: text);
+      }
+    }
+  });
+
+  test('daytime text reads on its background in every discipline', () {
+    double contrast(Color a, Color b) {
+      final x = a.computeLuminance() + .05, y = b.computeLuminance() + .05;
+      return x > y ? x / y : y / x;
+    }
+
+    for (final dark in [
+      DisciplineVibe.techVerse,
+      DisciplineVibe.ventureVerse,
+      DisciplineVibe.bioSphere,
+      DisciplineVibe.novaSphere,
+      DisciplineVibe.civicVerse,
+      DisciplineVibe.imagineX,
+      DisciplineVibe.emerald,
+    ]) {
+      final v = dark.by(Brightness.light);
+      expect(v.brightness, Brightness.light);
+      for (final (text, under) in [
+        (v.text, v.background),
+        (v.textDim, v.background),
+        (v.textDim, v.page),
+        (v.accent, v.page),
+        (v.accent, v.card),
+        (v.onAccent, v.accent),
+      ]) {
+        expect(contrast(text, under), greaterThan(4.5), reason: '$v $text');
+      }
+    }
   });
 
   testWidgets('asks when the answers fit more than one discipline', (
@@ -257,7 +301,13 @@ void main() {
         await tester.runAsync(() => signInAs(role.id));
         await open(tester);
         expect(find.text('Which discipline interests you most?'), findsOne);
-        expect(find.textContaining('Participate: Take part'), findsOne);
+        expect(
+          find.textContaining(
+            'Participate: Take part in the activity, present your project, '
+            'and engage.',
+          ),
+          findsOne,
+        );
         expect(find.textContaining('Spectate: Watch'), findsOne);
         final track = free();
         await pickOne(tester, track);
@@ -327,18 +377,18 @@ void main() {
       expect(appState.participationOf(track.id), ParticipationType.spectator);
     });
 
-    testWidgets('an 8th grader sees why a track is only for spectating', (
-      tester,
-    ) async {
-      await tester.runAsync(() => signInAs('participant', grade: '8'));
-      await open(tester);
-      await pickOne(tester, free());
-      expect(
-        find.text("This track isn't open to 8th graders. You can spectate it."),
-        findsOne,
-      );
-      expect(find.text('Continue to the app'), findsOne);
-    });
+    testWidgets(
+      'an 8th grader spectates where they cannot participate, with no switch',
+      (tester) async {
+        await tester.runAsync(() => signInAs('participant', grade: '8'));
+        await open(tester);
+        await pickOne(tester, free());
+        expect(find.text("You'll spectate this track."), findsOne);
+        expect(find.text('Participate'), findsNothing);
+        expect(find.textContaining('8th grade'), findsNothing);
+        expect(find.text('Continue to the app'), findsOne);
+      },
+    );
 
     testWidgets('the switch fits a small phone with large text', (
       tester,

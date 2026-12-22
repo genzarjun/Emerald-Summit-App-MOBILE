@@ -462,15 +462,9 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                 ),
               ),
             for (final m in modes)
-              if (m == AddMode.participate && s.spectateOnly)
+              if (m == AddMode.participate &&
+                  (s.spectateOnly || gradeBlock != null))
                 const SizedBox.shrink()
-              else if (m == AddMode.participate && gradeBlock != null)
-                ListTile(
-                  enabled: false,
-                  leading: Icon(m.icon),
-                  title: Text(m.title),
-                  subtitle: Text(gradeBlockNote(gradeBlock)),
-                )
               else if (m == AddMode.participate && s.participationClosed)
                 ListTile(
                   enabled: false,
@@ -1088,7 +1082,7 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                 ),
               _InfoRow(icon: Icons.groups, text: current.seatsLabel),
               // An 8th-grade participant sees whether they can participate.
-              if (appState.isEighthGradeParticipant)
+              if (appState.isEighthGradeParticipant && !current.spectateOnly)
                 current.allowEighthGraders
                     ? const Padding(
                         padding: EdgeInsets.only(top: 4, bottom: 6),
@@ -1098,10 +1092,8 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                         ),
                       )
                     : const _InfoRow(
-                        icon: Icons.info_outline,
-                        text:
-                            "Not open to 8th graders for participating. "
-                            'You can spectate it.',
+                        icon: Icons.visibility_outlined,
+                        text: 'You can spectate this track.',
                       ),
               if (current.participantDeadline != null || widget.canEdit) ...[
                 const SizedBox(height: 12),

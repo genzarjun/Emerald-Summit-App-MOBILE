@@ -51,6 +51,7 @@ class Scene3D {
     this.yaw = 0,
     this.pitch = -.35,
     this.distance = 5,
+    this.glow = 1,
   }) : _cy = math.cos(yaw),
        _sy = math.sin(yaw),
        _cp = math.cos(pitch),
@@ -59,6 +60,10 @@ class Scene3D {
   final Offset center;
   final double scale;
   final double yaw, pitch, distance;
+
+  /// How strong the glow around lights is. By day it is faint: a full one
+  /// looks like a smudge on a pale background.
+  final double glow;
   final double _cy, _sy, _cp, _sp;
   final List<_Prim> _prims = [];
 
@@ -255,7 +260,7 @@ class Scene3D {
               Paint()
                 ..shader = RadialGradient(
                   colors: [
-                    p.color.withValues(alpha: .35 * p.color.a),
+                    p.color.withValues(alpha: .35 * glow * p.color.a),
                     p.color.withValues(alpha: 0),
                   ],
                 ).createShader(Rect.fromCircle(center: c, radius: r * 3)),
@@ -291,7 +296,7 @@ class Scene3D {
               c,
               p.size * (2.5 + p.glow),
               Paint()
-                ..color = p.color.withValues(alpha: .22 * p.color.a)
+                ..color = p.color.withValues(alpha: .22 * glow * p.color.a)
                 ..maskFilter = MaskFilter.blur(BlurStyle.normal, p.size * 1.5),
             );
           }
@@ -411,6 +416,8 @@ class WorldPainter extends CustomPainter {
   final bool compact;
   final Alignment? focus;
 
+  double get _glow => vibe.brightness == Brightness.light ? .25 : 1;
+
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
@@ -472,6 +479,7 @@ class WorldPainter extends CustomPainter {
   // ---- TechVerse: a server rack with blinking blades -----------------------
   void _rack(Canvas canvas, Offset at, double s, double t) {
     final sc = Scene3D(
+      glow: _glow,
       center: at,
       scale: s * .55,
       yaw: -.55 + .35 * math.sin(t * .35),
@@ -521,7 +529,13 @@ class WorldPainter extends CustomPainter {
 
   // ---- VentureVerse: a business district -----------------------------------
   void _city(Canvas canvas, Offset at, double s, double t) {
-    final sc = Scene3D(center: at, scale: s * .52, yaw: t * .16, pitch: -.5);
+    final sc = Scene3D(
+      glow: _glow,
+      center: at,
+      scale: s * .52,
+      yaw: t * .16,
+      pitch: -.5,
+    );
     final ground = Color.lerp(vibe.background, vibe.surface, .7)!;
     sc.poly(
       const [
@@ -647,7 +661,13 @@ class WorldPainter extends CustomPainter {
 
   // ---- BioSphere: a DNA double helix with falling leaves -------------------
   void _helix(Canvas canvas, Offset at, double s, double t) {
-    final sc = Scene3D(center: at, scale: s * .62, yaw: .3, pitch: -.12);
+    final sc = Scene3D(
+      glow: _glow,
+      center: at,
+      scale: s * .62,
+      yaw: .3,
+      pitch: -.12,
+    );
     const pairs = 20;
     V3? lastA, lastB;
     for (var i = 0; i < pairs; i++) {
@@ -700,7 +720,7 @@ class WorldPainter extends CustomPainter {
       canvas.drawCircle(
         p,
         .6 + _seeds[i + 190] * 1.1,
-        Paint()..color = Colors.white.withValues(alpha: .55 * tw),
+        Paint()..color = vibe.highlight.withValues(alpha: .55 * tw),
       );
     }
     for (var k = 0; k < 2; k++) {
@@ -722,8 +742,8 @@ class WorldPainter extends CustomPainter {
           Paint()
             ..shader = LinearGradient(
               colors: [
-                Colors.white.withValues(alpha: 0),
-                Colors.white.withValues(alpha: .9 * (1 - p)),
+                vibe.highlight.withValues(alpha: 0),
+                vibe.highlight.withValues(alpha: .9 * (1 - p)),
               ],
             ).createShader(Rect.fromPoints(tail, head))
             ..strokeWidth = 1.6
@@ -731,7 +751,13 @@ class WorldPainter extends CustomPainter {
         );
       }
     }
-    final sc = Scene3D(center: at, scale: s * .6, yaw: t * .1, pitch: -.3);
+    final sc = Scene3D(
+      glow: _glow,
+      center: at,
+      scale: s * .6,
+      yaw: t * .1,
+      pitch: -.3,
+    );
     // The Earth: ocean, land turning with it, and a thin atmosphere.
     const earthR = .42;
     sc.ball(const V3(0, 0, 0), earthR, const Color(0xFF2F6FD6), glow: .6);
@@ -782,7 +808,13 @@ class WorldPainter extends CustomPainter {
 
   // ---- CivicVerse: a round temple with a dome -------------------------------
   void _temple(Canvas canvas, Offset at, double s, double t) {
-    final sc = Scene3D(center: at, scale: s * .62, yaw: t * .14, pitch: -.32);
+    final sc = Scene3D(
+      glow: _glow,
+      center: at,
+      scale: s * .62,
+      yaw: t * .14,
+      pitch: -.32,
+    );
     final stone = Color.lerp(const Color(0xFFE8E2D4), vibe.accent, .15)!;
     final shade = Color.lerp(stone, vibe.surface, .25)!;
     sc.cylinder(const V3(0, 0, 0), 1.0, -.9, -.82, shade, sides: 28);
@@ -848,6 +880,7 @@ class WorldPainter extends CustomPainter {
       );
     }
     final sc = Scene3D(
+      glow: _glow,
       center: at,
       scale: s * .62,
       yaw: .7 + .3 * math.sin(t * .22),
@@ -935,7 +968,13 @@ class WorldPainter extends CustomPainter {
 
   // ---- Later disciplines: a cut emerald --------------------------------------
   void _emerald(Canvas canvas, Offset at, double s, double t) {
-    final sc = Scene3D(center: at, scale: s * .7, yaw: t * .4, pitch: -.4);
+    final sc = Scene3D(
+      glow: _glow,
+      center: at,
+      scale: s * .7,
+      yaw: t * .4,
+      pitch: -.4,
+    );
     List<V3> octagon(double w, double d, double y) {
       final c = w * .3, e = d * .3;
       return [

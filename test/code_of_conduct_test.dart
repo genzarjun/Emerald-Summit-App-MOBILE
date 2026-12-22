@@ -151,7 +151,7 @@ void main() {
       );
       await tester.pump();
       expect(find.byType(EighthGradeBadge), findsNothing);
-      expect(find.textContaining('Not open to 8th graders'), findsOneWidget);
+      expect(find.text('You can spectate this track.'), findsOneWidget);
     });
   });
 

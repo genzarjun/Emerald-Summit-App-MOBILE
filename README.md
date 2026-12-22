@@ -1027,7 +1027,9 @@ Times, time display and clash checks are unchanged. Setting the constant to
   screen shows only Google (and LinkedIn for experts), with no email box.
   The code flow is all still there. Organizer sign in keeps the email box
   either way, because test accounts sign in through it, and a screen with
-  no Google or LinkedIn falls back to it.
+  no Google or LinkedIn falls back to it. It is off while email moves to a
+  new Resend account ([SUPABASE.md §3d](SUPABASE.md)). Turn it on here and
+  on the website together, once a code sent through the new account arrives.
 - **Archie sign-up** (`kArchieSignUpEnabled` in
   [archie_onboarding_screen.dart](lib/screens/auth/archie_onboarding_screen.dart),
   on): Archie asks the sign-up questions one per screen with a progress bar.
@@ -1392,8 +1394,10 @@ test/widget_test.dart       Widget tests
       Resend email, sign-in codes included, comes from **Emerald Summit '27
       App** <`app@ehsacademics.org`> (set in the SMTP settings and the
       `BUG_REPORT_FROM` secret, 2026-11-14); steps in
-      [SUPABASE.md §3d](SUPABASE.md). The Workspace notes below are kept for
-      history. Hard-won setup notes:
+      [SUPABASE.md §3d](SUPABASE.md). **In progress (2026-12-22):** moving to
+      a new Resend account on the Pro plan (50,000 emails a month, no daily
+      cap); the new key is not in Supabase yet. The Workspace notes below are
+      kept for history. Hard-won setup notes:
       - New free-tier projects can only edit email templates once custom SMTP
         is on (also needed for production — the built-in email service is
         test-only and rate-limited).
@@ -1997,7 +2001,11 @@ the website-only list at the end. Tick an item off here when it lands.
     people new to the Summit: 1. Choose a discipline, 2. Choose some tracks,
     3. Make your own schedule, each with a small picture in the disciplines'
     colors and an arrow to the next. The step they are on is outlined. The
-    frames, outline and arrows stay emerald in every discipline. It is
+    frames, outline and arrows stay emerald in every discipline. The whole
+    screen follows the light or dark setting (it used to be always dark):
+    `DisciplineVibe.by(brightness)` gives each discipline's daytime colors,
+    the same as the website's `LIGHT` in `src/models/verseVibes.ts`.
+    Discipline and track pages are still always dark. It is
     hidden while registration is closed. The website shows the same diagram
     there and in its landing page's Disciplines section
     (`src/components/HowTheSummitWorks.tsx`); keep the words in step.
@@ -2017,11 +2025,15 @@ the website-only list at the end. Tick an item off here when it lands.
     - **Participate or Spectate.** Under each track they tick is a switch.
       Participants, volunteers and organizers start on **Participate** and
       can switch any track to **Spectate**. Spectators have no switch: every
-      pick is a spectator seat. A track they can't participate in is set to
+      pick is a spectator seat. A track nobody can participate in is set to
       Spectate with the reason under it: spectate only, participant sign-up
-      closed, not open to their grade, or past `max_participating`. The rules
+      closed, or past `max_participating`. The rules
       are in [track_joins.dart](lib/models/track_joins.dart), and
       `register_for_session` checks them again.
+    - **8th graders** can pick any track. Where they can't participate, the
+      track is a spectator seat with no switch: it says "You'll spectate this
+      track." and Participate isn't shown. Where the track is open to them
+      they get the switch like anyone else.
     - **Project questions.** **Continue** opens the usual registration form
       for each track they participate in, one after another ("Register (1 of
       2)"). Tracks with their questions off are skipped. **Spectate instead**
@@ -2031,9 +2043,10 @@ the website-only list at the end. Tick an item off here when it lands.
       lists why. After a lost connection, the tracks not saved stay ticked.
     - **Skip for now** is always there. While registration is closed the step
       only says so. Changing role later does not bring it back.
-    - **How the Summit works** explains the choice in step 2 (Participate:
-      take part, solo or with a team; Spectate: watch and follow along), with
-      a person and an eye in the picture. Experts and spectators don't see
+    - **How the Summit works** explains the choice in step 2 ("Participate:
+      Take part in the activity, present your project, and engage." and
+      "Spectate: Watch and follow along. No project needed."), with a person
+      and an eye in the picture. Experts and spectators don't see
       that part, since they have no such choice.
     - Tests: `test/pick_tracks_test.dart`, `test/track_joins_test.dart`. The
       website's page is `/pick-tracks` (`src/pages/PickTracksPage.tsx`, rules
@@ -2301,10 +2314,10 @@ the website-only list at the end. Tick an item off here when it lands.
     can register to participate, the same as high schoolers." and, when it's
     unticked on a session that had it, "8th graders who already registered
     stay registered."
-  - Add to my day: grey out **Participate** for a grade-8 account on a
-    session without the box ("This session isn't open to 8th graders. You can
-    spectate it.") and for 7th grade and below everywhere ("Participating is
-    for high schoolers. You can spectate."). Where the box is ticked, an 8th
+  - Add to my day: leave out **Participate** for a grade-8 account on a
+    session without the box, and for 7th grade and below everywhere, so
+    Spectate is the only choice (it was greyed out with a reason until
+    Dec 22, 2026). Where the box is ticked, an 8th
     grader sees the normal sheet. Map the two errors to: "This session isn't
     open to 8th graders for participating. You can still add it as a
     spectator." and "Participating is for high schoolers, and 8th graders in
@@ -2640,7 +2653,7 @@ has it too since Nov 14, 2026; see below.
   `allow_eighth_graders` carry an **Open to 8th grade** badge on the
   discipline page (with a note under **Tracks**), in the app's Discover
   search, and on the session page; the session page of any other track says
-  "Not open to 8th graders for participating. You can spectate it."
+  "You can spectate this track." (reworded Dec 22, 2026)
   (`AppState.isEighthGradeParticipant`, the website's
   `isEighthGradeParticipant` in registration.ts).
 - [x] **Role names: Spectator and Expert.** The website renamed "Parent /
@@ -2714,7 +2727,8 @@ has it too since Nov 14, 2026; see below.
     [bug-report-email](supabase/functions/bug-report-email/index.ts) Edge
     Function (deployed Nov 14, 2026; sends through Resend as
     Emerald Summit '27 App <`app@ehsacademics.org`>, every ticket to
-    `support@ehsacademics.org`); SUPABASE.md step 63 and §3d. Upload screenshots to
+    `support@ehsacademics.org`; moving to a new Resend account, see §3d);
+    SUPABASE.md step 63 and §3d. Upload screenshots to
     the private `bug_report_screenshots` bucket at
     `<user_id>/<report_id>/<n>.<ext>` (the app picks `report_id`, a UUID),
     then call `submit_bug_report(p_id, p_kind, p_name, p_description,
@@ -3545,8 +3559,8 @@ PR so they aren't missed):**
   - If the OAuth consent screen is ever put back in Testing, only listed test
     users can sign in.
 - Consider turning on Auth CAPTCHA (Turnstile or hCaptcha). A public page that
-  sends sign-in codes will get bots, and the emails go out through the org's
-  Google Workspace SMTP. If it's turned on, the app needs an update too, so
+  sends sign-in codes will get bots, and the emails count against the org's
+  Resend quota. If it's turned on, the app needs an update too, so
   agree on it first.
 
 **Auth flow** (port of [auth_gate.dart](lib/screens/auth/auth_gate.dart) and

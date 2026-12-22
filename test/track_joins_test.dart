@@ -86,6 +86,15 @@ void main() {
   test('an 8th grader participates only where the track allows it', () {
     expect(types([track('a'), track('b', eighth: true)], grade: '8'), [s, p]);
     expect(types([track('b', eighth: true)], grade: '7'), [s]);
+    // Where they can't, there is no switch and no reason; where they can,
+    // they choose like anyone else.
+    final joins = trackJoins(
+      [track('a'), track('chat', spectateOnly: true), track('b', eighth: true)],
+      role: SummitRole.participant,
+      grade: '8',
+    );
+    expect(joins.map((j) => j.choice), [false, false, true]);
+    expect(joins.map((j) => j.block), [null, null, null]);
   });
 
   test('past the cap the rest spectate; switching one frees a place', () {

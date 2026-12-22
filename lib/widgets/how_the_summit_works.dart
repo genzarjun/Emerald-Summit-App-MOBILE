@@ -13,7 +13,8 @@ import 'discipline_vibe.dart';
 /// tracks step explains participating and spectating, except to experts and
 /// spectators, who have no such choice. The
 /// small pictures use the disciplines' own colors; the frames, outline and
-/// arrows stay emerald whatever discipline the screen is in.
+/// arrows stay emerald whatever discipline the screen is in. It is light by
+/// day and dark by night, like the screen around it.
 ///
 /// The website has the same diagram with the same words
 /// (`src/components/HowTheSummitWorks.tsx`, `src/models/howItWorks.ts`),
@@ -56,7 +57,7 @@ class HowTheSummitWorks extends StatelessWidget {
   Widget build(BuildContext context) {
     if (disciplines.isEmpty) return const SizedBox.shrink();
     return Theme(
-      data: DisciplineVibe.emerald.theme,
+      data: DisciplineVibe.emerald.by(Theme.of(context).brightness).theme,
       child: Builder(builder: _diagram),
     );
   }
@@ -66,7 +67,8 @@ class HowTheSummitWorks extends StatelessWidget {
     final n = disciplines.length;
     final count = n < _numbers.length ? _numbers[n] : '$n';
     final d = chosen ?? disciplines.first;
-    final vibe = DisciplineVibe.of(d);
+    final brightness = theme.brightness;
+    final vibe = DisciplineVibe.of(d).by(brightness);
     final other = disciplines.firstWhere((x) => x.id != d.id, orElse: () => d);
     final expert = role == SummitRole.expert;
     final joins = choosesHowToJoin(role);
@@ -75,7 +77,7 @@ class HowTheSummitWorks extends StatelessWidget {
         'Choose a discipline',
         'The Summit has $count, each covering a different field. Start with '
             '${expert ? 'the one closest to your work' : 'the one you like most'}.',
-        _disciplines(d),
+        _disciplines(d, brightness),
       ),
       (
         'Choose some tracks',
@@ -91,7 +93,7 @@ class HowTheSummitWorks extends StatelessWidget {
         'Make your own schedule',
         'Your tracks go on your schedule for the day. You can '
             '${expert ? 'add others to watch, from any discipline' : 'mix tracks from any discipline'}.',
-        _schedule(theme, vibe, DisciplineVibe.of(other)),
+        _schedule(theme, vibe, DisciplineVibe.of(other).by(brightness)),
       ),
     ];
     return Column(
@@ -147,8 +149,8 @@ class HowTheSummitWorks extends StatelessWidget {
                           theme,
                           Icons.person_outline,
                           'Participate',
-                          'Take part, solo or with a team. Most tracks ask '
-                              'about your project.',
+                          'Take part in the activity, present your project, '
+                              'and engage.',
                         ),
                         _join(
                           theme,
@@ -205,7 +207,7 @@ class HowTheSummitWorks extends StatelessWidget {
       );
 
   /// Every discipline in its color, one of them chosen.
-  Widget _disciplines(Discipline d) => Column(
+  Widget _disciplines(Discipline d, Brightness brightness) => Column(
     children: [
       for (var row = 0; row * 2 < disciplines.length; row++) ...[
         if (row > 0) const SizedBox(height: 6),
@@ -216,7 +218,7 @@ class HowTheSummitWorks extends StatelessWidget {
                 if (col > 0) const SizedBox(width: 6),
                 Expanded(
                   child: row * 2 + col < disciplines.length
-                      ? _tile(disciplines[row * 2 + col], d)
+                      ? _tile(disciplines[row * 2 + col], d, brightness)
                       : const SizedBox.shrink(),
                 ),
               ],
@@ -227,8 +229,8 @@ class HowTheSummitWorks extends StatelessWidget {
     ],
   );
 
-  Widget _tile(Discipline x, Discipline d) {
-    final v = DisciplineVibe.of(x);
+  Widget _tile(Discipline x, Discipline d, Brightness brightness) {
+    final v = DisciplineVibe.of(x).by(brightness);
     final on = x.id == d.id;
     return Container(
       alignment: Alignment.center,
@@ -236,7 +238,7 @@ class HowTheSummitWorks extends StatelessWidget {
         color: on ? v.accent : v.accent.withValues(alpha: .28),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: on ? Icon(Icons.check, size: 14, color: v.background) : null,
+      child: on ? Icon(Icons.check, size: 14, color: v.onAccent) : null,
     );
   }
 
@@ -250,7 +252,7 @@ class HowTheSummitWorks extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 5),
             decoration: BoxDecoration(
-              color: v.surface,
+              color: v.card,
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
                 color: v.accent.withValues(alpha: on ? .75 : .25),
@@ -269,7 +271,7 @@ class HowTheSummitWorks extends StatelessWidget {
                     ),
                   ),
                   child: on
-                      ? Icon(Icons.check, size: 9, color: v.background)
+                      ? Icon(Icons.check, size: 9, color: v.onAccent)
                       : null,
                 ),
                 const SizedBox(width: 5),
@@ -312,7 +314,7 @@ class HowTheSummitWorks extends StatelessWidget {
                         color: x.accent,
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: _line(x.background.withValues(alpha: .55)),
+                      child: _line(x.onAccent.withValues(alpha: .55)),
                     ),
                   ),
                 ],

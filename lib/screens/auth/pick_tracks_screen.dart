@@ -359,14 +359,16 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
         _start(all);
         final d = _discipline;
         final choosing = _choosing || d == null;
-        final vibe = choosing ? DisciplineVibe.emerald : DisciplineVibe.of(d);
+        // Light by day, dark by night, unlike the discipline pages.
+        final vibe = (choosing ? DisciplineVibe.emerald : DisciplineVibe.of(d))
+            .by(Theme.of(context).brightness);
         final loading = appState.catalogLoading && all.isEmpty;
         return AnimatedTheme(
           data: vibe.theme,
           duration: const Duration(milliseconds: 380),
           child: Builder(
             builder: (context) => Scaffold(
-              backgroundColor: vibe.background,
+              backgroundColor: vibe.page,
               appBar: AppBar(
                 title: Text(_role?.label ?? 'Pick your tracks'),
                 automaticallyImplyLeading: false,
@@ -409,7 +411,7 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
   Widget _closedNote(DisciplineVibe vibe) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: vibe.surface,
+      color: vibe.card,
       borderRadius: BorderRadius.circular(14),
       border: Border.all(color: vibe.accent.withValues(alpha: .25)),
     ),
@@ -431,7 +433,7 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
     // Nothing to choose yet, so don't ask.
     if (!_expert && appState.summitStatus.registrationOpen == false) {
       return _frame(const ValueKey('closed'), [
-        _closedNote(DisciplineVibe.emerald),
+        _closedNote(DisciplineVibe.emerald.by(theme.brightness)),
         const SizedBox(height: 24),
         FilledButton(
           onPressed: _finish,
@@ -669,7 +671,7 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
                           child: Row(
                             children: [
                               DisciplineBadge(
-                                vibe: DisciplineVibe.of(x),
+                                vibe: DisciplineVibe.of(x).by(theme.brightness),
                                 discipline: x,
                                 size: 30,
                               ),
@@ -677,7 +679,9 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
                               Text(
                                 x.name,
                                 style: theme.textTheme.titleSmall?.copyWith(
-                                  color: DisciplineVibe.of(x).accent,
+                                  color: DisciplineVibe.of(x)
+                                      .by(theme.brightness)
+                                      .accent,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -685,7 +689,7 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
                           ),
                         ),
                         for (final s in byTime(x))
-                          tile(s, DisciplineVibe.of(x)),
+                          tile(s, DisciplineVibe.of(x).by(theme.brightness)),
                       ],
                     ],
                   ),
@@ -836,7 +840,7 @@ class _DisciplineHero extends StatelessWidget {
                   child: Text(
                     eyebrow,
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: vibe.accent,
+                      color: vibe.onTint,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -856,7 +860,7 @@ class _DisciplineHero extends StatelessWidget {
                     width: 250,
                     child: Text(
                       discipline.tagline,
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: vibe.textDim,
@@ -881,7 +885,9 @@ class _DisciplineHero extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: vibe.accent2,
+                            color: vibe.brightness == Brightness.light
+                                ? vibe.textDim
+                                : vibe.accent2,
                           ),
                         ),
                       ),
@@ -916,7 +922,7 @@ class _DisciplineChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final vibe = DisciplineVibe.of(discipline);
+    final vibe = DisciplineVibe.of(discipline).by(theme.brightness);
     final tags = [
       if (fits) 'Fits your profile',
       if (current) 'Current',
@@ -943,6 +949,7 @@ class _DisciplineChoice extends StatelessWidget {
               ),
             ),
             child: Stack(
+              alignment: Alignment.centerLeft,
               children: [
                 Positioned.fill(
                   child: ExcludeSemantics(
@@ -968,7 +975,8 @@ class _DisciplineChoice extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+                  // The right side is the artwork's: text wraps before it.
+                  padding: const EdgeInsets.fromLTRB(14, 14, 78, 14),
                   child: Row(
                     children: [
                       DisciplineBadge(
@@ -992,7 +1000,7 @@ class _DisciplineChoice extends StatelessWidget {
                               const SizedBox(height: 2),
                               Text(
                                 discipline.tagline,
-                                maxLines: 2,
+                                maxLines: 4,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: vibe.textDim,
@@ -1022,7 +1030,7 @@ class _DisciplineChoice extends StatelessWidget {
                                         t,
                                         style: theme.textTheme.labelSmall
                                             ?.copyWith(
-                                              color: vibe.accent,
+                                              color: vibe.onTint,
                                               fontWeight: FontWeight.w700,
                                             ),
                                       ),
@@ -1077,6 +1085,7 @@ class _TrackTile extends StatelessWidget {
     final end = times.length > 1 ? times.last : '';
     final minutes = session.endMinutes - session.startMinutes;
     final off = blocked != null;
+    final light = vibe.brightness == Brightness.light;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AnimatedContainer(
@@ -1084,8 +1093,8 @@ class _TrackTile extends StatelessWidget {
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           color: picked
-              ? Color.lerp(vibe.surface, vibe.accent, .16)
-              : vibe.surface,
+              ? Color.lerp(vibe.card, vibe.accent, light ? .08 : .16)
+              : vibe.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: picked
@@ -1188,7 +1197,7 @@ class _TrackTile extends StatelessWidget {
                                 ? Icon(
                                     Icons.check,
                                     size: 16,
-                                    color: vibe.background,
+                                    color: vibe.onAccent,
                                   )
                                 : off
                                 ? Icon(
@@ -1219,8 +1228,9 @@ class _TrackTile extends StatelessWidget {
   }
 }
 
-/// Participate or Spectate, under a picked track. Where they can't
-/// participate, the reason.
+/// Participate or Spectate, under a picked track. Where nobody can
+/// participate, the reason. An 8th grader on a track they can only watch sees
+/// no switch.
 class _JoinSwitch extends StatelessWidget {
   const _JoinSwitch({
     required this.title,
@@ -1237,10 +1247,30 @@ class _JoinSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (!join.choice) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        child: Row(
+          children: [
+            Icon(Icons.visibility_outlined, size: 17, color: vibe.accent),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                "You'll spectate this track.",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: vibe.text,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     Widget option(ParticipationType type, String label, IconData icon) {
       final on = join.type == type;
       final off = type == ParticipationType.participant && join.block != null;
-      final color = on ? vibe.background : vibe.text;
+      final color = on ? vibe.onAccent : vibe.text;
       return Expanded(
         child: Semantics(
           inMutuallyExclusiveGroup: true,

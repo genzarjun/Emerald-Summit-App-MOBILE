@@ -207,7 +207,7 @@ class _MotifPainter extends CustomPainter {
           ..color = color.withValues(alpha: .45)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
       );
-      canvas.drawCircle(b, 1.6, Paint()..color = Colors.white);
+      canvas.drawCircle(b, 1.6, Paint()..color = vibe.highlight);
     }
   }
 
@@ -339,7 +339,7 @@ class _MotifPainter extends CustomPainter {
           .25 + .75 * (.5 + .5 * math.sin(t * (1 + p.speed) + p.phase));
       final color = p.size > .85
           ? (p.flag ? vibe.accent : vibe.accent2)
-          : Colors.white;
+          : vibe.highlight;
       canvas.drawCircle(
         Offset(p.x * w, p.y * h),
         .4 + p.size * (compact ? 1 : 1.4),
@@ -400,8 +400,8 @@ class _MotifPainter extends CustomPainter {
             ..strokeCap = StrokeCap.round
             ..shader = LinearGradient(
               colors: [
-                Colors.white.withValues(alpha: 0),
-                Colors.white.withValues(alpha: (1 - k) * .9),
+                vibe.highlight.withValues(alpha: 0),
+                vibe.highlight.withValues(alpha: (1 - k) * .9),
               ],
             ).createShader(Rect.fromPoints(tail, head)),
         );
@@ -469,7 +469,9 @@ class _MotifPainter extends CustomPainter {
         c,
         r,
         Paint()
-          ..blendMode = BlendMode.plus
+          ..blendMode = vibe.brightness == Brightness.light
+              ? BlendMode.srcOver
+              : BlendMode.plus
           ..shader = RadialGradient(
             colors: [color.withValues(alpha: .2), color.withValues(alpha: 0)],
           ).createShader(Rect.fromCircle(center: c, radius: r)),
