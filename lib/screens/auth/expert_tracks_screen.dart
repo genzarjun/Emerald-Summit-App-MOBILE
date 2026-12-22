@@ -8,6 +8,7 @@ import '../../widgets/discipline_effects.dart';
 import '../../widgets/discipline_vibe.dart';
 import '../../widgets/expert_linkedin.dart';
 import '../../widgets/expert_track_picker.dart';
+import '../../widgets/how_the_summit_works.dart';
 import '../discipline_screen.dart' show DisciplineBadge;
 
 /// The expert's last sign-up step, after BeAMentor: pick the tracks to serve
@@ -21,7 +22,8 @@ import '../discipline_screen.dart' show DisciplineBadge;
 /// and world: the one their tracks are in, or else the one their area of
 /// expertise, job title or bio points to (see [matchExpertDiscipline]). When
 /// the answers point to no single discipline, it asks which fits them first.
-/// Tracks in other disciplines stay one tap away.
+/// Tracks in other disciplines stay one tap away. [HowTheSummitWorks] sits on
+/// top, for experts new to the Summit.
 class ExpertTracksScreen extends StatefulWidget {
   const ExpertTracksScreen({super.key});
 
@@ -281,6 +283,8 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
         : "We couldn't tell from your profile, so pick the one closest to "
               'your work.';
     return _frame(const ValueKey('choose'), [
+      HowTheSummitWorks(disciplines: all, chosen: current, current: 1),
+      const SizedBox(height: 32),
       Text(
         'Which discipline fits you best?',
         style: theme.textTheme.headlineSmall?.copyWith(
@@ -350,6 +354,10 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
     final showOthers = _showOthers ?? pickedElsewhere > 0;
 
     return _frame(ValueKey('tracks-${d.id}'), [
+      if (!closed) ...[
+        HowTheSummitWorks(disciplines: all, chosen: d, current: 2),
+        const SizedBox(height: 28),
+      ],
       _DisciplineHero(discipline: d, vibe: vibe, why: _why),
       Align(
         alignment: Alignment.centerLeft,

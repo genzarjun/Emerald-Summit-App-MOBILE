@@ -1991,6 +1991,15 @@ the website-only list at the end. Tick an item off here when it lands.
     word list ported to `src/models/expertDiscipline.ts`; keep the two lists
     in step). Both say "Pick the tracks you'd like to serve in as an expert.
     You can always change this later."
+  - **How the Summit works (Dec 22, 2026)** sits on top of the screen
+    ([how_the_summit_works.dart](lib/widgets/how_the_summit_works.dart)), for
+    experts new to the Summit: 1. Choose a discipline, 2. Choose some tracks,
+    3. Make your own schedule, each with a small picture in the disciplines'
+    colors and an arrow to the next. The step they are on is outlined. It is
+    hidden while registration is closed. The website shows the same diagram
+    there and in its landing page's Disciplines section
+    (`src/components/HowTheSummitWorks.tsx`); keep the words in step.
+
   An approved expert in no track sees a dismissible banner at the top of the
   app: "You haven't selected a track to serve as an expert in yet. Please
   select one that suits your schedule." with **Explore tracks** (opens

@@ -7,6 +7,7 @@ import 'package:emerald_summit/models/models.dart';
 import 'package:emerald_summit/models/user_profile.dart';
 import 'package:emerald_summit/screens/auth/expert_tracks_screen.dart';
 import 'package:emerald_summit/theme.dart';
+import 'package:emerald_summit/widgets/how_the_summit_works.dart';
 
 /// The discipline worlds never stop moving, so pumpAndSettle would time out.
 Future<void> settle(WidgetTester tester) async {
@@ -132,6 +133,12 @@ void main() {
       findsOneWidget,
     );
 
+    // New to the Summit: the three steps sit on top.
+    expect(find.text('How the Summit works'), findsOneWidget);
+    expect(find.text('1. Choose a discipline'), findsOneWidget);
+    expect(find.text('2. Choose some tracks'), findsOneWidget);
+    expect(find.text('3. Make your own schedule'), findsOneWidget);
+
     // They can still choose another.
     await tester.tap(find.text('Not your discipline? Choose another'));
     await settle(tester);
@@ -164,6 +171,38 @@ void main() {
     await open(tester);
     expect(find.text('Which discipline fits you best?'), findsOneWidget);
     expect(find.textContaining("We couldn't tell"), findsOneWidget);
+    expect(find.text('How the Summit works'), findsOneWidget);
     expect(find.text('Fits your profile'), findsNothing);
+  });
+
+  testWidgets('How the Summit works fits a small phone with large text', (
+    tester,
+  ) async {
+    await tester.runAsync(() => signIn({'expertise': 'Genetics'}));
+    tester.view.physicalSize = const Size(320, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: EmeraldTheme.light(),
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 3000),
+            textScaler: TextScaler.linear(1.6),
+          ),
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: HowTheSummitWorks(
+                disciplines: appState.disciplines,
+                current: 1,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.text('3. Make your own schedule'), findsOneWidget);
   });
 }
