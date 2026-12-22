@@ -192,7 +192,8 @@ extension SummitRoleX on SummitRole {
   /// Shown under the non-volunteer phone fields. True because `profiles` RLS
   /// only lets a user read their own row; the one other reader is the
   /// organizers of sessions they registered for (`fetch_session_roster`).
-  static const _phonePrivacyNote = "Your number won't be shown publicly.";
+  static const _phonePrivacyNote = 'Summit organizers will use it to contact '
+      'you the day of the Summit. It will never be shown publicly.';
 
   /// Shown under the volunteer / admin phone fields: the volunteer hub
   /// (`fetch_volunteer_hub`) lists every volunteer's and admin's number for
@@ -306,8 +307,7 @@ extension SummitRoleX on SummitRole {
             ProfileField(
                 key: 'phone',
                 label: 'Mobile number (optional)',
-                helper: 'Only used to reach you on the day of the Summit if '
-                    'necessary. $_phonePrivacyNote',
+                helper: _phonePrivacyNote,
                 keyboardType: TextInputType.phone),
           ],
         SummitRole.parentSpectator => const [

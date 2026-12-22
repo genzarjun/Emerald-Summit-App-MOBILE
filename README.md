@@ -914,8 +914,7 @@ primary-colored.
   an optional mobile; volunteers give a mobile number and an optional
   **student ID** (digits only, goes on the hours sheet); experts give area
   of expertise + a required bio (a full bio, not one line; the placeholder
-  cycles through example bios) and an optional mobile, noted as used only to reach them
-  day-of; admins give a mobile number (required), an optional student ID and
+  cycles through example bios) and an optional mobile; admins give a mobile number (required), an optional student ID and
   an optional grade; parents/spectators give an optional school.
   **School is a dropdown** ([school_picker.dart](lib/widgets/school_picker.dart))
   of Tri-Valley high schools ([schools.dart](lib/models/schools.dart): Dublin,
@@ -923,7 +922,8 @@ primary-colored.
   text box. The saved value is the school's name; an older typed answer like
   "Dublin High" opens on the listed school, and metrics fold variants
   ("Cal High", "DVHS") into the listed name. The participant
-  and expert phone fields note the number isn't shown publicly (true:
+  and expert phone fields share one note, *"Summit organizers will use it to
+  contact you the day of the Summit. It will never be shown publicly."* (true:
   `profiles` RLS is own-row only; the one other reader is the organizers of
   sessions the person registered for, via the roster profile sheet). The
   volunteer phone field instead says *"Your phone number will be visible to
