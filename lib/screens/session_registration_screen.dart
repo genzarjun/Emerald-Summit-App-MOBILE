@@ -28,12 +28,21 @@ class SessionRegistrationScreen extends StatefulWidget {
     this.editing = false,
     this.initialProject,
     this.initialAnswers = const {},
+    this.progress,
+    this.onSpectate,
   });
 
   final Session session;
   final bool editing;
   final MyProject? initialProject;
   final Map<String, String> initialAnswers;
+
+  /// "1 of 2", when sign-up asks several tracks in a row.
+  final String? progress;
+
+  /// Offers spectating instead, for someone with no project yet (sign-up).
+  /// Called before the screen closes with no result.
+  final VoidCallback? onSpectate;
 
   @override
   State<SessionRegistrationScreen> createState() =>
@@ -268,7 +277,13 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
     final questions = widget.session.participantQuestions;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.editing ? 'Edit my registration' : 'Register'),
+        title: Text(
+          widget.editing
+              ? 'Edit my registration'
+              : widget.progress == null
+              ? 'Register'
+              : 'Register (${widget.progress})',
+        ),
       ),
       body: SafeArea(
         child: ListView(
@@ -379,6 +394,16 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
               icon: const Icon(Icons.check),
               label: Text(widget.editing ? 'Save changes' : 'Confirm & add'),
             ),
+            if (widget.onSpectate != null) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () {
+                  widget.onSpectate!();
+                  Navigator.of(context).pop();
+                },
+                child: const Text('Spectate instead'),
+              ),
+            ],
           ],
         ),
       ),

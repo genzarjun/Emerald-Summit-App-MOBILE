@@ -39,10 +39,28 @@ void main() {
       expect(appState.needsBeamentor, isTrue);
       await appState.markBeamentorSubmitted();
       expect(appState.needsBeamentor, isFalse);
-      expect(appState.expertTrackPickPending, isTrue);
-      appState.finishExpertTrackPick();
-      expect(appState.expertTrackPickPending, isFalse);
+      expect(appState.trackPickPending, isTrue);
+      appState.finishTrackPick();
+      expect(appState.trackPickPending, isFalse);
     });
+  });
+
+  test('a new account picks its tracks next; an edited one does not', () async {
+    UserProfile maya(SummitRole role) => UserProfile(
+      id: 'u1',
+      email: 'maya@example.com',
+      fullName: 'Maya Chen',
+      role: role,
+    );
+    for (final role in SummitRole.values) {
+      appState.profile = maya(role);
+      await appState.completeOnboarding(maya(role));
+      // An expert picks after BeAMentor.
+      expect(appState.trackPickPending, role != SummitRole.expert);
+      appState.finishTrackPick();
+      await appState.updateProfileInfo(fullName: 'Maya C', details: {});
+      expect(appState.trackPickPending, isFalse);
+    }
   });
 
   test('school answers must name a school', () {

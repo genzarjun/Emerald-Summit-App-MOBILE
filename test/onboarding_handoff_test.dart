@@ -9,6 +9,7 @@ import 'package:emerald_summit/backend/service_locator.dart';
 import 'package:emerald_summit/models/user_profile.dart';
 import 'package:emerald_summit/screens/auth/auth_gate.dart';
 import 'package:emerald_summit/screens/auth/onboarding_screen.dart';
+import 'package:emerald_summit/screens/auth/pick_tracks_screen.dart';
 import 'package:emerald_summit/screens/root_nav.dart';
 import 'package:emerald_summit/theme.dart';
 
@@ -63,7 +64,9 @@ void main() {
   });
   tearDown(() => appState.profile = null);
 
-  testWidgets('finishing onboarding lands in the app', (tester) async {
+  testWidgets('finishing onboarding goes to Pick your tracks, then the app', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(375 * 3, 812 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -87,7 +90,11 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, 'Sam Lee');
     await next(); // name
-    for (var i = 0; i < 12 && find.byType(RootNav).evaluate().isEmpty; i++) {
+    for (
+      var i = 0;
+      i < 12 && find.byType(PickTracksScreen).evaluate().isEmpty;
+      i++
+    ) {
       if (find.text('School').evaluate().isNotEmpty) {
         await tester.tap(find.text('School'));
         await tester.pump(const Duration(milliseconds: 500));
@@ -101,6 +108,16 @@ void main() {
       }
       await next();
     }
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(PickTracksScreen), findsOneWidget);
+    expect(find.byType(RootNav), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('Skip for now'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Skip for now'));
     await tester.pump(const Duration(seconds: 1));
 
     expect(tester.takeException(), isNull);

@@ -4,34 +4,46 @@ import 'package:flutter/services.dart';
 import '../../app_state.dart';
 import '../../models/expert_discipline_match.dart';
 import '../../models/models.dart';
+import '../../models/track_joins.dart';
+import '../../models/user_profile.dart';
 import '../../widgets/discipline_effects.dart';
 import '../../widgets/discipline_vibe.dart';
 import '../../widgets/expert_linkedin.dart';
 import '../../widgets/expert_track_picker.dart';
 import '../../widgets/how_the_summit_works.dart';
 import '../discipline_screen.dart' show DisciplineBadge;
+import '../session_registration_screen.dart';
 
-/// The expert's last sign-up step, after BeAMentor: pick the tracks to serve
-/// in, all at once. Each pick goes through register_for_session like a track
-/// page, so the same rules apply (full tracks, time conflicts). The LinkedIn
-/// question a track page asks is asked once here. It can be skipped; tracks
-/// can be changed later on each track page, and an organizer can change them
-/// in Expert verification. Website: `src/pages/ExpertTracksPage.tsx`.
+/// The last sign-up step: pick tracks, all at once. Each pick goes through
+/// register_for_session like a track page, so the same rules apply (full
+/// tracks, time conflicts). It can be skipped, and tracks can be changed
+/// later on each track page.
 ///
-/// It opens in the expert's discipline, drawn in that discipline's colors
-/// and world: the one their tracks are in, or else the one their area of
-/// expertise, job title or bio points to (see [matchExpertDiscipline]). When
-/// the answers point to no single discipline, it asks which fits them first.
+/// Experts come here after BeAMentor and pick the tracks to serve in. The
+/// LinkedIn question a track page asks is asked once here, and an organizer
+/// can change their tracks in Expert verification. It opens in the expert's
+/// discipline, drawn in that discipline's colors and world: the one their
+/// tracks are in, or else the one their area of expertise, job title or bio
+/// points to (see [matchExpertDiscipline]). When the answers point to no
+/// single discipline, it asks which fits them first.
+///
+/// Everyone else comes here right after the sign-up questions (Dec 22, 2026)
+/// and starts by choosing a discipline. Participants, volunteers and
+/// organizers choose Participate or Spectate for each track they tick,
+/// starting on Participate ([trackJoins]); Continue then asks each
+/// participating track's own questions. Spectators spectate every track.
+///
 /// Tracks in other disciplines stay one tap away. [HowTheSummitWorks] sits on
-/// top, for experts new to the Summit.
-class ExpertTracksScreen extends StatefulWidget {
-  const ExpertTracksScreen({super.key});
+/// top, for people new to the Summit. Website:
+/// `src/pages/ExpertTracksPage.tsx` and `src/pages/PickTracksPage.tsx`.
+class PickTracksScreen extends StatefulWidget {
+  const PickTracksScreen({super.key});
 
   @override
-  State<ExpertTracksScreen> createState() => _ExpertTracksScreenState();
+  State<PickTracksScreen> createState() => _PickTracksScreenState();
 }
 
-class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
+class _PickTracksScreenState extends State<PickTracksScreen> {
   late Set<String> _picked = {for (final s in appState.myExpertSessions) s.id};
   bool _saving = false;
   String? _error;
@@ -47,7 +59,32 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
   bool _choosing = false;
   bool? _showOthers;
 
-  void _finish() => appState.finishExpertTrackPick();
+  /// What someone who isn't an expert switched a track to, and their answers
+  /// to the questions of the tracks they participate in.
+  final Map<String, ParticipationType> _choices = {};
+  final Map<String, RegistrationFormResult> _forms = {};
+
+  SummitRole? get _role => appState.profile?.role;
+  bool get _expert => _role == SummitRole.expert;
+
+  void _finish() => appState.finishTrackPick();
+
+  /// How each picked track is joined, in the order they were picked.
+  List<TrackJoin> get _joins {
+    final byId = {for (final s in appState.allSessions) s.id: s};
+    return trackJoins(
+      [for (final id in _picked) ?byId[id]],
+      role: _role,
+      choices: _choices,
+      grade: appState.profile?.details['grade']?.toString(),
+      cap: appState.maxParticipating,
+      participating: appState.participatingCount,
+    );
+  }
+
+  bool _asks(TrackJoin j) =>
+      j.type == ParticipationType.participant &&
+      j.session.registrationAsksAnything;
 
   static String _keyOf(Discipline d) => d.id.toLowerCase();
 
@@ -64,6 +101,7 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
   void _start(List<Discipline> all) {
     if (_started || all.isEmpty) return;
     _started = true;
+    if (!_expert) return; // They choose a discipline first.
     final mine = appState.myExpertSessions;
     if (mine.isNotEmpty) {
       final d = _find(all, mine.first.disciplineId.toLowerCase());
@@ -121,7 +159,112 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
     });
   }
 
+  /// Everyone but experts: asks each participating track's questions, then
+  /// adds every pick. Tracks already on their day are left alone.
+  Future<void> _join() async {
+    if (_picked.isEmpty) return _finish();
+    setState(() {
+      _error = null;
+      _problems = const [];
+    });
+    final asking = _joins.where(_asks).toList();
+    for (final (i, j) in asking.indexed) {
+      final s = j.session;
+      if (_forms.containsKey(s.id)) continue;
+      var spectate = false;
+      final form = await Navigator.of(context).push(
+        MaterialPageRoute<RegistrationFormResult>(
+          fullscreenDialog: true,
+          builder: (_) => SessionRegistrationScreen(
+            session: s,
+            progress: asking.length > 1 ? '${i + 1} of ${asking.length}' : null,
+            onSpectate: () => spectate = true,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (spectate) {
+        setState(() => _choices[s.id] = ParticipationType.spectator);
+      } else if (form == null) {
+        return; // Back to the picks; the answers so far are kept.
+      } else {
+        _forms[s.id] = form;
+      }
+    }
+    final joins = _joins;
+    // Spectating one can free a place under the cap for another, whose
+    // questions have not been asked yet.
+    if (joins.any((j) => _asks(j) && !_forms.containsKey(j.session.id))) {
+      return _join();
+    }
+    setState(() => _saving = true);
+    final failed = <String>[];
+    final tried = <String>{};
+    final codes = <(String, String)>[];
+    var lost = false;
+    try {
+      for (final j in joins) {
+        final s = j.session;
+        // Toggling a track they already have would remove it.
+        if (appState.isRegistered(s.id)) {
+          tried.add(s.id);
+          continue;
+        }
+        final form = _asks(j) ? _forms[s.id] : null;
+        final res = await appState.toggle(
+          s,
+          type: j.type,
+          answers: form?.answers ?? const {},
+          project: form?.project,
+        );
+        tried.add(s.id);
+        if (res.outcome == AddOutcome.added) {
+          if (res.teamCode case final code?) codes.add((s.title, code));
+          continue;
+        }
+        failed.add(
+          '${s.title}: ${switch (res.outcome) {
+            AddOutcome.full => 'This track is full.',
+            AddOutcome.conflict => res.conflictingTitle == null ? 'It is at the same time as another track on your day.' : 'It is at the same time as ${res.conflictingTitle}.',
+            AddOutcome.participationClosed => 'Sign-up to participate has closed. You can still spectate.',
+            _ => res.message ?? 'This track could not be added.',
+          }}',
+        );
+      }
+    } catch (_) {
+      lost = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _problems = failed;
+      // What went through is on their day now; keep only what wasn't tried.
+      _picked = {
+        for (final id in _picked)
+          if (!tried.contains(id)) id,
+      };
+      if (lost) {
+        _error =
+            "Couldn't save all of your tracks. Check your connection and "
+            'try again.';
+      }
+    });
+    if (codes.isNotEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _TeamCodesDialog(codes: codes),
+      );
+      if (!mounted) return;
+    }
+    if (lost || failed.isNotEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Your tracks are on your day.')),
+    );
+    _finish();
+  }
+
   Future<void> _save() async {
+    if (!_expert) return _join();
     final current = {for (final s in appState.myExpertSessions) s.id};
     final added = _picked.difference(current);
     final removed = current.difference(_picked);
@@ -225,7 +368,7 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
             builder: (context) => Scaffold(
               backgroundColor: vibe.background,
               appBar: AppBar(
-                title: const Text('Expert'),
+                title: Text(_role?.label ?? 'Pick your tracks'),
                 automaticallyImplyLeading: false,
                 leading: _choosing && d != null
                     ? IconButton(
@@ -263,12 +406,40 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
     ),
   );
 
+  Widget _closedNote(DisciplineVibe vibe) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: vibe.surface,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: vibe.accent.withValues(alpha: .25)),
+    ),
+    child: Text(
+      _expert
+          ? 'Track sign-up is not open yet. Come back once it opens, or a '
+                'Summit organizer can add your tracks for you.'
+          : 'Track sign-up is not open yet. You can add tracks from the '
+                'Disciplines tab once it opens.',
+    ),
+  );
+
   Widget _chooser(
     BuildContext context,
     List<Discipline> all,
     Discipline? current,
   ) {
     final theme = Theme.of(context);
+    // Nothing to choose yet, so don't ask.
+    if (!_expert && appState.summitStatus.registrationOpen == false) {
+      return _frame(const ValueKey('closed'), [
+        _closedNote(DisciplineVibe.emerald),
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: _finish,
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          child: const Text('Continue to the app'),
+        ),
+      ]);
+    }
     final fits = current == null ? _match.candidates : const <String>[];
     final ordered = [
       for (final d in all)
@@ -277,10 +448,17 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
         if (!fits.contains(_keyOf(d))) d,
     ];
     return _frame(const ValueKey('choose'), [
-      HowTheSummitWorks(disciplines: all, chosen: current, current: 1),
+      HowTheSummitWorks(
+        disciplines: all,
+        chosen: current,
+        current: 1,
+        role: _role,
+      ),
       const SizedBox(height: 32),
       Text(
-        'Which discipline fits you best?',
+        _expert
+            ? 'Which discipline fits you best?'
+            : 'Which discipline interests you most?',
         style: theme.textTheme.headlineSmall?.copyWith(
           fontWeight: FontWeight.w800,
         ),
@@ -297,6 +475,9 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
             onTap: () => _choose(d),
           ),
         ),
+      // Experts who fit no discipline choose one first; the rest can skip.
+      if (!_expert && current == null)
+        TextButton(onPressed: _finish, child: const Text('Skip for now')),
     ]);
   }
 
@@ -311,22 +492,48 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
     final closed = appState.summitStatus.registrationOpen == false;
     final busy = [
       for (final e in appState.scheduleEntries)
-        if (e.managing || e.participationType != ParticipationType.expert)
+        if (!_expert ||
+            e.managing ||
+            e.participationType != ParticipationType.expert)
           e.session,
     ];
+    final onDay = {
+      if (!_expert)
+        for (final s in busy) s.id,
+    };
+    final joins = {
+      if (choosesHowToJoin(_role))
+        for (final j in _joins) j.session.id: j,
+    };
+    final asked = joins.values.where(_asks).length;
     final held = {
       for (final s in appState.myExpertSessions) s.id,
       for (final e in appState.scheduleEntries)
         if (e.participationType == ParticipationType.spectator) e.session.id,
     };
     final every = [for (final x in all) ...x.sessions];
-    String? blocked(Session s) => expertTrackBlockedReason(
-      s,
-      picked: _picked,
-      all: every,
-      conflictsOn: appState.scheduleConflictsOn,
-      busy: busy,
-      held: held,
+    String? blocked(Session s) => onDay.contains(s.id)
+        ? 'Already on your day.'
+        : expertTrackBlockedReason(
+            s,
+            picked: _picked,
+            all: every,
+            conflictsOn: appState.scheduleConflictsOn,
+            busy: busy,
+            held: held,
+          );
+    Widget tile(Session s, DisciplineVibe vibe) => _TrackTile(
+      key: ValueKey('track-${s.id}'),
+      session: s,
+      vibe: vibe,
+      picked: _picked.contains(s.id),
+      blocked: blocked(s),
+      onTap: () => _toggle(s),
+      join: joins[s.id],
+      onJoin: (type) {
+        HapticFeedback.selectionClick();
+        setState(() => _choices[s.id] = type);
+      },
     );
     List<Session> byTime(Discipline x) =>
         [...x.sessions]
@@ -341,22 +548,34 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
 
     return _frame(ValueKey('tracks-${d.id}'), [
       if (!closed) ...[
-        HowTheSummitWorks(disciplines: all, chosen: d, current: 2),
+        HowTheSummitWorks(disciplines: all, chosen: d, current: 2, role: _role),
         const SizedBox(height: 28),
       ],
-      _DisciplineHero(discipline: d, vibe: vibe, why: _why),
+      _DisciplineHero(
+        discipline: d,
+        vibe: vibe,
+        why: _why,
+        eyebrow: _expert ? 'Your discipline' : 'You chose',
+      ),
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           onPressed: () => setState(() => _choosing = true),
           icon: const Icon(Icons.swap_horiz, size: 18),
-          label: const Text('Not your discipline? Choose another'),
+          label: Text(
+            _expert
+                ? 'Not your discipline? Choose another'
+                : 'Choose another discipline',
+          ),
         ),
       ),
       const SizedBox(height: 4),
       Text(
-        "Pick the tracks you'd like to serve in as an expert. You can "
-        'always change this later.',
+        "Pick the tracks you'd like to ${_expert
+            ? 'serve in as an expert'
+            : choosesHowToJoin(_role)
+            ? 'join'
+            : 'watch'}. You can always change this later.",
         style: theme.textTheme.bodyMedium?.copyWith(
           color: scheme.onSurfaceVariant,
           height: 1.45,
@@ -364,27 +583,19 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
       ),
       const SizedBox(height: 20),
       if (closed)
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: vibe.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: vibe.accent.withValues(alpha: .25)),
-          ),
-          child: const Text(
-            'Track sign-up is not open yet. Come back once it opens, or a '
-            'Summit organizer can add your tracks for you.',
-          ),
-        )
+        _closedNote(vibe)
       else ...[
-        Row(
+        // Wraps when large text leaves no room for both.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 2,
           children: [
-            Expanded(
-              child: Text(
-                'Tracks in ${d.name}',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            Text(
+              'Tracks in ${d.name}',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
             Text(
@@ -406,15 +617,7 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
               ),
             ),
           ),
-        for (final s in byTime(d))
-          _TrackTile(
-            key: ValueKey('track-${s.id}'),
-            session: s,
-            vibe: vibe,
-            picked: _picked.contains(s.id),
-            blocked: blocked(s),
-            onTap: () => _toggle(s),
-          ),
+        for (final s in byTime(d)) tile(s, vibe),
         if (others.isNotEmpty) ...[
           const SizedBox(height: 8),
           InkWell(
@@ -482,14 +685,7 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
                           ),
                         ),
                         for (final s in byTime(x))
-                          _TrackTile(
-                            key: ValueKey('track-${s.id}'),
-                            session: s,
-                            vibe: DisciplineVibe.of(x),
-                            picked: _picked.contains(s.id),
-                            blocked: blocked(s),
-                            onTap: () => _toggle(s),
-                          ),
+                          tile(s, DisciplineVibe.of(x)),
                       ],
                     ],
                   ),
@@ -529,6 +725,16 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
         ),
       ],
       const SizedBox(height: 24),
+      if (asked > 0) ...[
+        Text(
+          'Next, a few questions for ${asked == 1 ? 'the track' : 'the $asked tracks'} '
+          "you're participating in.",
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
       FilledButton(
         onPressed: _saving ? null : (closed ? _finish : _save),
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
@@ -538,7 +744,7 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
                 height: 20,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : const Text('Continue to the app'),
+            : Text(asked > 0 ? 'Continue' : 'Continue to the app'),
       ),
       if (!closed)
         TextButton(
@@ -556,17 +762,19 @@ class _DisciplineHero extends StatelessWidget {
     required this.discipline,
     required this.vibe,
     required this.why,
+    required this.eyebrow,
   });
 
   final Discipline discipline;
   final DisciplineVibe vibe;
   final String? why;
+  final String eyebrow;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
-      height: 216,
+      constraints: const BoxConstraints(minHeight: 216),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: vibe.accent.withValues(alpha: .3)),
@@ -580,6 +788,7 @@ class _DisciplineHero extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
+        alignment: Alignment.bottomLeft,
         children: [
           Positioned.fill(child: ColoredBox(color: vibe.background)),
           Positioned.fill(child: AmbientMotif(vibe: vibe, compact: true)),
@@ -610,7 +819,7 @@ class _DisciplineHero extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -625,7 +834,7 @@ class _DisciplineHero extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'Your discipline',
+                    eyebrow,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: vibe.accent,
                       fontWeight: FontWeight.w700,
@@ -846,6 +1055,8 @@ class _TrackTile extends StatelessWidget {
     required this.picked,
     required this.blocked,
     required this.onTap,
+    this.join,
+    this.onJoin,
   });
 
   final Session session;
@@ -853,6 +1064,10 @@ class _TrackTile extends StatelessWidget {
   final bool picked;
   final String? blocked;
   final VoidCallback onTap;
+
+  /// How it is joined once picked, for roles that choose: shows the switch.
+  final TrackJoin? join;
+  final ValueChanged<ParticipationType>? onJoin;
 
   @override
   Widget build(BuildContext context) {
@@ -864,129 +1079,312 @@ class _TrackTile extends StatelessWidget {
     final off = blocked != null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Semantics(
-        checked: picked,
-        enabled: !off,
-        button: true,
-        excludeSemantics: true,
-        label:
-            '${session.title}, ${session.timeLabel}${off ? '. $blocked' : ''}',
-        onTap: off ? null : onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: picked
+              ? Color.lerp(vibe.surface, vibe.accent, .16)
+              : vibe.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
             color: picked
-                ? Color.lerp(vibe.surface, vibe.accent, .16)
-                : vibe.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: picked
-                  ? vibe.accent
-                  : vibe.accent.withValues(alpha: off ? .1 : .22),
-              width: picked ? 1.5 : 1,
-            ),
+                ? vibe.accent
+                : vibe.accent.withValues(alpha: off ? .1 : .22),
+            width: picked ? 1.5 : 1,
           ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: off ? null : onTap,
-              child: Opacity(
-                opacity: off ? .5 : 1,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 54,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              start.first,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: picked ? vibe.accent : vibe.text,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            if (start.length > 1)
-                              Text(
-                                start.last,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: vibe.textDim,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                checked: picked,
+                enabled: !off,
+                button: true,
+                excludeSemantics: true,
+                label:
+                    '${session.title}, ${session.timeLabel}${off ? '. $blocked' : ''}',
+                onTap: off ? null : onTap,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: off ? null : onTap,
+                  child: Opacity(
+                    opacity: off ? .5 : 1,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 54,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  start.first,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color: picked ? vibe.accent : vibe.text,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 38,
-                        margin: const EdgeInsets.only(right: 12),
-                        color: vibe.accent.withValues(alpha: .25),
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              session.title,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                color: vibe.text,
-                                fontWeight: FontWeight.w700,
-                                height: 1.25,
-                              ),
+                                if (start.length > 1)
+                                  Text(
+                                    start.last,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: vibe.textDim,
+                                    ),
+                                  ),
+                              ],
                             ),
-                            const SizedBox(height: 3),
-                            Text(
-                              blocked ?? 'Until $end · $minutes min',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: vibe.textDim,
-                                height: 1.3,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeOutBack,
-                        width: 26,
-                        height: 26,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: picked ? vibe.accent : Colors.transparent,
-                          border: Border.all(
-                            color: picked
-                                ? vibe.accent
-                                : vibe.accent.withValues(alpha: .5),
-                            width: 1.5,
                           ),
-                        ),
-                        child: picked
-                            ? Icon(
-                                Icons.check,
-                                size: 16,
-                                color: vibe.background,
-                              )
-                            : off
-                            ? Icon(
-                                Icons.lock_outline,
-                                size: 14,
-                                color: vibe.textDim,
-                              )
-                            : null,
+                          Container(
+                            width: 1,
+                            height: 38,
+                            margin: const EdgeInsets.only(right: 12),
+                            color: vibe.accent.withValues(alpha: .25),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  session.title,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    color: vibe.text,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.25,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  blocked ?? 'Until $end · $minutes min',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: vibe.textDim,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutBack,
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: picked ? vibe.accent : Colors.transparent,
+                              border: Border.all(
+                                color: picked
+                                    ? vibe.accent
+                                    : vibe.accent.withValues(alpha: .5),
+                                width: 1.5,
+                              ),
+                            ),
+                            child: picked
+                                ? Icon(
+                                    Icons.check,
+                                    size: 16,
+                                    color: vibe.background,
+                                  )
+                                : off
+                                ? Icon(
+                                    Icons.lock_outline,
+                                    size: 14,
+                                    color: vibe.textDim,
+                                  )
+                                : null,
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
+                ),
+              ),
+              if (join case final j?)
+                _JoinSwitch(
+                  title: session.title,
+                  join: j,
+                  vibe: vibe,
+                  onJoin: onJoin,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Participate or Spectate, under a picked track. Where they can't
+/// participate, the reason.
+class _JoinSwitch extends StatelessWidget {
+  const _JoinSwitch({
+    required this.title,
+    required this.join,
+    required this.vibe,
+    required this.onJoin,
+  });
+
+  final String title;
+  final TrackJoin join;
+  final DisciplineVibe vibe;
+  final ValueChanged<ParticipationType>? onJoin;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget option(ParticipationType type, String label, IconData icon) {
+      final on = join.type == type;
+      final off = type == ParticipationType.participant && join.block != null;
+      final color = on ? vibe.background : vibe.text;
+      return Expanded(
+        child: Semantics(
+          inMutuallyExclusiveGroup: true,
+          checked: on,
+          enabled: !off,
+          button: true,
+          label: '$label, $title',
+          excludeSemantics: true,
+          onTap: off ? null : () => onJoin?.call(type),
+          child: Opacity(
+            opacity: off ? .45 : 1,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: off ? null : () => onJoin?.call(type),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  color: on ? vibe.accent : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 17, color: color),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
         ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: vibe.accent.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Row(
+              children: [
+                option(
+                  ParticipationType.participant,
+                  'Participate',
+                  Icons.person_outline,
+                ),
+                option(
+                  ParticipationType.spectator,
+                  'Spectate',
+                  Icons.visibility_outlined,
+                ),
+              ],
+            ),
+          ),
+          if (join.block case final why?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+              child: Text(
+                why,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: vibe.textDim,
+                  height: 1.3,
+                ),
+              ),
+            ),
+        ],
       ),
+    );
+  }
+}
+
+/// The codes of the teams they just created, to share before moving on.
+class _TeamCodesDialog extends StatelessWidget {
+  const _TeamCodesDialog({required this.codes});
+
+  /// Track title and team code.
+  final List<(String, String)> codes;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final one = codes.length == 1;
+    return AlertDialog(
+      title: Text(one ? 'Your team code' : 'Your team codes'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Share ${one ? 'this code' : 'each code'} with your teammates. '
+              'They enter it when they register for the track. You can always '
+              "find it on the track's page.",
+            ),
+            for (final (title, code) in codes) ...[
+              const SizedBox(height: 16),
+              Text(title, style: theme.textTheme.titleSmall),
+              Row(
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      code,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Copy code',
+                    icon: const Icon(Icons.copy, size: 20),
+                    onPressed: () =>
+                        Clipboard.setData(ClipboardData(text: code)),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Done'),
+        ),
+      ],
     );
   }
 }

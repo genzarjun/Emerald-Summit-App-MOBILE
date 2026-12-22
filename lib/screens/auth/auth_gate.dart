@@ -9,10 +9,10 @@ import 'archie_onboarding_screen.dart';
 import 'beamentor_screen.dart';
 import 'code_of_conduct_screen.dart';
 import 'expert_pending_screen.dart';
-import 'expert_tracks_screen.dart';
 import 'grade_required_screen.dart';
 import 'onboarding_screen.dart';
 import 'phone_required_screen.dart';
+import 'pick_tracks_screen.dart';
 import 'school_required_screen.dart';
 import 'welcome_screen.dart';
 import '../../widgets/summit_loading.dart';
@@ -23,11 +23,12 @@ import '../../widgets/summit_loading.dart';
 ///   session, no profile → [OnboardingScreen]
 ///   Code of Conduct not agreed yet → [CodeOfConductScreen]
 ///   expert with BeAMentor still to tick → [BeAMentorScreen]
-///   expert who just ticked it → [ExpertTracksScreen] (once)
+///   expert who just ticked it → [PickTracksScreen] (once)
 ///   older expert account not yet approved → [ExpertPendingScreen]
 ///   volunteer/admin with no mobile number → [PhoneRequiredScreen]
 ///   student volunteer / ambassador with no grade → [GradeRequiredScreen]
 ///   participant / spectator with no real school → [SchoolRequiredScreen]
+///   anyone else who just signed up → [PickTracksScreen] (once)
 ///   session, onboarded  → the app ([RootNav])
 ///
 /// Rebuilds automatically whenever the backend's auth state changes (sign-in,
@@ -144,8 +145,8 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
           return const BeAMentorScreen();
         }
         // Then, once, they pick the tracks they will serve in.
-        if (appState.expertTrackPickPending && appState.isExpert) {
-          return const ExpertTracksScreen();
+        if (appState.trackPickPending && appState.isExpert) {
+          return const PickTracksScreen();
         }
         // Older expert accounts from before BeAMentor wait for an organizer.
         if (appState.needsExpertApproval) {
@@ -164,6 +165,10 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
         // Participants and spectators need a real school on file.
         if (appState.needsSchool) {
           return const SchoolRequiredScreen();
+        }
+        // Everyone else picks their tracks once too, as sign-up's last step.
+        if (appState.trackPickPending) {
+          return const PickTracksScreen();
         }
         // A dev-login test account was auto-assigned its role — tell the tester
         // once, as the final "sign-in step", before the app proper.

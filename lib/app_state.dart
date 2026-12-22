@@ -1146,20 +1146,21 @@ class AppState extends ChangeNotifier {
   /// The auth gate shows the BeAMentor step right after the policy.
   bool get needsBeamentor => profile?.needsBeamentor ?? false;
 
-  /// True between ticking BeAMentor and leaving Pick your tracks, so that
-  /// step shows once, right after BeAMentor, like the website's sign-up.
-  bool expertTrackPickPending = false;
+  /// True from the end of the sign-up questions (for an expert, from ticking
+  /// BeAMentor) until they leave Pick your tracks, so that step shows once,
+  /// like the website's sign-up.
+  bool trackPickPending = false;
 
   /// Records the BeAMentor tick (which also approves the expert), reloads
   /// the profile, and moves on to Pick your tracks.
   Future<void> markBeamentorSubmitted() async {
     await peopleRepository.markBeamentorSubmitted();
-    expertTrackPickPending = true;
+    trackPickPending = true;
     await loadProfile();
   }
 
-  void finishExpertTrackPick() {
-    expertTrackPickPending = false;
+  void finishTrackPick() {
+    trackPickPending = false;
     notifyListeners();
   }
 
@@ -1528,6 +1529,10 @@ class AppState extends ChangeNotifier {
     updated.onboarded = true;
     await profileRepository.save(updated);
     pendingSignUpRole = null;
+    // A new account picks its tracks next; an expert does after BeAMentor.
+    if (previousRole == null) {
+      trackPickPending = updated.role != SummitRole.expert;
+    }
     // Re-read so the server's enforced role + volunteer scope/capabilities (set
     // by the role_allowlist trigger) are reflected locally, not just what we sent.
     profile = await profileRepository.fetchMine() ?? updated;
@@ -1598,7 +1603,7 @@ class AppState extends ChangeNotifier {
     _isTestAccountSession = false;
     _testAccountNotice = null;
     pendingSignUpRole = null;
-    expertTrackPickPending = false;
+    trackPickPending = false;
     scheduleLoaded = false;
     _dismissedBanners.clear();
     notifyListeners();

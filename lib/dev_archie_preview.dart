@@ -2,8 +2,9 @@
 // sample backend, so it can be tried for any role without making a real
 // account. Pick a role on the first screen (and whether the sign-in gave a
 // name); when sign-up ends, or you tap Sign out, you come back to that list.
-// "Jump to Pick your tracks" opens that step for an expert with the area of
-// expertise and job title you type, to see which discipline it opens in. The
+// "Jump to Pick your tracks" opens that step for any role: for an expert,
+// with the area of expertise and job title you type, to see which discipline
+// it opens in. An 8th grader can participate in only a few tracks. The
 // catalog is the Summit's real six disciplines, not the older demo ones.
 //
 //   flutter run -t lib/dev_archie_preview.dart
@@ -18,7 +19,7 @@ import 'models/user_profile.dart';
 import 'screens/auth/archie_onboarding_screen.dart';
 import 'screens/auth/beamentor_screen.dart';
 import 'screens/auth/code_of_conduct_screen.dart';
-import 'screens/auth/expert_tracks_screen.dart';
+import 'screens/auth/pick_tracks_screen.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -57,7 +58,7 @@ class _PreviewState extends State<_Preview> {
   /// real app only does when no role was picked before sign-in.
   Future<void> _start(SummitRole? role) async {
     appState.pendingSignUpRole = role;
-    appState.expertTrackPickPending = false;
+    appState.trackPickPending = false;
     final fresh = UserProfile(
       id: 'archie-preview-${++_run}',
       email: 'preview@example.com',
@@ -93,7 +94,28 @@ class _PreviewState extends State<_Preview> {
     await profileRepository.save(p);
     appState.profile = p;
     await appState.loadSchedule();
-    appState.expertTrackPickPending = true;
+    appState.trackPickPending = true;
+    setState(() {});
+  }
+
+  /// Someone else who just finished sign-up, straight into Pick your tracks.
+  Future<void> _jumpAs(SummitRole role, String grade) async {
+    final p = UserProfile.fromMap({
+      'id': 'tracks-preview-${++_run}',
+      'email': 'preview@example.com',
+      'full_name': 'Maya Chen',
+      'role': role.id,
+      'onboarded': true,
+      'details': {
+        'school': 'Emerald High School',
+        'grade': grade,
+        'phone': '9255550100',
+      },
+    });
+    await profileRepository.save(p);
+    appState.profile = p;
+    await appState.loadSchedule();
+    appState.trackPickPending = true;
     setState(() {});
   }
 
@@ -109,6 +131,7 @@ class _PreviewState extends State<_Preview> {
           return _RolePicker(
             onPick: _start,
             onJump: _jump,
+            onJumpAs: _jumpAs,
             nameFromSignIn: _nameFromSignIn,
             onNameFromSignIn: (v) => setState(() => _nameFromSignIn = v),
           );
@@ -123,8 +146,8 @@ class _PreviewState extends State<_Preview> {
         if (p.role == SummitRole.expert && p.beamentorSubmittedAt == null) {
           return const BeAMentorScreen();
         }
-        if (appState.expertTrackPickPending && appState.isExpert) {
-          return const ExpertTracksScreen();
+        if (appState.trackPickPending) {
+          return const PickTracksScreen();
         }
         return _Done(onRestart: _reset);
       },
@@ -136,12 +159,14 @@ class _RolePicker extends StatefulWidget {
   const _RolePicker({
     required this.onPick,
     required this.onJump,
+    required this.onJumpAs,
     required this.nameFromSignIn,
     required this.onNameFromSignIn,
   });
 
   final void Function(SummitRole?) onPick;
   final void Function(String expertise, String title) onJump;
+  final void Function(SummitRole role, String grade) onJumpAs;
   final bool nameFromSignIn;
   final ValueChanged<bool> onNameFromSignIn;
 
@@ -208,6 +233,29 @@ class _RolePickerState extends State<_RolePicker> {
           Text(
             'Jump to Pick your tracks',
             style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final (label, role, grade) in const [
+                ('Participant', SummitRole.participant, '11'),
+                ('Participant, 8th grade', SummitRole.participant, '8'),
+                ('Volunteer', SummitRole.volunteer, ''),
+                ('Spectator', SummitRole.parentSpectator, ''),
+                ('Organizer', SummitRole.admin, ''),
+              ])
+                ActionChip(
+                  label: Text(label),
+                  onPressed: () => widget.onJumpAs(role, grade),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'As an expert in',
+            style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -308,6 +356,8 @@ Session _track(
   capacity: capacity,
   enrolled: 0,
   description: '',
+  spectateOnly: title.contains('Fireside') || title.contains('Panel'),
+  allowEighthGraders: title.contains('Workshop') || title.contains('Exhibits'),
 );
 
 /// The Summit's real disciplines and tracks (copied Dec 20, 2026), so the

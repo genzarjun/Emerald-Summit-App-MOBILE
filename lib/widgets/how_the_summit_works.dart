@@ -3,11 +3,15 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
+import '../models/track_joins.dart';
+import '../models/user_profile.dart';
 import 'discipline_vibe.dart';
 
-/// "How the Summit works": a three-step diagram for experts new to the
+/// "How the Summit works": a three-step diagram for people new to the
 /// Summit, at the top of Pick your tracks. Choose a discipline, choose some
 /// tracks, make your own schedule, with an arrow from each to the next. The
+/// tracks step explains participating and spectating, except to experts and
+/// spectators, who have no such choice. The
 /// small pictures use the disciplines' own colors; the frames, outline and
 /// arrows stay emerald whatever discipline the screen is in.
 ///
@@ -20,6 +24,7 @@ class HowTheSummitWorks extends StatelessWidget {
     required this.disciplines,
     this.chosen,
     required this.current,
+    required this.role,
   });
 
   final List<Discipline> disciplines;
@@ -29,6 +34,9 @@ class HowTheSummitWorks extends StatelessWidget {
 
   /// The step they are on, from 1.
   final int current;
+
+  /// Who is reading: it changes the words.
+  final SummitRole? role;
 
   static const _numbers = [
     'zero',
@@ -60,23 +68,29 @@ class HowTheSummitWorks extends StatelessWidget {
     final d = chosen ?? disciplines.first;
     final vibe = DisciplineVibe.of(d);
     final other = disciplines.firstWhere((x) => x.id != d.id, orElse: () => d);
+    final expert = role == SummitRole.expert;
+    final joins = choosesHowToJoin(role);
     final steps = [
       (
         'Choose a discipline',
         'The Summit has $count, each covering a different field. Start with '
-            'the one closest to your work.',
+            '${expert ? 'the one closest to your work' : 'the one you like most'}.',
         _disciplines(d),
       ),
       (
         'Choose some tracks',
         'Each discipline has its own tracks. A track is a session on one '
-            "topic. Pick the ones you'd like to serve in.",
-        _tracks(vibe),
+            'topic. ${expert
+                ? "Pick the ones you'd like to serve in."
+                : joins
+                ? 'For each one you pick, choose how to join:'
+                : "Pick the ones you'd like to watch."}',
+        _tracks(vibe, joins: joins),
       ),
       (
         'Make your own schedule',
-        'Your tracks go on your schedule for the day. You can add others to '
-            'watch, from any discipline.',
+        'Your tracks go on your schedule for the day. You can '
+            '${expert ? 'add others to watch, from any discipline' : 'mix tracks from any discipline'}.',
         _schedule(theme, vibe, DisciplineVibe.of(other)),
       ),
     ];
@@ -128,6 +142,21 @@ class HowTheSummitWorks extends StatelessWidget {
                           height: 1.4,
                         ),
                       ),
+                      if (i == 1 && joins) ...[
+                        _join(
+                          theme,
+                          Icons.person_outline,
+                          'Participate',
+                          'Take part, solo or with a team. Most tracks ask '
+                              'about your project.',
+                        ),
+                        _join(
+                          theme,
+                          Icons.visibility_outlined,
+                          'Spectate',
+                          'Watch and follow along. No project needed.',
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -138,6 +167,42 @@ class HowTheSummitWorks extends StatelessWidget {
       ],
     );
   }
+
+  /// One way to join a track, under the tracks step.
+  Widget _join(ThemeData theme, IconData icon, String title, String text) =>
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(icon, size: 18, color: theme.colorScheme.primary),
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '$title: ',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    TextSpan(text: text),
+                  ],
+                ),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 
   /// Every discipline in its color, one of them chosen.
   Widget _disciplines(Discipline d) => Column(
@@ -175,8 +240,9 @@ class HowTheSummitWorks extends StatelessWidget {
     );
   }
 
-  /// Three tracks, two of them ticked.
-  Widget _tracks(DisciplineVibe v) => Column(
+  /// Three tracks, two of them ticked: with [joins], one to participate in
+  /// and one to spectate.
+  Widget _tracks(DisciplineVibe v, {required bool joins}) => Column(
     children: [
       for (final (i, on) in const [true, false, true].indexed) ...[
         if (i > 0) const SizedBox(height: 6),
@@ -208,6 +274,12 @@ class HowTheSummitWorks extends StatelessWidget {
                 ),
                 const SizedBox(width: 5),
                 Expanded(child: _line(v.textDim.withValues(alpha: .6))),
+                if (joins && on)
+                  Icon(
+                    i == 0 ? Icons.person : Icons.visibility,
+                    size: 12,
+                    color: v.accent,
+                  ),
               ],
             ),
           ),

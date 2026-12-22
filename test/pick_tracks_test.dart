@@ -5,7 +5,7 @@ import 'package:emerald_summit/app_state.dart';
 import 'package:emerald_summit/backend/service_locator.dart';
 import 'package:emerald_summit/models/models.dart';
 import 'package:emerald_summit/models/user_profile.dart';
-import 'package:emerald_summit/screens/auth/expert_tracks_screen.dart';
+import 'package:emerald_summit/screens/auth/pick_tracks_screen.dart';
 import 'package:emerald_summit/theme.dart';
 import 'package:emerald_summit/widgets/discipline_vibe.dart';
 import 'package:emerald_summit/widgets/how_the_summit_works.dart';
@@ -39,7 +39,7 @@ Future<void> open(WidgetTester tester) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(theme: EmeraldTheme.light(), home: const ExpertTracksScreen()),
+    MaterialApp(theme: EmeraldTheme.light(), home: const PickTracksScreen()),
   );
   await settle(tester);
 }
@@ -82,10 +82,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: EmeraldTheme.light(),
-        home: const ExpertTracksScreen(),
-      ),
+      MaterialApp(theme: EmeraldTheme.light(), home: const PickTracksScreen()),
     );
     await settle(tester);
 
@@ -196,6 +193,7 @@ void main() {
               child: HowTheSummitWorks(
                 disciplines: appState.disciplines,
                 current: 1,
+                role: SummitRole.participant,
               ),
             ),
           ),
@@ -205,5 +203,161 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull);
     expect(find.text('3. Make your own schedule'), findsOneWidget);
+  });
+
+  group('everyone but experts', () {
+    Future<void> signInAs(String role, {String grade = '11'}) async {
+      await profileRepository.save(
+        UserProfile.fromMap({
+          'id': 'u1',
+          'email': 'maya@example.com',
+          'full_name': 'Maya Chen',
+          'role': role,
+          'onboarded': true,
+          'details': {'school': 'Emerald High School', 'grade': grade},
+        }),
+      );
+      await appState.loadProfile();
+      await appState.loadCatalog();
+      await appState.loadSchedule();
+      for (final id in [
+        for (final e in appState.scheduleEntries) e.session.id,
+      ]) {
+        final s = appState.allSessions.firstWhere((s) => s.id == id);
+        if (appState.isRegistered(id)) await appState.toggle(s);
+      }
+      appState.trackPickPending = true;
+    }
+
+    Session free() => appState.allSessions.firstWhere(
+      (s) => !s.isFull && s.registrationAsksAnything && s.teamsAllowed,
+    );
+
+    Future<void> pickOne(WidgetTester tester, Session s) async {
+      await tester.tap(find.text(s.disciplineName).first);
+      await settle(tester);
+      final tile = find.byKey(ValueKey('track-${s.id}'));
+      await tester.ensureVisible(tile);
+      await tester.tap(find.text(s.title).first);
+      await settle(tester);
+    }
+
+    Future<void> waitFor(WidgetTester tester, bool Function() done) async {
+      for (var i = 0; i < 80 && !done(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+        await tester.pump();
+      }
+    }
+
+    for (final role in [SummitRole.participant, SummitRole.volunteer]) {
+      testWidgets('a ${role.id} starts on Participate and answers the '
+          'project question', (tester) async {
+        await tester.runAsync(() => signInAs(role.id));
+        await open(tester);
+        expect(find.text('Which discipline interests you most?'), findsOne);
+        expect(find.textContaining('Participate: Take part'), findsOne);
+        expect(find.textContaining('Spectate: Watch'), findsOne);
+        final track = free();
+        await pickOne(tester, track);
+        expect(find.text('Participate'), findsOne);
+
+        await tester.ensureVisible(find.text('Continue'));
+        await tester.tap(find.text('Continue'));
+        await settle(tester);
+        await tester.tap(find.text('Solo'));
+        await settle(tester);
+        await tester.enterText(find.byType(TextField).first, 'Rain Garden');
+        for (final f in find.byType(TextField).evaluate().skip(1).toList()) {
+          await tester.enterText(find.byWidget(f.widget), 'Yes');
+        }
+        await tester.tap(find.text('Confirm & add'));
+        await settle(tester);
+        await waitFor(tester, () => !appState.trackPickPending);
+        expect(
+          appState.participationOf(track.id),
+          ParticipationType.participant,
+        );
+        expect(appState.trackPickPending, isFalse);
+      });
+    }
+
+    testWidgets('switching to Spectate asks nothing', (tester) async {
+      await tester.runAsync(() => signInAs('participant'));
+      await open(tester);
+      final track = free();
+      await pickOne(tester, track);
+      await tester.tap(find.text('Spectate'));
+      await settle(tester);
+      await tester.ensureVisible(find.text('Continue to the app'));
+      await tester.tap(find.text('Continue to the app'));
+      await waitFor(tester, () => !appState.trackPickPending);
+      expect(appState.participationOf(track.id), ParticipationType.spectator);
+    });
+
+    testWidgets('with no project yet, they can spectate from the questions', (
+      tester,
+    ) async {
+      await tester.runAsync(() => signInAs('participant'));
+      await open(tester);
+      final track = free();
+      await pickOne(tester, track);
+      await tester.ensureVisible(find.text('Continue'));
+      await tester.tap(find.text('Continue'));
+      await settle(tester);
+      await tester.tap(find.text('Spectate instead'));
+      await settle(tester);
+      await waitFor(tester, () => !appState.trackPickPending);
+      expect(appState.participationOf(track.id), ParticipationType.spectator);
+    });
+
+    testWidgets('spectators have no switch and always spectate', (
+      tester,
+    ) async {
+      await tester.runAsync(() => signInAs(SummitRole.parentSpectator.id));
+      await open(tester);
+      expect(find.textContaining('Participate: '), findsNothing);
+      final track = free();
+      await pickOne(tester, track);
+      expect(find.text('Participate'), findsNothing);
+      await tester.ensureVisible(find.text('Continue to the app'));
+      await tester.tap(find.text('Continue to the app'));
+      await waitFor(tester, () => !appState.trackPickPending);
+      expect(appState.participationOf(track.id), ParticipationType.spectator);
+    });
+
+    testWidgets('an 8th grader sees why a track is only for spectating', (
+      tester,
+    ) async {
+      await tester.runAsync(() => signInAs('participant', grade: '8'));
+      await open(tester);
+      await pickOne(tester, free());
+      expect(
+        find.text("This track isn't open to 8th graders. You can spectate it."),
+        findsOne,
+      );
+      expect(find.text('Continue to the app'), findsOne);
+    });
+
+    testWidgets('the switch fits a small phone with large text', (
+      tester,
+    ) async {
+      await tester.runAsync(() => signInAs('participant'));
+      tester.view.physicalSize = const Size(320, 6000);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: EmeraldTheme.light(),
+          home: const PickTracksScreen(),
+        ),
+      );
+      await settle(tester);
+      await pickOne(tester, free());
+      expect(tester.takeException(), isNull);
+    });
   });
 }

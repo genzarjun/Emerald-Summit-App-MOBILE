@@ -1059,9 +1059,10 @@ Times, time display and clash checks are unchanged. Setting the constant to
     runs only the sign-up on demo data (no Supabase). Pick a role, or let
     Archie ask; a switch fills in the name as Google or LinkedIn would. After
     the questions it shows the Code of Conduct, then a summary with "Try
-    another role". Experts go on to BeAMentor and Pick your tracks, as in the
-    real app. **Jump to Pick your tracks** opens that step straight away for
-    an expert with the area of expertise and job title you type (or one of
+    another role". Experts go on to BeAMentor and Pick your tracks, everyone
+    else to Pick your tracks, as in the real app. **Jump to Pick your
+    tracks** opens that step straight away for any role (one button is an 8th
+    grader, who can participate in only a few tracks), or for an expert with the area of expertise and job title you type (or one of
     the examples), to see which discipline it opens in. The preview uses the
     Summit's real six disciplines and tracks (copied Dec 20, 2026), not the
     older demo ones. Dev only; the app never opens it. Tests:
@@ -1337,7 +1338,7 @@ lib/
     splash_screen.dart      Animated launch splash (sun arc + wordmark + haptics)
     root_nav.dart           Bottom navigation shell (Home · Schedule · Discover · News · Archie)
     dashboard_screen.dart   Home launchpad (greeting, photo slideshow, quote, up-next, action grid, links; About/Support EAF/Sponsors to come)
-    auth/                   auth_gate, sign_in_screen, onboarding_screen (+ role gate), phone_required_screen
+    auth/                   auth_gate, sign_in_screen, onboarding_screen (+ role gate), phone_required_screen, pick_tracks_screen (every role's last sign-up step)
     schedule_screen.dart    Schedule tab (personal schedule; header reads "My Day")
     discover_screen.dart    Session search and discipline listings (+ admin "New discipline")
     discipline_screen.dart  A discipline's themed page: filters, time-grouped sessions (+ mentor/admin edit)
@@ -1960,7 +1961,7 @@ the website-only list at the end. Tick an item off here when it lands.
   While registration is closed it only says sign-up is not open yet. An
   expert who started sign-up from a track's Add to my day skips it.
   - **In the app, it opens in the expert's discipline (Dec 20, 2026).**
-    [expert_tracks_screen.dart](lib/screens/auth/expert_tracks_screen.dart)
+    [pick_tracks_screen.dart](lib/screens/auth/pick_tracks_screen.dart)
     is drawn in that discipline's colors, with its 3D world in a header card
     ("Your discipline", its name and tagline, and why: "Based on your area of
     expertise: Music production"). Its tracks are cards in time order with a
@@ -1986,14 +1987,14 @@ the website-only list at the end. Tick an item off here when it lands.
     catalog is never picked. Nothing is saved about the choice; it only
     decides where the screen opens. Tests:
     `test/expert_discipline_match_test.dart`,
-    `test/expert_track_pick_test.dart`. The website's page works the same
+    `test/pick_tracks_test.dart`. The website's page works the same
     since Dec 20, 2026 (`src/components/DisciplineTrackPicker.tsx`, with the
     word list ported to `src/models/expertDiscipline.ts`; keep the two lists
     in step). Both say "Pick the tracks you'd like to serve in as an expert.
     You can always change this later."
   - **How the Summit works (Dec 22, 2026)** sits on top of the screen
     ([how_the_summit_works.dart](lib/widgets/how_the_summit_works.dart)), for
-    experts new to the Summit: 1. Choose a discipline, 2. Choose some tracks,
+    people new to the Summit: 1. Choose a discipline, 2. Choose some tracks,
     3. Make your own schedule, each with a small picture in the disciplines'
     colors and an arrow to the next. The step they are on is outlined. The
     frames, outline and arrows stay emerald in every discipline. It is
@@ -2007,13 +2008,36 @@ the website-only list at the end. Tick an item off here when it lands.
     another: How the Summit works (step 1 outlined), then "Which discipline
     fits you best?" and the six cards, with no line of text under the
     question (removed Dec 22, 2026).
-  - **Planned: every role picks tracks at sign-up (asked Dec 22, 2026, not
-    built).** Spectators would join what they pick as spectators, as they
-    already do on a track page. Whether participants and volunteers choose
-    Participate or Spectate for each track, or always participate, is not
-    decided. Things to handle: participating usually asks for a project name
-    and solo or team, some tracks are spectate only, and 8th graders can
-    only participate where the track allows it.
+  - **Every role picks tracks at sign-up (Dec 22, 2026).** Participants,
+    volunteers, organizers and spectators get the same screen once, as the
+    last step after the sign-up questions and the Code of Conduct
+    (`appState.trackPickPending`, set by `completeOnboarding`). They give no
+    area of expertise, so it starts with "Which discipline interests you
+    most?".
+    - **Participate or Spectate.** Under each track they tick is a switch.
+      Participants, volunteers and organizers start on **Participate** and
+      can switch any track to **Spectate**. Spectators have no switch: every
+      pick is a spectator seat. A track they can't participate in is set to
+      Spectate with the reason under it: spectate only, participant sign-up
+      closed, not open to their grade, or past `max_participating`. The rules
+      are in [track_joins.dart](lib/models/track_joins.dart), and
+      `register_for_session` checks them again.
+    - **Project questions.** **Continue** opens the usual registration form
+      for each track they participate in, one after another ("Register (1 of
+      2)"). Tracks with their questions off are skipped. **Spectate instead**
+      on the form is for someone with no project yet. Nothing is saved until
+      the last form is done. A new team's code shows before the app opens.
+    - **If some can't be saved,** the rest stay on their day and the screen
+      lists why. After a lost connection, the tracks not saved stay ticked.
+    - **Skip for now** is always there. While registration is closed the step
+      only says so. Changing role later does not bring it back.
+    - **How the Summit works** explains the choice in step 2 (Participate:
+      take part, solo or with a team; Spectate: watch and follow along), with
+      a person and an eye in the picture. Experts and spectators don't see
+      that part, since they have no such choice.
+    - Tests: `test/pick_tracks_test.dart`, `test/track_joins_test.dart`. The
+      website's page is `/pick-tracks` (`src/pages/PickTracksPage.tsx`, rules
+      in `src/models/pickTracks.ts`); keep the two in step.
 
   An approved expert in no track sees a dismissible banner at the top of the
   app: "You haven't selected a track to serve as an expert in yet. Please
