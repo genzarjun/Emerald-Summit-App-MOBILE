@@ -1039,8 +1039,12 @@ Times, time display and clash checks are unchanged. Setting the constant to
     Emerald Summit '27 started. What is your full name?" The name box is
     already filled in with the name Google or LinkedIn sent at sign-in
     (`AuthUser.name`, read from the auth metadata by
-    `SupabaseAuthService.nameFromMetadata`). An emailed code carries no name,
-    so after an email sign-in the box starts empty.
+    `SupabaseAuthService.signInName`, which also looks at any Google or
+    LinkedIn sign-in connected to the account). An emailed code carries no
+    name, so after an email sign-in the box starts empty. The name is asked
+    only here, for every role: the agreement step never asks it, and since
+    Dec 22, 2026 the Change role form skips it when one is saved. The
+    website works the same way.
   - The next screen greets them by the first name they typed: "Hi Maya!
     Which school do you go to?" (or "Hi Maya! How are you joining the
     Summit?" when Archie asks the role). Later screens ask the question alone.

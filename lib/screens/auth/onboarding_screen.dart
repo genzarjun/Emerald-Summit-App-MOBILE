@@ -73,12 +73,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// app's only route, leaving a blank screen.
   late final bool _editing;
 
+  /// The name is asked once: an account that has one saved (changing role)
+  /// is not asked again. Edit profile is where it changes.
+  late final bool _askName;
+
   @override
   void initState() {
     super.initState();
     _editing = appState.isOnboarded;
-    // Prefill name + current role (e.g. changing role from Profile).
-    _nameController.text = appState.profile?.fullName ?? '';
+    // A saved name first, else the one Google or LinkedIn gave at sign-in.
+    final savedName = appState.profile?.fullName.trim() ?? '';
+    _askName = savedName.isEmpty;
+    _nameController.text =
+        _askName ? authService.currentUser?.name ?? '' : savedName;
     // A first sign-up starts as the role picked before signing in.
     final pending = _editing ? null : appState.pendingSignUpRole;
     _role = widget.initialRole ??
@@ -290,23 +297,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             style: theme.textTheme.headlineSmall),
         const SizedBox(height: 6),
         Text(
-          'Your name and role personalize the rest of setup.',
+          _askName
+              ? 'Your name and role personalize the rest of setup.'
+              : 'Your role personalizes the rest of setup.',
           style: theme.textTheme.bodyMedium
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 24),
-        TextField(
-          controller: _nameController,
-          enabled: !_busy,
-          textCapitalization: TextCapitalization.words,
-          autofillHints: const [AutofillHints.name],
-          decoration: const InputDecoration(
-            labelText: 'Full name',
-            prefixIcon: Icon(Icons.person_outline),
-            border: OutlineInputBorder(),
+        if (_askName) ...[
+          TextField(
+            controller: _nameController,
+            enabled: !_busy,
+            textCapitalization: TextCapitalization.words,
+            autofillHints: const [AutofillHints.name],
+            decoration: const InputDecoration(
+              labelText: 'Full name',
+              prefixIcon: Icon(Icons.person_outline),
+              border: OutlineInputBorder(),
+            ),
           ),
-        ),
-        const SizedBox(height: 24),
+          const SizedBox(height: 24),
+        ],
         if (_showRoleList) ...[
           Text('I am a…', style: theme.textTheme.titleMedium),
           const SizedBox(height: 12),

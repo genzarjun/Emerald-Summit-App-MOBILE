@@ -40,8 +40,26 @@ class SupabaseAuthService implements LinkedInSignIn {
         : AuthUser(
             id: u.id,
             email: u.email,
-            name: nameFromMetadata(u.userMetadata),
+            name: signInName(
+              u.userMetadata,
+              u.identities?.map((i) => i.identityData),
+            ),
           );
+  }
+
+  /// The person's name from the account's metadata, else from any sign-in
+  /// connected to it: someone who first used an emailed code and later
+  /// connected Google or LinkedIn has the name only there.
+  @visibleForTesting
+  static String? signInName(
+    Map<String, dynamic>? metadata,
+    Iterable<Map<String, dynamic>?>? identities,
+  ) {
+    for (final m in [metadata, ...?identities]) {
+      final name = nameFromMetadata(m);
+      if (name != null) return name;
+    }
+    return null;
   }
 
   /// The person's name from the sign-in provider: Google sends `full_name`
