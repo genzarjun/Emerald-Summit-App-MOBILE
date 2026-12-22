@@ -2000,6 +2000,20 @@ the website-only list at the end. Tick an item off here when it lands.
     hidden while registration is closed. The website shows the same diagram
     there and in its landing page's Disciplines section
     (`src/components/HowTheSummitWorks.tsx`); keep the words in step.
+  - **The order, the same on both.** Discipline known: How the Summit works
+    (their discipline ticked in the first picture, step 2 outlined), the
+    discipline card with why it was picked, **Not your discipline? Choose
+    another**, then **Tracks in {discipline}**. Not known, or choosing
+    another: How the Summit works (step 1 outlined), then "Which discipline
+    fits you best?" and the six cards, with no line of text under the
+    question (removed Dec 22, 2026).
+  - **Planned: every role picks tracks at sign-up (asked Dec 22, 2026, not
+    built).** Spectators would join what they pick as spectators, as they
+    already do on a track page. Whether participants and volunteers choose
+    Participate or Spectate for each track, or always participate, is not
+    decided. Things to handle: participating usually asks for a project name
+    and solo or team, some tracks are spectate only, and 8th graders can
+    only participate where the track allows it.
 
   An approved expert in no track sees a dismissible banner at the top of the
   app: "You haven't selected a track to serve as an expert in yet. Please
