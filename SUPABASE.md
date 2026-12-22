@@ -1101,11 +1101,11 @@ codes. Only the keys changed, no code. What was done, and what is left:
   code to a real organizer email arrived.
 - [x] The email code is back on: `isEmailCodeSignInEnabled` (website) and
   `kEmailCodeSignIn` (app; needs a new build).
-- [ ] Send a bug report with "Email me a copy" ticked from a real account.
-  `bug_reports.email_error` should stay null.
-- [ ] Raise **Authentication → Rate Limits → emails per hour**. Supabase sets
+- [x] Bug reports #8 and #9 (2026-12-22, from a real account): the sender's
+  copy arrived, and Resend accepted the team copy too (`email_error` null).
+- [x] **Authentication → Rate Limits → emails per hour** raised. Supabase sets
   it to 30 an hour for the whole project when custom SMTP is turned on.
-- [ ] Delete the old account's API keys.
+- [x] The old account's API keys are deleted.
 
 DNS on 2026-12-22: `send.ehsacademics.org` is a CNAME to `send.forge.rmta.net`
 (Forge, Resend's own sending servers), in place of the MX and SPF TXT below,
