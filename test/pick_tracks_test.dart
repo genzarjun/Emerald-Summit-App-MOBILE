@@ -409,5 +409,46 @@ void main() {
       await pickOne(tester, free());
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('Details opens the description and picks nothing', (
+      tester,
+    ) async {
+      await tester.runAsync(() => signInAs('participant'));
+      await open(tester);
+      final s = free();
+      await tester.tap(find.text(s.disciplineName).first);
+      await settle(tester);
+      final tile = find.byKey(ValueKey('track-${s.id}'));
+      final details = find.descendant(of: tile, matching: find.text('Details'));
+      final about = find.descendant(
+        of: tile,
+        matching: find.text(s.description.trim()),
+      );
+      expect(about, findsNothing);
+      await tester.ensureVisible(details);
+      await tester.tap(details);
+      await settle(tester);
+      expect(about, findsOneWidget);
+      expect(find.text('None picked yet'), findsOneWidget);
+      expect(find.bySemanticsLabel('Details for ${s.title}'), findsOneWidget);
+
+      // Opening another track's closes this one.
+      final other = appState.allSessions.firstWhere(
+        (o) =>
+            o.id != s.id &&
+            o.disciplineId == s.disciplineId &&
+            o.description.trim().isNotEmpty,
+      );
+      final otherDetails = find.descendant(
+        of: find.byKey(ValueKey('track-${other.id}')),
+        matching: find.text('Details'),
+      );
+      await tester.ensureVisible(otherDetails);
+      await tester.tap(otherDetails);
+      await settle(tester);
+      expect(find.text(other.description.trim()), findsOneWidget);
+      expect(about, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

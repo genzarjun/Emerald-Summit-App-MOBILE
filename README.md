@@ -1071,8 +1071,8 @@ Times, time display and clash checks are unchanged. Setting the constant to
     tracks** opens that step straight away for any role (one button is an 8th
     grader, who can participate in only a few tracks), or for an expert with the area of expertise and job title you type (or one of
     the examples), to see which discipline it opens in. The preview uses the
-    Summit's real six disciplines and tracks (copied Dec 20, 2026), not the
-    older demo ones. Dev only; the app never opens it. Tests:
+    Summit's real six disciplines and tracks (copied Dec 20, 2026) with their
+    descriptions (Dec 22), not the older demo ones. Dev only; the app never opens it. Tests:
     `test/archie_signup_test.dart`.
 - **Archie chat** (`kArchieChatEnabled` in
   [archie_coming_screen.dart](lib/screens/archie_coming_screen.dart), off):
@@ -2021,6 +2021,11 @@ the website-only list at the end. Tick an item off here when it lands.
     another: How the Summit works (step 1 outlined), then "Which discipline
     fits you best?" and the six cards, with no line of text under the
     question (removed Dec 22, 2026).
+  - **Details (Dec 22, 2026).** Each track card has a **Details** button next
+    to its end time. It opens the track's description inside the card, one
+    track at a time, so the list stays short. It never picks the track, and it
+    works on locked tracks (full, or at the same time as a pick). A track with
+    no description shows no button. The website's cards work the same.
   - **Every role picks tracks at sign-up (Dec 22, 2026).** Participants,
     volunteers, organizers and spectators get the same screen once, as the
     last step after the sign-up questions and the Code of Conduct
@@ -2290,11 +2295,9 @@ the website-only list at the end. Tick an item off here when it lands.
   2026).** On the website, Change role to Expert now opens one page with the
   expert's questions, the headshot (with Connect LinkedIn) and the Guest Expert
   Policy, then BeAMentor. Before, the page you were on could redirect to the
-  policy alone, skipping the headshot. And when the policy is shown on its own
-  to an expert who still has BeAMentor to do, the title says "One more step",
-  not "One last step". Check the app's Change role to Expert asks for the
-  headshot, and change `code_of_conduct_screen.dart`'s "One last step" the
-  same way. The website also added **Back** to each step: Change role's
+  policy alone, skipping the headshot. Check the app's Change role to Expert
+  asks for the headshot. (The policy's "One last step" title is done in both;
+  see **Steps left** above.) The website also added **Back** to each step: Change role's
   **Continue** no longer saves the role; the new role's details page saves it
   on its own **Continue**, so that page's **Back** returns with nothing changed.
   BeAMentor's **Back** returns to the expert details, and its Sign out moved
@@ -2625,6 +2628,15 @@ has it too since Nov 14, 2026; see below.
     questions; the website puts it under the questions on the profile page.
     Existing accounts get it ("One last step") the next time they open
     either, before anything else.
+  - **Steps left (Dec 22, 2026).** The title counts what is really left, and a
+    line under it says what comes next. A new participant sees "Two steps left"
+    and "After this: picking your tracks."; an expert sees "Three steps left"
+    and "After this: BeAMentor clearance, then picking your tracks." Only an
+    account with nothing after it sees "One last step", which everyone used to
+    see. BeAMentor's button says **Continue**, not "Continue to the app", since
+    the tracks come next. Code:
+    [sign_up_steps.dart](lib/models/sign_up_steps.dart) and
+    `appState.stepsAfterAgreement`; website: `src/models/signUpSteps.ts`.
   - Backend: [code_of_conduct.sql](supabase/code_of_conduct.sql) adds
     `profiles.code_of_conduct_version`, `code_of_conduct_agreed_at` and
     `photo_consent`, and `agree_to_code_of_conduct(p_version,

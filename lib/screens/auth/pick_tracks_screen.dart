@@ -59,6 +59,9 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
   bool _choosing = false;
   bool? _showOthers;
 
+  /// The track whose description is open, one at a time.
+  String? _detailsOf;
+
   /// What someone who isn't an expert switched a track to, and their answers
   /// to the questions of the tracks they participate in.
   final Map<String, ParticipationType> _choices = {};
@@ -531,6 +534,9 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
       picked: _picked.contains(s.id),
       blocked: blocked(s),
       onTap: () => _toggle(s),
+      showDetails: _detailsOf == s.id,
+      onDetails: () =>
+          setState(() => _detailsOf = _detailsOf == s.id ? null : s.id),
       join: joins[s.id],
       onJoin: (type) {
         HapticFeedback.selectionClick();
@@ -1054,7 +1060,8 @@ class _DisciplineChoice extends StatelessWidget {
 }
 
 /// A track to tick, in its discipline's colors: start time on the left, the
-/// title and end time or the reason it can't be picked, and a check.
+/// title and end time or the reason it can't be picked, and a check. Details
+/// opens the track's description inside the card, for locked tracks too.
 class _TrackTile extends StatelessWidget {
   const _TrackTile({
     super.key,
@@ -1063,6 +1070,8 @@ class _TrackTile extends StatelessWidget {
     required this.picked,
     required this.blocked,
     required this.onTap,
+    required this.showDetails,
+    required this.onDetails,
     this.join,
     this.onJoin,
   });
@@ -1072,6 +1081,8 @@ class _TrackTile extends StatelessWidget {
   final bool picked;
   final String? blocked;
   final VoidCallback onTap;
+  final bool showDetails;
+  final VoidCallback onDetails;
 
   /// How it is joined once picked, for roles that choose: shows the switch.
   final TrackJoin? join;
@@ -1086,6 +1097,7 @@ class _TrackTile extends StatelessWidget {
     final minutes = session.endMinutes - session.startMinutes;
     final off = blocked != null;
     final light = vibe.brightness == Brightness.light;
+    final about = session.description.trim();
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AnimatedContainer(
@@ -1109,43 +1121,56 @@ class _TrackTile extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Details is a button of its own inside the row, so the rest of
+              // the row's text is left out one by one instead.
               Semantics(
+                container: true,
+                explicitChildNodes: true,
                 checked: picked,
                 enabled: !off,
                 button: true,
-                excludeSemantics: true,
                 label:
                     '${session.title}, ${session.timeLabel}${off ? '. $blocked' : ''}',
                 onTap: off ? null : onTap,
                 child: InkWell(
+                  excludeFromSemantics: true,
                   borderRadius: BorderRadius.circular(16),
                   onTap: off ? null : onTap,
                   child: Opacity(
-                    opacity: off ? .5 : 1,
+                    opacity: off && !showDetails ? .5 : 1,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                      padding: EdgeInsets.fromLTRB(
+                        14,
+                        12,
+                        12,
+                        about.isEmpty ? 12 : 6,
+                      ),
                       child: Row(
                         children: [
-                          SizedBox(
-                            width: 54,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  start.first,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: picked ? vibe.accent : vibe.text,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                if (start.length > 1)
+                          ExcludeSemantics(
+                            child: SizedBox(
+                              width: 54,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                   Text(
-                                    start.last,
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: vibe.textDim,
-                                    ),
+                                    start.first,
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                          color: picked
+                                              ? vibe.accent
+                                              : vibe.text,
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                   ),
-                              ],
+                                  if (start.length > 1)
+                                    Text(
+                                      start.last,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(color: vibe.textDim),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                           Container(
@@ -1158,21 +1183,39 @@ class _TrackTile extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  session.title,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    color: vibe.text,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.25,
+                                ExcludeSemantics(
+                                  child: Text(
+                                    session.title,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      color: vibe.text,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.25,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 3),
-                                Text(
-                                  blocked ?? 'Until $end · $minutes min',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: vibe.textDim,
-                                    height: 1.3,
-                                  ),
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 10,
+                                  children: [
+                                    ExcludeSemantics(
+                                      child: Text(
+                                        blocked ?? 'Until $end · $minutes min',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: vibe.textDim,
+                                              height: 1.3,
+                                            ),
+                                      ),
+                                    ),
+                                    if (about.isNotEmpty)
+                                      _DetailsButton(
+                                        title: session.title,
+                                        vibe: vibe,
+                                        open: showDetails,
+                                        onTap: onDetails,
+                                      ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -1213,6 +1256,23 @@ class _TrackTile extends StatelessWidget {
                   ),
                 ),
               ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: showDetails && about.isNotEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                        child: Text(
+                          about,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: vibe.text,
+                            height: 1.5,
+                          ),
+                        ),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
               if (join case final j?)
                 _JoinSwitch(
                   title: session.title,
@@ -1220,6 +1280,61 @@ class _TrackTile extends StatelessWidget {
                   vibe: vibe,
                   onJoin: onJoin,
                 ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens and closes a track's description. Its own button, so reading about a
+/// track never picks it.
+class _DetailsButton extends StatelessWidget {
+  const _DetailsButton({
+    required this.title,
+    required this.vibe,
+    required this.open,
+    required this.onTap,
+  });
+
+  final String title;
+  final DisciplineVibe vibe;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      expanded: open,
+      label: 'Details for $title',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  'Details',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: vibe.accent,
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+              AnimatedRotation(
+                turns: open ? .5 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: Icon(Icons.expand_more, size: 18, color: vibe.accent),
+              ),
             ],
           ),
         ),

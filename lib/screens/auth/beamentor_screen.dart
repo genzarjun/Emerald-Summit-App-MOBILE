@@ -250,7 +250,7 @@ class _BeAMentorScreenState extends State<BeAMentorScreen> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Continue to the app'),
+                      : const Text('Continue'),
                 ),
                 const SizedBox(height: 8),
                 TextButton(

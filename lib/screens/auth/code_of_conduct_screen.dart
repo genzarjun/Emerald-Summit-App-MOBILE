@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../app_state.dart';
 import '../../models/code_of_conduct.dart';
+import '../../models/sign_up_steps.dart';
 import '../../models/user_profile.dart';
 
-/// The last sign-up step, and a one-time step for accounts that signed up
+/// The step after the sign-up questions, and a one-time step for accounts that signed up
 /// before it existed: read the role's agreement ([agreementFor]: the Guest
 /// Expert Policy for experts, the Code of Conduct for everyone else) in a
 /// window (Expand opens it full screen), answer the photo permission
@@ -50,6 +51,7 @@ class _CodeOfConductScreenState extends State<CodeOfConductScreen> {
       appState.profile?.role ?? SummitRole.participant,
     );
     final media = agreement.mediaChoice;
+    final after = appState.stepsAfterAgreement;
     final ready = _agreed && (media == null || _photoConsent != null);
     return Scaffold(
       appBar: AppBar(
@@ -64,14 +66,13 @@ class _CodeOfConductScreenState extends State<CodeOfConductScreen> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               children: [
                 Text(
-                  (appState.profile?.role == SummitRole.expert &&
-                          (appState.profile?.tracksBeamentor ?? false) &&
-                          appState.profile?.beamentorSubmittedAt == null &&
-                          appState.profile?.beamentorVerifiedAt == null)
-                      ? 'One more step'
-                      : 'One last step',
+                  stepsLeftTitle(after),
                   style: theme.textTheme.headlineSmall,
                 ),
+                if (stepsAfterLine(after) case final line?) ...[
+                  const SizedBox(height: 6),
+                  Text(line, style: theme.textTheme.titleSmall),
+                ],
                 const SizedBox(height: 6),
                 Text(
                   '${agreement.whoAgrees} Read it below, or expand it to '
