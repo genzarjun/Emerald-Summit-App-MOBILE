@@ -156,10 +156,6 @@ void main() {
     );
     await open(tester);
     expect(find.text('Which discipline fits you best?'), findsOneWidget);
-    expect(
-      find.textContaining('Your profile fits more than one'),
-      findsOneWidget,
-    );
     expect(find.text('Fits your profile'), findsNWidgets(2));
   });
 
@@ -170,7 +166,6 @@ void main() {
     await tester.runAsync(() => signIn({'expertise': 'Music'}));
     await open(tester);
     expect(find.text('Which discipline fits you best?'), findsOneWidget);
-    expect(find.textContaining("We couldn't tell"), findsOneWidget);
     expect(find.text('How the Summit works'), findsOneWidget);
     expect(find.text('Fits your profile'), findsNothing);
   });

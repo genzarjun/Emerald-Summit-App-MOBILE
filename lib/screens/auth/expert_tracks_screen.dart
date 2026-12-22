@@ -276,12 +276,6 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
       for (final d in all)
         if (!fits.contains(_keyOf(d))) d,
     ];
-    final note = current != null
-        ? 'Pick the one closest to your work.'
-        : fits.isNotEmpty
-        ? 'Your profile fits more than one, so pick the closest.'
-        : "We couldn't tell from your profile, so pick the one closest to "
-              'your work.';
     return _frame(const ValueKey('choose'), [
       HowTheSummitWorks(disciplines: all, chosen: current, current: 1),
       const SizedBox(height: 32),
@@ -289,14 +283,6 @@ class _ExpertTracksScreenState extends State<ExpertTracksScreen> {
         'Which discipline fits you best?',
         style: theme.textTheme.headlineSmall?.copyWith(
           fontWeight: FontWeight.w800,
-        ),
-      ),
-      const SizedBox(height: 8),
-      Text(
-        '$note You can still serve in tracks from any discipline.',
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-          height: 1.45,
         ),
       ),
       const SizedBox(height: 18),
