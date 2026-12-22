@@ -23,7 +23,7 @@ const eafDonateUrl =
 const sponsorFormUrl =
     'https://www.zeffy.com/en-US/donation-form/'
     'be-the-catalyst-for-learning-and-discovery';
-const eafVolunteerUrl = '$_eafSite/get-involved/parent-volunteering';
+const eafVolunteerUrl = '$_eafSite/get-involved/parent-volunteers';
 const sponsorshipDetailsUrl = '$_eafSite/initiatives/emerald-summit-27/sponsor';
 const sponsorEmail = 'contact@ehsacademics.org';
 
@@ -604,7 +604,7 @@ class AboutAppSection extends StatelessWidget {
 // ---- FAQ ----------------------------------------------------------------------
 
 const _eafVolunteerUrl =
-    'https://www.ehsacademics.org/get-involved/parent-volunteering';
+    'https://www.ehsacademics.org/get-involved/parent-volunteers';
 const _contactEmail = 'contact@ehsacademics.org';
 
 /// One FAQ answer: plain paragraphs, and optionally a link under them.

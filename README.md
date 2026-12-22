@@ -98,7 +98,7 @@ stays put on Ask Archie and for screen-reader users.
     supporting EAF and its mission.", and **Donate** (EAF's Zeffy form,
     https://www.zeffy.com/en-US/donation-form/be-the-catalyst-for-learning-and-discovery,
     opened in the phone's browser, not embedded) and **Volunteer with EAF**
-    (https://www.ehsacademics.org/get-involved/parent-volunteering).
+    (https://www.ehsacademics.org/get-involved/parent-volunteers).
   - **Sponsors**: the five tiers from ehsacademics.org's Emerald Summit '27
     → Sponsor page as a stepped peak, highest first (Capstone $5,000,
     Keystone $2,000, Pillar $1,500, Foundation $1,000, Cornerstone $500,
