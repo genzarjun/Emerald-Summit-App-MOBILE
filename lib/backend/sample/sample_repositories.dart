@@ -481,6 +481,9 @@ class SampleProfileRepository implements ProfileRepository {
             codeOfConductVersion: old.codeOfConductVersion,
             photoConsent: old.photoConsent,
             tracksCodeOfConduct: old.tracksCodeOfConduct,
+            tracksBeamentor: old.tracksBeamentor,
+            beamentorSubmittedAt: old.beamentorSubmittedAt,
+            beamentorVerifiedAt: old.beamentorVerifiedAt,
           );
   }
 
