@@ -852,6 +852,14 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     out. Run on the live database Dec 20, 2026: `session_removals` empty, the
     trigger gone, and `fetch_session_roster` filters on `test_accounts`.)*
 
+89. `supabase/bug_report_snapshot_fix.sql`: **bug reports and feedback save
+    again** (Dec 22, 2026). Step 76 dropped `sessions.track`, but
+    `private.bug_report_snapshot` still read it, so `submit_bug_report` failed
+    for everyone from Nov 23. Same function without that column
+    (`bug_reports_setup.sql` is corrected too). Safe to re-run. *(Run on the
+    live database Dec 22, 2026: a rolled-back test report failed before it and
+    saved after it.)*
+
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
 $$select public.queue_session_reminders()$$);` so session reminders reach
@@ -1083,11 +1091,33 @@ emails and the sign-in codes (replacing the Google Workspace SMTP). Supabase
 Auth's own email only covers sign-in messages, so bug reports go through the
 `bug-report-email` function, and sign-in codes go through Resend's SMTP.
 
+**New Resend account (2026-12-22).** Email moved to a new account on the Pro
+plan: 50,000 emails a month, no daily cap, shared by bug reports and sign-in
+codes. Only the keys changed, no code. What was done, and what is left:
+- [x] `ehsacademics.org` is **Verified** in the new account. A domain can be
+  active on only one Resend team.
+- [x] The `RESEND_API_KEY` secret holds the new account's key (part 2).
+- [x] The Auth SMTP password holds the new account's key (part 3). A sign-in
+  code to a real organizer email arrived.
+- [x] The email code is back on: `isEmailCodeSignInEnabled` (website) and
+  `kEmailCodeSignIn` (app; needs a new build).
+- [ ] Send a bug report with "Email me a copy" ticked from a real account.
+  `bug_reports.email_error` should stay null.
+- [ ] Raise **Authentication → Rate Limits → emails per hour**. Supabase sets
+  it to 30 an hour for the whole project when custom SMTP is turned on.
+- [ ] Delete the old account's API keys.
+
+DNS on 2026-12-22: `send.ehsacademics.org` is a CNAME to `send.forge.rmta.net`
+(Forge, Resend's own sending servers), in place of the MX and SPF TXT below,
+and `resend._domainkey` is a TXT. There is no `_dmarc` record. DNS can't show
+which account the records belong to; the Resend dashboard can.
+
 **1. Resend account and domain** (once):
 1. Sign up at [resend.com](https://resend.com) with the team's account.
 2. **Domains → Add domain** → `ehsacademics.org` (the Workspace domain).
 3. Add the DNS records Resend shows at the domain's DNS host: a TXT for DKIM
-   (`resend._domainkey`), and an MX and a TXT (SPF) on the `send` subdomain.
+   (`resend._domainkey`), and either an MX and a TXT (SPF) on the `send`
+   subdomain or, on newer domains, one CNAME there.
    They don't touch the Workspace MX records, so normal mail keeps working.
    Optional: a DMARC TXT on `_dmarc` if the domain has none.
 4. Wait for **Verified**, then **API Keys → Create** (Sending access, this

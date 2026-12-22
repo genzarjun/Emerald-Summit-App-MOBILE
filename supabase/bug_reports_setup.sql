@@ -141,7 +141,7 @@ language sql stable security definer set search_path = public as $$
                (to_jsonb(r) - 'user_id')
                || jsonb_build_object(
                     'session', jsonb_build_object(
-                      'title', s.title, 'discipline_id', s.discipline_id, 'track', s.track,
+                      'title', s.title, 'discipline_id', s.discipline_id,
                       'room', s.room, 'start_time', s.start_time, 'end_time', s.end_time,
                       'capacity', s.capacity),
                     'team', (

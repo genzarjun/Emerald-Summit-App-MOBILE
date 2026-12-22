@@ -130,10 +130,12 @@ void main() {
     expect(auth.requests.single.create, isTrue);
   });
 
-  testWidgets('role screens hide the email code by default', (tester) async {
+  testWidgets('role screens can hide the email code', (tester) async {
     await _setUp(google: true);
     await tester.pumpWidget(
-      const MaterialApp(home: SignInScreen(role: SummitRole.participant)),
+      const MaterialApp(
+        home: SignInScreen(role: SummitRole.participant, emailCode: false),
+      ),
     );
     expect(find.text('Email me a code'), findsNothing);
     expect(find.byType(TextField), findsNothing);
@@ -146,7 +148,19 @@ void main() {
     // Organizer sign in keeps it: test accounts sign in through that box.
     await tester.pumpWidget(
       const MaterialApp(
-        home: SignInScreen(key: ValueKey(2), role: SummitRole.admin),
+        home: SignInScreen(
+          key: ValueKey(2),
+          role: SummitRole.admin,
+          emailCode: false,
+        ),
+      ),
+    );
+    expect(find.text('Email me a code'), findsOneWidget);
+
+    // Switched on (the default), role screens show it too.
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SignInScreen(key: ValueKey(3), role: SummitRole.participant),
       ),
     );
     expect(find.text('Email me a code'), findsOneWidget);

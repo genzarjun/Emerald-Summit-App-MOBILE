@@ -8,11 +8,11 @@ import '../../models/user_profile.dart';
 
 /// Whether role sign-in and sign-up screens offer the emailed code.
 ///
-/// Turned off for now (Dec 20, 2026): those screens show only Google (and
-/// LinkedIn for experts). The code flow is all still here; set this back to
-/// true to bring the email box back. Organizer sign in keeps it either way,
-/// because test accounts sign in through that box.
-const bool kEmailCodeSignIn = false;
+/// On since Dec 22, 2026 (it was off for two days while email moved to a new
+/// Resend account). Set to false, those screens show only Google (and
+/// LinkedIn for experts). Organizer sign in keeps the email box either way,
+/// because test accounts sign in through it.
+const bool kEmailCodeSignIn = true;
 
 /// Passwordless email sign-in (email one-time code, via the backend seam).
 ///

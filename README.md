@@ -1021,15 +1021,16 @@ Times, time display and clash checks are unchanged. Setting the constant to
 ## Switches added in the Dec 19, 2026 website sync
 
 - **Email code sign-in** (`kEmailCodeSignIn` in
-  [sign_in_screen.dart](lib/screens/auth/sign_in_screen.dart), off since
-  Dec 20, 2026; the website's matching switch is `isEmailCodeSignInEnabled`
+  [sign_in_screen.dart](lib/screens/auth/sign_in_screen.dart), on since
+  Dec 22, 2026; the website's matching switch is `isEmailCodeSignInEnabled`
   in `src/lib/emailCodeSignIn.ts`): off, every role's sign-in and sign-up
   screen shows only Google (and LinkedIn for experts), with no email box.
   The code flow is all still there. Organizer sign in keeps the email box
   either way, because test accounts sign in through it, and a screen with
-  no Google or LinkedIn falls back to it. It is off while email moves to a
-  new Resend account ([SUPABASE.md §3d](SUPABASE.md)). Turn it on here and
-  on the website together, once a code sent through the new account arrives.
+  no Google or LinkedIn falls back to it. It was off from
+  Dec 20 while email moved to a new Resend account
+  ([SUPABASE.md §3d](SUPABASE.md)). Builds made in between still hide the
+  code. Change it here and on the website together.
 - **Archie sign-up** (`kArchieSignUpEnabled` in
   [archie_onboarding_screen.dart](lib/screens/auth/archie_onboarding_screen.dart),
   on): Archie asks the sign-up questions one per screen with a progress bar.
@@ -1394,9 +1395,9 @@ test/widget_test.dart       Widget tests
       Resend email, sign-in codes included, comes from **Emerald Summit '27
       App** <`app@ehsacademics.org`> (set in the SMTP settings and the
       `BUG_REPORT_FROM` secret, 2026-11-14); steps in
-      [SUPABASE.md §3d](SUPABASE.md). **In progress (2026-12-22):** moving to
-      a new Resend account on the Pro plan (50,000 emails a month, no daily
-      cap); the new key is not in Supabase yet. The Workspace notes below are
+      [SUPABASE.md §3d](SUPABASE.md). Since 2026-12-22 it
+      is a new Resend account on the Pro plan (50,000 emails a month, no daily
+      cap), shared by sign-in codes and bug reports. The Workspace notes below are
       kept for history. Hard-won setup notes:
       - New free-tier projects can only edit email templates once custom SMTP
         is on (also needed for production — the built-in email service is
@@ -2727,8 +2728,12 @@ has it too since Nov 14, 2026; see below.
     [bug-report-email](supabase/functions/bug-report-email/index.ts) Edge
     Function (deployed Nov 14, 2026; sends through Resend as
     Emerald Summit '27 App <`app@ehsacademics.org`>, every ticket to
-    `support@ehsacademics.org`; moving to a new Resend account, see §3d);
-    SUPABASE.md step 63 and §3d. Upload screenshots to
+    `support@ehsacademics.org`; a new Resend account since Dec 22, 2026);
+    SUPABASE.md step 63 and §3d. From Nov 23 to Dec 22, 2026 every report
+    failed to save, in the app and on the website, because the account
+    snapshot still read the dropped `sessions.track`; fixed in the database
+    by [bug_report_snapshot_fix.sql](supabase/bug_report_snapshot_fix.sql)
+    (step 89), no new build needed. Upload screenshots to
     the private `bug_report_screenshots` bucket at
     `<user_id>/<report_id>/<n>.<ext>` (the app picks `report_id`, a UUID),
     then call `submit_bug_report(p_id, p_kind, p_name, p_description,
