@@ -8,7 +8,8 @@ import 'discipline_vibe.dart';
 /// "How the Summit works": a three-step diagram for experts new to the
 /// Summit, at the top of Pick your tracks. Choose a discipline, choose some
 /// tracks, make your own schedule, with an arrow from each to the next. The
-/// small pictures use the disciplines' own colors.
+/// small pictures use the disciplines' own colors; the frames, outline and
+/// arrows stay emerald whatever discipline the screen is in.
 ///
 /// The website has the same diagram with the same words
 /// (`src/components/HowTheSummitWorks.tsx`, `src/models/howItWorks.ts`),
@@ -46,6 +47,13 @@ class HowTheSummitWorks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (disciplines.isEmpty) return const SizedBox.shrink();
+    return Theme(
+      data: DisciplineVibe.emerald.theme,
+      child: Builder(builder: _diagram),
+    );
+  }
+
+  Widget _diagram(BuildContext context) {
     final theme = Theme.of(context);
     final n = disciplines.length;
     final count = n < _numbers.length ? _numbers[n] : '$n';

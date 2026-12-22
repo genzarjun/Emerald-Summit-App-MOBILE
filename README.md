@@ -1995,7 +1995,8 @@ the website-only list at the end. Tick an item off here when it lands.
     ([how_the_summit_works.dart](lib/widgets/how_the_summit_works.dart)), for
     experts new to the Summit: 1. Choose a discipline, 2. Choose some tracks,
     3. Make your own schedule, each with a small picture in the disciplines'
-    colors and an arrow to the next. The step they are on is outlined. It is
+    colors and an arrow to the next. The step they are on is outlined. The
+    frames, outline and arrows stay emerald in every discipline. It is
     hidden while registration is closed. The website shows the same diagram
     there and in its landing page's Disciplines section
     (`src/components/HowTheSummitWorks.tsx`); keep the words in step.

@@ -7,6 +7,7 @@ import 'package:emerald_summit/models/models.dart';
 import 'package:emerald_summit/models/user_profile.dart';
 import 'package:emerald_summit/screens/auth/expert_tracks_screen.dart';
 import 'package:emerald_summit/theme.dart';
+import 'package:emerald_summit/widgets/discipline_vibe.dart';
 import 'package:emerald_summit/widgets/how_the_summit_works.dart';
 
 /// The discipline worlds never stop moving, so pumpAndSettle would time out.
@@ -138,6 +139,11 @@ void main() {
     expect(find.text('1. Choose a discipline'), findsOneWidget);
     expect(find.text('2. Choose some tracks'), findsOneWidget);
     expect(find.text('3. Make your own schedule'), findsOneWidget);
+    // In a BioSphere screen, the diagram itself stays emerald.
+    expect(
+      Theme.of(tester.element(find.text('How the Summit works'))).colorScheme,
+      DisciplineVibe.emerald.theme.colorScheme,
+    );
 
     // They can still choose another.
     await tester.tap(find.text('Not your discipline? Choose another'));
