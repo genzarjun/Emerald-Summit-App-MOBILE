@@ -10,6 +10,7 @@ import 'package:emerald_summit/backend/supabase/supabase_auth_service.dart';
 import 'package:emerald_summit/models/schools.dart';
 import 'package:emerald_summit/models/user_profile.dart';
 import 'package:emerald_summit/screens/auth/archie_onboarding_screen.dart';
+import 'package:emerald_summit/screens/auth/code_of_conduct_screen.dart';
 import 'package:emerald_summit/theme.dart';
 import 'package:emerald_summit/widgets/school_picker.dart';
 
@@ -43,6 +44,22 @@ void main() {
       expect(read(null), isNull);
       expect(read({'email': 'a@b.c'}), isNull);
       expect(read({'full_name': '  '}), isNull);
+    });
+    test('a Google or LinkedIn sign-in connected to an email account', () {
+      final name = SupabaseAuthService.signInName;
+      expect(
+        name(
+          {'email': 'a@b.c'},
+          [
+            {'email': 'a@b.c'},
+            {'full_name': 'Maya Chen'},
+          ],
+        ),
+        'Maya Chen',
+      );
+      expect(name({'name': 'Dana Ruiz'}, [{'name': 'D'}]), 'Dana Ruiz');
+      expect(name(null, null), isNull);
+      expect(name({'email': 'a@b.c'}, [null]), isNull);
     });
   });
 
@@ -91,6 +108,34 @@ void main() {
         findsOneWidget,
       );
     });
+
+    for (final role in SummitRole.values) {
+      testWidgets('the name is filled in for a new ${role.name}, and the '
+          'agreement step does not ask for it again', (tester) async {
+        // Tall enough for the whole agreement step, whose list is lazy.
+        tester.view.physicalSize = const Size(402 * 3, 2000 * 3);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        appState.pendingSignUpRole = role;
+        await pump(tester);
+        expect(find.widgetWithText(TextField, 'Maya Chen'), findsOneWidget);
+
+        appState.profile = UserProfile(
+          id: 'u1',
+          email: 'maya@example.com',
+          fullName: 'Maya Chen',
+          role: role,
+          onboarded: true,
+          tracksCodeOfConduct: true,
+        );
+        await tester.pumpWidget(
+          const MaterialApp(home: CodeOfConductScreen()),
+        );
+        await tester.pump();
+        expect(find.text('Agree and continue'), findsOneWidget);
+        expect(find.byType(TextField), findsNothing);
+      });
+    }
 
     testWidgets('a role picked before sign-in greets on its first question', (
       tester,

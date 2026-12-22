@@ -158,6 +158,8 @@ void main() {
     );
     await tester.tap(find.text('profile'));
     await tester.pumpAndSettle();
+    // The name on file is kept, not asked again.
+    expect(find.text('Full name'), findsNothing);
 
     await tester.ensureVisible(find.text('Continue'));
     await tester.tap(find.text('Continue'));
@@ -168,5 +170,6 @@ void main() {
 
     expect(find.byType(OnboardingScreen), findsNothing);
     expect(find.text('profile'), findsOneWidget);
+    expect(appState.profile!.fullName, 'Sam Lee');
   });
 }
