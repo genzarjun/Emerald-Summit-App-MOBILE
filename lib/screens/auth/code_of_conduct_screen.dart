@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../app_state.dart';
 import '../../models/code_of_conduct.dart';
-import '../../models/sign_up_steps.dart';
 import '../../models/user_profile.dart';
 
 /// The step after the sign-up questions, and a one-time step for accounts that signed up
@@ -51,7 +50,6 @@ class _CodeOfConductScreenState extends State<CodeOfConductScreen> {
       appState.profile?.role ?? SummitRole.participant,
     );
     final media = agreement.mediaChoice;
-    final after = appState.stepsAfterAgreement;
     final ready = _agreed && (media == null || _photoConsent != null);
     return Scaffold(
       appBar: AppBar(
@@ -65,15 +63,6 @@ class _CodeOfConductScreenState extends State<CodeOfConductScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               children: [
-                Text(
-                  stepsLeftTitle(after),
-                  style: theme.textTheme.headlineSmall,
-                ),
-                if (stepsAfterLine(after) case final line?) ...[
-                  const SizedBox(height: 6),
-                  Text(line, style: theme.textTheme.titleSmall),
-                ],
-                const SizedBox(height: 6),
                 Text(
                   '${agreement.whoAgrees} Read it below, or expand it to '
                   'read it full screen.',

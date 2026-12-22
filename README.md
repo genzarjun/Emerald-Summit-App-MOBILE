@@ -2026,6 +2026,9 @@ the website-only list at the end. Tick an item off here when it lands.
     track at a time, so the list stays short. It never picks the track, and it
     works on locked tracks (full, or at the same time as a pick). A track with
     no description shows no button. The website's cards work the same.
+  - **Descriptions are in the third person (Dec 22, 2026).** Every role reads
+    the same text, experts included, so write "Students present...", not
+    "Present your...". One text per track; there is no separate one for experts.
   - **Every role picks tracks at sign-up (Dec 22, 2026).** Participants,
     volunteers, organizers and spectators get the same screen once, as the
     last step after the sign-up questions and the Code of Conduct
@@ -2296,8 +2299,7 @@ the website-only list at the end. Tick an item off here when it lands.
   expert's questions, the headshot (with Connect LinkedIn) and the Guest Expert
   Policy, then BeAMentor. Before, the page you were on could redirect to the
   policy alone, skipping the headshot. Check the app's Change role to Expert
-  asks for the headshot. (The policy's "One last step" title is done in both;
-  see **Steps left** above.) The website also added **Back** to each step: Change role's
+  asks for the headshot. The website also added **Back** to each step: Change role's
   **Continue** no longer saves the role; the new role's details page saves it
   on its own **Continue**, so that page's **Back** returns with nothing changed.
   BeAMentor's **Back** returns to the expert details, and its Sign out moved
@@ -2626,17 +2628,12 @@ has it too since Nov 14, 2026; see below.
     only) and the checkbox.
   - New accounts: the app's auth gate shows it right after the sign-up
     questions; the website puts it under the questions on the profile page.
-    Existing accounts get it ("One last step") the next time they open
-    either, before anything else.
-  - **Steps left (Dec 22, 2026).** The title counts what is really left, and a
-    line under it says what comes next. A new participant sees "Two steps left"
-    and "After this: picking your tracks."; an expert sees "Three steps left"
-    and "After this: BeAMentor clearance, then picking your tracks." Only an
-    account with nothing after it sees "One last step", which everyone used to
-    see. BeAMentor's button says **Continue**, not "Continue to the app", since
-    the tracks come next. Code:
-    [sign_up_steps.dart](lib/models/sign_up_steps.dart) and
-    `appState.stepsAfterAgreement`; website: `src/models/signUpSteps.ts`.
+    Existing accounts get it the next time they open either, before
+    anything else.
+  - **No step count (Dec 22, 2026).** The page is titled by the agreement's
+    name only. It no longer says "One last step" or how many steps are left,
+    in the app or on the website. BeAMentor's button says **Continue**, not
+    "Continue to the app", since picking tracks comes next.
   - Backend: [code_of_conduct.sql](supabase/code_of_conduct.sql) adds
     `profiles.code_of_conduct_version`, `code_of_conduct_agreed_at` and
     `photo_consent`, and `agree_to_code_of_conduct(p_version,
@@ -3204,7 +3201,7 @@ has it too since Nov 14, 2026; see below.
     `src/components/session/ProjectCard.tsx`,
     `src/services/sessionRegistration.ts`).
 - [x] **Photo question after the Code of Conduct** (website, Nov 22, 2026).
-  At sign-up, and on the agreement-only "One last step" page, the **Media
+  At sign-up, and on the agreement-only page, the **Media
   Rights and Consent** question now comes after the agreement window and
   its checkbox, not before, so people read the Code of Conduct first. If
   both are missing, the error asks for the checkbox first. Experts are

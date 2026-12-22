@@ -1159,15 +1159,6 @@ class AppState extends ChangeNotifier {
     await loadProfile();
   }
 
-  /// What the auth gate still shows after the agreement, in its order.
-  List<String> get stepsAfterAgreement => [
-    if (needsBeamentor) 'BeAMentor clearance',
-    if (needsPhoneNumber) 'your phone number',
-    if (needsGrade) 'your grade',
-    if (needsSchool) 'your school',
-    if (needsBeamentor || trackPickPending) 'picking your tracks',
-  ];
-
   void finishTrackPick() {
     trackPickPending = false;
     notifyListeners();
