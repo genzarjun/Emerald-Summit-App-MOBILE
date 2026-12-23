@@ -201,22 +201,21 @@ class _SignInScreenState extends State<SignInScreen> {
       _busy = true;
       _error = null;
     });
-    // Sign in only reaches finished accounts (the gate checks once the
-    // profile loads).
-    appState.signInOnlyExisting = !_createAccount;
+    // Sign in only sends a code to an account that exists. If its sign-up was
+    // never finished, the gate opens the sign-up questions. Reset in case a
+    // LinkedIn sign-in was left partway.
+    appState.signInOnlyExisting = false;
     try {
       await authService.verifyEmailOtp(email: _email, code: code);
       // Success: the auth gate's stream picks up the new session and navigates.
       // This widget will be disposed, so nothing more to do here.
     } on AuthFailure catch (e) {
-      appState.signInOnlyExisting = false;
       if (!mounted) return;
       setState(() {
         _error = e.message;
         _busy = false;
       });
     } catch (e) {
-      appState.signInOnlyExisting = false;
       if (!mounted) return;
       setState(() {
         _error = 'That code did not work. Check it and try again.';

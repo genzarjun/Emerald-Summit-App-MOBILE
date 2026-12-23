@@ -87,6 +87,24 @@ void main() {
     );
   });
 
+  testWidgets('sign in with a code lets an unfinished account go on', (
+    tester,
+  ) async {
+    await _setUp();
+    appState.signInOnlyExisting = true; // left by a LinkedIn try
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SignInScreen(role: SummitRole.participant, emailCode: true),
+      ),
+    );
+    await _sendCode(tester, 'known@example.com');
+    await tester.enterText(find.byType(TextField).last, '123456');
+    await tester.ensureVisible(find.text('Verify & continue'));
+    await tester.tap(find.text('Verify & continue'));
+    await tester.pump();
+    expect(appState.signInOnlyExisting, isFalse);
+  });
+
   testWidgets('a new email from sign in is offered sign up', (tester) async {
     final auth = await _setUp();
     await tester.pumpWidget(
