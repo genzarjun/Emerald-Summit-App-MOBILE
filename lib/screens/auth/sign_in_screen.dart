@@ -65,11 +65,10 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _busy = false;
   String? _error;
 
-  /// Sign up (creates the account) rather than Sign in.
+  /// Sign up rather than Sign in. Only the wording differs: either one makes
+  /// the account if it's new, and the gate asks an unfinished account the
+  /// sign-up questions, so nobody has to know which one they need.
   late bool _signingUp = widget.signUp;
-
-  /// Sign in was tried with an email that has no account.
-  bool _noAccount = false;
 
   bool get _isOrganizer => widget.role == SummitRole.admin;
 
@@ -85,9 +84,6 @@ class _SignInScreenState extends State<SignInScreen> {
       widget.role == null ||
       !_hasOtherSignIn;
 
-  /// Whether an email code may create a new account.
-  bool get _createAccount => widget.role == null || _signingUp || _isOrganizer;
-
   @override
   void initState() {
     super.initState();
@@ -98,36 +94,10 @@ class _SignInScreenState extends State<SignInScreen> {
   void _switchMode(bool toSignUp) {
     setState(() {
       _signingUp = toSignUp;
-      _noAccount = false;
       _codeSent = false;
       _codeController.clear();
       _error = null;
     });
-  }
-
-  /// "No account found": Continue switches to Sign up and sends
-  /// the code straight away.
-  Future<void> _continueToSignUp() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await authService.sendEmailOtp(_email, createAccount: true);
-      if (!mounted) return;
-      setState(() {
-        _signingUp = true;
-        _noAccount = false;
-        _codeSent = true;
-        _busy = false;
-      });
-    } on AuthFailure catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.message;
-        _busy = false;
-      });
-    }
   }
 
   @override
@@ -151,7 +121,6 @@ class _SignInScreenState extends State<SignInScreen> {
     setState(() {
       _busy = true;
       _error = null;
-      _noAccount = false;
     });
     try {
       // TEST/DEV: a code email asks for the test-account password instead.
@@ -164,16 +133,10 @@ class _SignInScreenState extends State<SignInScreen> {
         });
         return;
       }
-      await authService.sendEmailOtp(_email, createAccount: _createAccount);
+      await authService.sendEmailOtp(_email);
       if (!mounted) return;
       setState(() {
         _codeSent = true;
-        _busy = false;
-      });
-    } on NoAccountFailure {
-      if (!mounted) return;
-      setState(() {
-        _noAccount = true;
         _busy = false;
       });
     } on AuthFailure catch (e) {
@@ -201,10 +164,6 @@ class _SignInScreenState extends State<SignInScreen> {
       _busy = true;
       _error = null;
     });
-    // Sign in only sends a code to an account that exists. If its sign-up was
-    // never finished, the gate opens the sign-up questions. Reset in case a
-    // LinkedIn sign-in was left partway.
-    appState.signInOnlyExisting = false;
     try {
       await authService.verifyEmailOtp(email: _email, code: code);
       // Success: the auth gate's stream picks up the new session and navigates.
@@ -236,7 +195,6 @@ class _SignInScreenState extends State<SignInScreen> {
     // Set before the session lands: the gate reads it as soon as it loads the
     // profile, to assign the role from the allowlist instead of the picker.
     appState.markTestAccountSignIn();
-    appState.signInOnlyExisting = false;
     try {
       await authService.signInWithTestAccount(
         email: _email,
@@ -279,11 +237,9 @@ class _SignInScreenState extends State<SignInScreen> {
       _busy = true;
       _error = null;
     });
-    appState.signInOnlyExisting = !_createAccount;
     try {
       await auth.signInWithLinkedIn();
     } on AuthFailure catch (e) {
-      appState.signInOnlyExisting = false;
       if (!mounted) return;
       setState(() => _error = e.message);
     }
@@ -297,24 +253,20 @@ class _SignInScreenState extends State<SignInScreen> {
       _busy = true;
       _error = null;
     });
-    appState.signInOnlyExisting = !_createAccount;
     try {
       await authService.signInWithGoogle();
       // Success (or the user cancelled): on a real session the auth gate reacts
       // and navigates; this widget is disposed. On a silent cancel, drop the
       // spinner so the screen is usable again.
-      if (!authService.isSignedIn) appState.signInOnlyExisting = false;
       if (!mounted) return;
       if (!authService.isSignedIn) setState(() => _busy = false);
     } on AuthFailure catch (e) {
-      appState.signInOnlyExisting = false;
       if (!mounted) return;
       setState(() {
         _error = e.message;
         _busy = false;
       });
     } catch (e) {
-      appState.signInOnlyExisting = false;
       if (!mounted) return;
       setState(() {
         _error = 'Could not sign in with Google. Please try again.';
@@ -394,10 +346,6 @@ class _SignInScreenState extends State<SignInScreen> {
                     _emailPhase(theme)
                   else
                     _codePhase(theme),
-                  if (_noAccount) ...[
-                    const SizedBox(height: 16),
-                    _noAccountCard(theme),
-                  ],
                   if (widget.role != null &&
                       !_isOrganizer &&
                       !_testAccountMode) ...[
@@ -469,37 +417,6 @@ class _SignInScreenState extends State<SignInScreen> {
         ? 'Continue with Google or your email, then tell us a bit about '
               'yourself.'
         : 'Use the email on your account. No password needed.';
-  }
-
-  Widget _noAccountCard(ThemeData theme) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        color: theme.colorScheme.surfaceContainerLow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('No account found', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            "There's no account for $_email yet. Press Continue to enter "
-            'some information and create your ${widget.role?.label ?? ''} '
-            'account.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: _busy ? null : _continueToSignUp,
-            child: _busy ? const _ButtonSpinner() : const Text('Continue'),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _emailPhase(ThemeData theme) {

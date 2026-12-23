@@ -8,10 +8,9 @@ import 'package:emerald_summit/models/user_profile.dart';
 import 'package:emerald_summit/screens/auth/sign_in_screen.dart';
 import 'package:emerald_summit/screens/auth/welcome_screen.dart';
 
-/// Signed out. Only `known@example.com` has an account; records every code
-/// request and whether it could create an account.
+/// Signed out. Records every code request.
 class _Auth implements AuthService {
-  final requests = <({String email, bool create})>[];
+  final requests = <String>[];
 
   @override
   Stream<void> get authStateChanges => const Stream.empty();
@@ -20,12 +19,7 @@ class _Auth implements AuthService {
   @override
   bool get isSignedIn => false;
   @override
-  Future<void> sendEmailOtp(String email, {bool createAccount = true}) async {
-    requests.add((email: email, create: createAccount));
-    if (!createAccount && email != 'known@example.com') {
-      throw const NoAccountFailure();
-    }
-  }
+  Future<void> sendEmailOtp(String email) async => requests.add(email);
 
   @override
   Future<void> verifyEmailOtp({
@@ -71,82 +65,32 @@ Future<void> _sendCode(WidgetTester tester, String email) async {
 }
 
 void main() {
-  testWidgets('sign in reaches an existing account only', (tester) async {
-    final auth = await _setUp();
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: SignInScreen(role: SummitRole.participant, emailCode: true),
-      ),
-    );
-    expect(find.text('Sign in as Participant'), findsOneWidget);
-    await _sendCode(tester, 'known@example.com');
-    expect(auth.requests.single.create, isFalse);
-    expect(
-      find.text('Enter the code we emailed to known@example.com.'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('sign in with a code lets an unfinished account go on', (
-    tester,
-  ) async {
-    await _setUp();
-    appState.signInOnlyExisting = true; // left by a LinkedIn try
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: SignInScreen(role: SummitRole.participant, emailCode: true),
-      ),
-    );
-    await _sendCode(tester, 'known@example.com');
-    await tester.enterText(find.byType(TextField).last, '123456');
-    await tester.ensureVisible(find.text('Verify & continue'));
-    await tester.tap(find.text('Verify & continue'));
-    await tester.pump();
-    expect(appState.signInOnlyExisting, isFalse);
-  });
-
-  testWidgets('a new email from sign in is offered sign up', (tester) async {
-    final auth = await _setUp();
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: SignInScreen(role: SummitRole.parentSpectator, emailCode: true),
-      ),
-    );
-    await _sendCode(tester, 'new@example.com');
-    expect(find.text('No account found'), findsOneWidget);
-    expect(
-      find.textContaining('create your Spectator account'),
-      findsOneWidget,
-    );
-
-    await tester.ensureVisible(find.text('Continue'));
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(auth.requests.last.create, isTrue);
-    expect(find.text('Sign up as Spectator'), findsOneWidget);
-    expect(
-      find.text('Enter the code we emailed to new@example.com.'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('sign up creates the account and remembers the role', (
-    tester,
-  ) async {
-    final auth = await _setUp();
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: SignInScreen(
-          role: SummitRole.volunteer,
-          signUp: true,
-          emailCode: true,
+  for (final signUp in [false, true]) {
+    testWidgets('${signUp ? 'sign up' : 'sign in'} sends a new email a code '
+        'and remembers the role', (tester) async {
+      final auth = await _setUp();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SignInScreen(
+            role: SummitRole.parentSpectator,
+            signUp: signUp,
+            emailCode: true,
+          ),
         ),
-      ),
-    );
-    expect(appState.pendingSignUpRole, SummitRole.volunteer);
-    await _sendCode(tester, 'new@example.com');
-    expect(auth.requests.single.create, isTrue);
-  });
+      );
+      expect(
+        find.text(signUp ? 'Sign up as Spectator' : 'Sign in as Spectator'),
+        findsOneWidget,
+      );
+      await _sendCode(tester, 'new@example.com');
+      expect(auth.requests, ['new@example.com']);
+      expect(appState.pendingSignUpRole, SummitRole.parentSpectator);
+      expect(
+        find.text('Enter the code we emailed to new@example.com.'),
+        findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('role screens can hide the email code', (tester) async {
     await _setUp(google: true);

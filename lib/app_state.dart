@@ -1426,16 +1426,6 @@ class AppState extends ChangeNotifier {
 
   /// Loads the signed-in user's profile, then their catalog + schedule + feed.
   /// Called by the auth gate once a session exists.
-  /// Set by Sign in with Google or LinkedIn (not Sign up, Organizer sign in or
-  /// an emailed code) just before the session lands: those two make an account
-  /// on first use, so one that never finished sign-up is signed out again
-  /// instead of starting the sign-up steps, like the website.
-  bool signInOnlyExisting = false;
-
-  /// After such a refusal: the email and role, for "Couldn't sign you in".
-  String? refusedSignInEmail;
-  SummitRole? refusedSignInRole;
-
   Future<void> loadProfile() async {
     final epoch = _epoch;
     profileLoading = true;
@@ -1444,18 +1434,6 @@ class AppState extends ChangeNotifier {
     try {
       final mine = await profileRepository.fetchMine();
       if (epoch != _epoch) return;
-      if (signInOnlyExisting && mine != null && !mine.onboarded) {
-        signInOnlyExisting = false;
-        final role = pendingSignUpRole;
-        final email = mine.email;
-        profileLoading = false;
-        await signOut();
-        refusedSignInEmail = email;
-        refusedSignInRole = role;
-        notifyListeners();
-        return;
-      }
-      signInOnlyExisting = false;
       profile = mine;
       // Test accounts skip the manual role picker: assign the role straight from
       // the allowlist (participant if unlisted) so the tester lands in the app
@@ -1598,7 +1576,6 @@ class AppState extends ChangeNotifier {
     // While still signed in, so the token can be removed from this account.
     await pushService.stop();
     await authService.signOut();
-    signInOnlyExisting = false;
     profile = null;
     profileLoadFailed = false;
     summitStatus = SummitStatus.unknown;

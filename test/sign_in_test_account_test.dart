@@ -19,7 +19,7 @@ class _TestAccountAuth implements AuthService {
   @override
   bool get isSignedIn => false;
   @override
-  Future<void> sendEmailOtp(String email, {bool createAccount = true}) async => otpRequests++;
+  Future<void> sendEmailOtp(String email) async => otpRequests++;
   @override
   Future<void> verifyEmailOtp({
     required String email,
@@ -67,8 +67,10 @@ void main() {
     final auth = await _pump(tester, 'person@example.com');
     expect(auth.otpRequests, 1);
     expect(find.widgetWithText(TextField, 'Password'), findsNothing);
-    expect(find.text('Enter the code we emailed to person@example.com.'),
-        findsOneWidget);
+    expect(
+      find.text('Enter the code we emailed to person@example.com.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a test email asks for the password instead of a code', (
@@ -83,10 +85,7 @@ void main() {
     tester,
   ) async {
     final auth = await _pump(tester, 'test@example.com');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Password'),
-      'guess',
-    );
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'guess');
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();
 

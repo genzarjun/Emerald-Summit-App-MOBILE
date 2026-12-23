@@ -80,22 +80,10 @@ class SupabaseAuthService implements LinkedInSignIn {
   bool get isSignedIn => _client.auth.currentSession != null;
 
   @override
-  Future<void> sendEmailOtp(String email, {bool createAccount = true}) async {
+  Future<void> sendEmailOtp(String email) async {
     try {
-      await _client.auth.signInWithOtp(
-        email: email,
-        shouldCreateUser: createAccount,
-      );
+      await _client.auth.signInWithOtp(email: email, shouldCreateUser: true);
     } on AuthException catch (e) {
-      // Supabase's answer when shouldCreateUser is false and the email is new.
-      if (!createAccount &&
-          (e.code == 'otp_disabled' ||
-              RegExp(
-                'signups not allowed',
-                caseSensitive: false,
-              ).hasMatch(e.message))) {
-        throw const NoAccountFailure();
-      }
       throw AuthFailure(e.message);
     }
   }

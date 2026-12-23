@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../app_state.dart';
 import '../../backend/service_locator.dart';
-import '../../models/user_profile.dart';
 import '../root_nav.dart';
 import '../summit_followup_screen.dart';
 import 'archie_onboarding_screen.dart';
@@ -52,44 +51,12 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   late final Stream<void> _authStateChanges = authService.authStateChanges;
 
-  /// "Couldn't sign you in": Sign in reached an account that never finished
-  /// sign-up (website `signedInAccountNeedsSignUp`).
-  void _showNoAccount(String email, SummitRole? role) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Couldn't sign you in"),
-        content: Text(
-          "There's no Summit account for $email yet. Sign up to "
-          'create your ${role?.label ?? 'Summit'} account.',
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<void>(
       stream: _authStateChanges,
       builder: (context, _) {
-        if (!authService.isSignedIn) {
-          final email = appState.refusedSignInEmail;
-          if (email != null) {
-            final role = appState.refusedSignInRole;
-            appState.refusedSignInEmail = null;
-            appState.refusedSignInRole = null;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _showNoAccount(email, role);
-            });
-          }
-          return const WelcomeScreen();
-        }
+        if (!authService.isSignedIn) return const WelcomeScreen();
         return const _ProfileLoader();
       },
     );

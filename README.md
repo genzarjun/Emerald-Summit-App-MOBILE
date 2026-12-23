@@ -2714,7 +2714,16 @@ has it too since Nov 14, 2026; see below.
   team** emails contact@ehsacademics.org. No backend change.
   Done in the app: lib/screens/auth/welcome_screen.dart, which opens the
   sign-in screen in place for the picked role.
-- [x] **Sign in and Sign up are different paths** (website, Nov 14, 2026).
+- [x] **Sign in works for new people too** (app and website, Dec 23, 2026;
+  replaces the next item and **Sign in only reaches finished accounts**).
+  Tapping the wrong one costs nothing: with Google, LinkedIn or an emailed
+  code, Sign in makes the account if it's new, and an account that never
+  finished sign-up carries on with the questions. A new account gets the role
+  that was picked. Nobody sees "No account found" or "Couldn't sign you in"
+  any more. Sign in and Sign up now differ only in wording. The app needs a
+  new build for this.
+- [x] **Sign in and Sign up are different paths** (website, Nov 14, 2026;
+  *changed Dec 23, 2026, see above*).
   Sign up creates the account and runs the sign-up steps (profile
   questions, then the code of conduct) before the app opens. Sign in checks
   who you are and goes straight in: an email code goes only to an email
@@ -2960,7 +2969,8 @@ has it too since Nov 14, 2026; see below.
   website kept the rest of that change (headed sections **Your Info**,
   **Media Rights and Consent**, then the agreement, in a wider layout);
   the app's screen does not need those to match.
-- [x] **Sign in only reaches finished accounts** (website, Nov 17, 2026).
+- [x] **Sign in only reaches finished accounts** (website, Nov 17, 2026;
+  *removed Dec 23, 2026, see **Sign in works for new people too***).
   After any Sign in (Google or email code), the website checks the account
   has finished sign-up (`signedInAccountNeedsSignUp`: the profile still
   needs setup). If it hasn't, it signs out again and shows **Couldn't sign

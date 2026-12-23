@@ -23,7 +23,7 @@ class _SignedInAuth implements AuthService {
   @override
   bool get isSignedIn => true;
   @override
-  Future<void> sendEmailOtp(String email, {bool createAccount = true}) async {}
+  Future<void> sendEmailOtp(String email) async {}
   @override
   Future<void> verifyEmailOtp({
     required String email,

@@ -23,7 +23,7 @@ class _Auth implements LinkedInSignIn {
   @override
   bool get isSignedIn => false;
   @override
-  Future<void> sendEmailOtp(String email, {bool createAccount = true}) async {}
+  Future<void> sendEmailOtp(String email) async {}
   @override
   Future<void> verifyEmailOtp({
     required String email,
@@ -52,7 +52,6 @@ Future<_Auth> _setUp({required bool on}) async {
     ..unregister<AuthService>()
     ..registerSingleton<AuthService>(auth);
   appState.pendingSignUpRole = null;
-  appState.signInOnlyExisting = false;
   return auth;
 }
 
@@ -67,8 +66,7 @@ void main() {
     await tester.tap(find.text('Continue with LinkedIn'));
     await tester.pumpAndSettle();
     expect(auth.linkedInStarts, 1);
-    // Sign in (not sign up) only reaches finished accounts.
-    expect(appState.signInOnlyExisting, isTrue);
+    expect(appState.pendingSignUpRole, SummitRole.expert);
   });
 
   testWidgets('no LinkedIn button for other roles or before set up', (

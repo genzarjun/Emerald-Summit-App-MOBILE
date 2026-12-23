@@ -106,7 +106,7 @@ void main() {
     expect(appState.needsSchool, isFalse);
   });
 
-  test('sign in refuses an account that never finished sign-up', () async {
+  test('an account that never finished sign-up stays signed in', () async {
     await profileRepository.save(
       UserProfile(
         id: 'u1',
@@ -115,13 +115,10 @@ void main() {
         role: SummitRole.expert,
       ),
     );
-    appState.signInOnlyExisting = true;
-    appState.pendingSignUpRole = SummitRole.expert;
     await appState.loadProfile();
-    expect(appState.profile, isNull);
-    expect(appState.refusedSignInEmail, 'half@example.com');
-    expect(appState.refusedSignInRole, SummitRole.expert);
-    expect(appState.signInOnlyExisting, isFalse);
+    // The auth gate then asks the sign-up questions.
+    expect(appState.profile?.email, 'half@example.com');
+    expect(appState.isOnboarded, isFalse);
   });
 
   group('edited announcements', () {
