@@ -4056,7 +4056,24 @@ Claude Code tooling for keeping the codebase in shape. Lives in
   Docker, which isn't installed yet.
 
 ## Deploy to TestFlight
-See [TESTFLIGHT.md](TESTFLIGHT.md). Bundle ID: `com.emeraldsummit.emeraldSummit`.
+See [TESTFLIGHT.md](TESTFLIGHT.md). Bundle ID: `org.ehsacademics.summit`.
+
+## Store screenshots
+
+[store-assets/](store-assets/) holds the App Store and Google Play images:
+iPhone (1320x2868), iPad (2064x2752), Android phone (1080x1920), Android tablet
+(1440x2560, for both the 7" and 10" slots), and Play's banner and icon. All are
+dark mode. The Google Play set has no device frames, because Google advises
+against them.
+
+- To change a headline or color, edit
+  [mockup.html](store-assets/source/mockup.html) and run
+  `node store-assets/source/render.mjs`. It needs Chrome and the website repo
+  checked out next to this one.
+- The app screens in `store-assets/source/screens/` were captured Dec 23, 2026
+  with the live track list and a made-up attendee. Keep real names and student
+  photos out of new ones.
+- Archie's chat isn't shown because it is switched off (`kArchieChatEnabled`).
 
 ## Milestones
 - ✅ **UI skeleton** — all five tabs and interactions on sample data.
