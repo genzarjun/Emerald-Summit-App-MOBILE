@@ -1123,7 +1123,9 @@ Times, time display and clash checks are unchanged. Setting the constant to
     `src/models/archieQuestions.ts` on the website. Keep those two and the SQL
     the same when the starting words change (a test compares the SQL with the
     app's). Which questions a role gets, their order and the box labels are
-    still code: `SummitRoleX.onboardingFields`.
+    still code: `SummitRoleX.onboardingFields`. App builds from before Dec 23
+    keep their old words, and the sign-up preview below always shows the
+    built-in ones. Setup: [SUPABASE.md](SUPABASE.md) step 93.
   - The first screen says "Hi there! Let's get your experience for the
     Emerald Summit '27 started. What is your full name?" An expert's says "Hi
     there. Thank you for choosing to serve as an expert for the Emerald
@@ -1151,9 +1153,9 @@ Times, time display and clash checks are unchanged. Setting the constant to
   - Multi-line answers (the expert bio) use the multi-line keyboard. Before
     this, debug builds showed a red error screen on the bio step.
   - The website has the same sign-up since Dec 20, 2026
-    (`src/components/ArchieSignUp.tsx` there): same questions and wording,
-    word for word. There the role is
-    always picked before sign-in, so Archie never asks it.
+    (`src/components/ArchieSignUp.tsx` there), with the same questions word
+    for word. There the role is always picked before sign-in, so Archie never
+    asks it.
   - **Try it without an account:** `flutter run -t lib/dev_archie_preview.dart`
     runs only the sign-up on demo data (no Supabase). Pick a role, or let
     Archie ask; a switch fills in the name as Google or LinkedIn would. After

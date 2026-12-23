@@ -880,6 +880,11 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     Then deploy `sync-hours-sheet`, which leaves that column blank, and upload
     `supabase/archie/knowledge.md` again. Safe to re-run. *(Run on the live
     database Dec 22, 2026: no `student_id` left on any profile.)*
+93. `supabase/archie_questions.sql`: **what Archie asks at sign-up, for the
+    app and the website** (Dec 23, 2026). Adds `archie_questions`, one row per
+    question (14). Anyone can read it; it can only be changed from the
+    dashboard. Safe to re-run: it never overwrites words changed later. See
+    the README's **Archie sign-up**. *(Run on the live database Dec 23, 2026.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
