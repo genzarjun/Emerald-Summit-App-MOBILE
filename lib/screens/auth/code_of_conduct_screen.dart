@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_state.dart';
 import '../../models/code_of_conduct.dart';
 import '../../models/user_profile.dart';
+import '../../widgets/sign_up_progress.dart';
 
 /// The step after the sign-up questions, and a one-time step for accounts that signed up
 /// before it existed: read the role's agreement ([agreementFor]: the Guest
@@ -63,6 +64,14 @@ class _CodeOfConductScreenState extends State<CodeOfConductScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               children: [
+                // Not for an older account that only came to agree.
+                if (appState.trackPickPending || appState.needsBeamentor) ...[
+                  SignUpProgressBar(
+                    role: appState.profile?.role ?? SummitRole.participant,
+                    stage: SignUpStage.agreement,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 Text(
                   '${agreement.whoAgrees} Read it below, or expand it to '
                   'read it full screen.',

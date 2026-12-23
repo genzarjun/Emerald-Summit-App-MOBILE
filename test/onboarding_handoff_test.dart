@@ -79,10 +79,7 @@ void main() {
 
     // Archie asks one question per screen.
     Future<void> next() async {
-      final finish = find.text('Finish');
-      await tester.tap(
-        finish.evaluate().isEmpty ? find.text('Continue') : finish,
-      );
+      await tester.tap(find.text('Continue'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pump(const Duration(milliseconds: 600));

@@ -1035,6 +1035,14 @@ Times, time display and clash checks are unchanged. Setting the constant to
   [archie_onboarding_screen.dart](lib/screens/auth/archie_onboarding_screen.dart),
   on): Archie asks the sign-up questions one per screen with a progress bar.
   Off, the gate uses the one-page `OnboardingScreen`. Since Dec 20, 2026:
+  - **The bar covers the whole sign-up (Dec 22, 2026).** It counts the
+    questions, the agreement, BeAMentor (experts) and Pick your tracks, and
+    fills only for steps already done, so it is never full while something is
+    left. It used to fill at the last question, with a **Finish** button; that
+    button now says **Continue**. The bar stays on the agreement, BeAMentor and
+    Pick your tracks screens. An older account that only comes to agree sees no
+    bar. Code: [sign_up_progress.dart](lib/widgets/sign_up_progress.dart);
+    website: `src/components/SignUpProgress.tsx`.
   - The first screen says "Hi there! Let's get your experience for the
     Emerald Summit '27 started. What is your full name?" The name box is
     already filled in with the name Google or LinkedIn sent at sign-in
@@ -2029,6 +2037,7 @@ the website-only list at the end. Tick an item off here when it lands.
   - **Descriptions are in the third person (Dec 22, 2026).** Every role reads
     the same text, experts included, so write "Students present...", not
     "Present your...". One text per track; there is no separate one for experts.
+    Say only what the organizers have confirmed the session includes.
   - **Every role picks tracks at sign-up (Dec 22, 2026).** Participants,
     volunteers, organizers and spectators get the same screen once, as the
     last step after the sign-up questions and the Code of Conduct

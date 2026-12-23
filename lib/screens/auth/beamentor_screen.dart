@@ -3,6 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_state.dart';
 import '../../models/people.dart';
+import '../../models/user_profile.dart';
+import '../../widgets/sign_up_progress.dart';
 
 /// The expert's step after the Guest Expert Policy: apply for BeAMentor
 /// clearance (a Dublin Unified requirement), then tick that it was
@@ -84,6 +86,11 @@ class _BeAMentorScreenState extends State<BeAMentorScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
               children: [
+                const SignUpProgressBar(
+                  role: SummitRole.expert,
+                  stage: SignUpStage.beamentor,
+                ),
+                const SizedBox(height: 16),
                 Text(
                   'BeAMentor clearance',
                   style: theme.textTheme.headlineSmall?.copyWith(

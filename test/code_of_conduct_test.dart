@@ -7,6 +7,7 @@ import 'package:emerald_summit/models/code_of_conduct.dart';
 import 'package:emerald_summit/models/models.dart';
 import 'package:emerald_summit/models/user_profile.dart';
 import 'package:emerald_summit/screens/auth/code_of_conduct_screen.dart';
+import 'package:emerald_summit/widgets/sign_up_progress.dart';
 import 'package:emerald_summit/widgets/eighth_grade_badge.dart';
 import 'package:emerald_summit/screens/session_detail_screen.dart';
 
@@ -164,6 +165,21 @@ void main() {
     expect(find.text(guestExpertPolicy.checkbox), findsOneWidget);
     expect(find.text(codeOfConduct.title), findsNothing);
     expect(find.byType(RadioListTile<bool>), findsNothing);
+  });
+
+  testWidgets('the sign-up bar shows for a new account only', (tester) async {
+    addTearDown(() => appState.trackPickPending = false);
+    appState.profile = _profile(role: SummitRole.participant);
+    for (final signingUp in [true, false]) {
+      appState.trackPickPending = signingUp;
+      await tester.pumpWidget(
+        MaterialApp(home: CodeOfConductScreen(key: ValueKey(signingUp))),
+      );
+      expect(
+        find.byType(SignUpProgressBar),
+        signingUp ? findsOneWidget : findsNothing,
+      );
+    }
   });
 
   test('the texts are the documents, not summaries', () {

@@ -11,6 +11,7 @@ import '../../widgets/discipline_vibe.dart';
 import '../../widgets/expert_linkedin.dart';
 import '../../widgets/expert_track_picker.dart';
 import '../../widgets/how_the_summit_works.dart';
+import '../../widgets/sign_up_progress.dart';
 import '../discipline_screen.dart' show DisciplineBadge;
 import '../session_registration_screen.dart';
 
@@ -405,8 +406,15 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 560),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-        children: children,
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        children: [
+          SignUpProgressBar(
+            role: _role ?? SummitRole.participant,
+            stage: SignUpStage.tracks,
+          ),
+          const SizedBox(height: 12),
+          ...children,
+        ],
       ),
     ),
   );

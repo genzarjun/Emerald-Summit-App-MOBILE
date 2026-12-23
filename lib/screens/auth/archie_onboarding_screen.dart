@@ -9,6 +9,7 @@ import '../../models/schools.dart';
 import '../../models/user_profile.dart';
 import '../../widgets/grade_picker.dart';
 import '../../widgets/school_picker.dart';
+import '../../widgets/sign_up_progress.dart';
 import '../team_profile_screen.dart' show pickShrunkPhoto;
 
 /// Turns the Archie sign-up on. False falls back to the two-page form in
@@ -301,7 +302,6 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
     final theme = Theme.of(context);
     final steps = _steps;
     final step = steps[_index];
-    final last = _index == steps.length - 1;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -319,19 +319,11 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
                         tooltip: 'Back',
                       ),
                       Expanded(
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(end: (_index + 1) / steps.length),
-                          duration: const Duration(milliseconds: 420),
-                          curve: Curves.easeOutCubic,
-                          builder: (context, v, _) => ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: LinearProgressIndicator(
-                              value: v,
-                              minHeight: 12,
-                              backgroundColor:
-                                  theme.colorScheme.surfaceContainerHighest,
-                            ),
-                          ),
+                        child: SignUpProgressBar(
+                          role: _role,
+                          stage: SignUpStage.questions,
+                          question: _index,
+                          askRole: _askRole,
                         ),
                       ),
                     ],
@@ -404,7 +396,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
                                   strokeWidth: 2.4,
                                 ),
                               )
-                            : Text(last ? 'Finish' : 'Continue'),
+                            : const Text('Continue'),
                       ),
                       if (_optional)
                         TextButton(
