@@ -367,6 +367,7 @@ class UserProfile {
     this.expertStatus,
     this.expertQueueSeenAt,
     this.pushEnabled = true,
+    this.emailUpdates = true,
     this.codeOfConductVersion,
     this.photoConsent,
     this.tracksCodeOfConduct = false,
@@ -415,6 +416,12 @@ class UserProfile {
   /// banner don't change. Written only through its own update, never by
   /// [toMap].
   bool pushEnabled;
+
+  /// The Email updates switch in Profile (`profiles.email_updates`), shared
+  /// with the website. Off: no Summit emails except sign-in codes and
+  /// bug-report copies. The unsubscribe link in an email turns it off too.
+  /// Written only through its own update, never by [toMap].
+  bool emailUpdates;
 
   /// The Code of Conduct version this account agreed to, or null if it
   /// hasn't (code_of_conduct.sql).
@@ -511,6 +518,7 @@ class UserProfile {
             ? null
             : DateTime.parse(row['expert_queue_seen_at'] as String),
         pushEnabled: (row['notifications_enabled'] ?? true) as bool,
+        emailUpdates: (row['email_updates'] ?? true) as bool,
         managedDisciplines:
             (row['managed_disciplines'] as List?)?.cast<String>() ?? const [],
         details: (row['details'] as Map?)?.cast<String, dynamic>() ?? {},

@@ -1276,6 +1276,23 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// The Email updates switch in Profile. Same rules as [setPushEnabled].
+  bool get emailUpdates => profile?.emailUpdates ?? true;
+
+  Future<void> setEmailUpdates(bool on) async {
+    final p = profile;
+    if (p == null || p.emailUpdates == on) return;
+    p.emailUpdates = on;
+    notifyListeners();
+    try {
+      await profileRepository.patch({'email_updates': on});
+    } catch (_) {
+      p.emailUpdates = !on;
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   /// What switching to [role] would do to the user's sessions.
   Future<List<RoleChangeItem>> previewRoleChange(SummitRole role) =>
       profileRepository.previewRoleChange(role);

@@ -508,6 +508,9 @@ class SampleProfileRepository implements ProfileRepository {
     if (fields.containsKey('notifications_enabled')) {
       p.pushEnabled = fields['notifications_enabled'] as bool;
     }
+    if (fields.containsKey('email_updates')) {
+      p.emailUpdates = fields['email_updates'] as bool;
+    }
     if (fields.containsKey('expert_queue_seen_at')) {
       p.expertQueueSeenAt = DateTime.parse(
         fields['expert_queue_seen_at'] as String,

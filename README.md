@@ -441,6 +441,12 @@ stays put on Ask Archie and for screen-reader users.
   banner. Turning it on while the phone blocks notifications for the app shows
   a note with a button to the phone's Settings (`app_settings`). The website
   has no switch, since it has no browser push.
+- **Email updates switch in Profile** (Dec 22, 2026; live on the website, the
+  app needs a new build). Under Push notifications, on by default, saved as
+  `profiles.email_updates`, and shared with the website's Profile. Off: no news
+  or reminder emails; sign-in codes and bug-report copies still arrive. The
+  Unsubscribe link in those emails turns it off too. How the emails are sent:
+  [ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md).
 - **Push notifications** (live on the server Dec 20, 2026: steps 84 and 85
   ran, `send-push` and `push-sheet` deployed, SUPABASE.md §3e; phones get
   them once they run a build with push).

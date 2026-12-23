@@ -859,6 +859,13 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     (`bug_reports_setup.sql` is corrected too). Safe to re-run. *(Run on the
     live database Dec 22, 2026: a rolled-back test report failed before it and
     saved after it.)*
+90. `supabase/one_time_emails.sql`: **the Email updates switch, and who got
+    each one-time email** (Dec 22, 2026). Adds `profiles.email_updates` (on
+    for everyone), the `one_time_emails` record, and three functions only the
+    service role can call. The `one-time-email` and `email-unsubscribe`
+    functions need it; secrets and steps are in
+    [ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md). Safe to re-run. *(Run on the
+    live database Dec 22, 2026.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',

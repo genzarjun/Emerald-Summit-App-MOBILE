@@ -60,6 +60,34 @@ void main() {
     ]);
   });
 
+  test('Email updates is on by default and saves its own column', () async {
+    expect(UserProfile.fromMap({'id': 'u1'}).emailUpdates, isTrue);
+    expect(
+      UserProfile.fromMap({'id': 'u1', 'email_updates': false}).emailUpdates,
+      isFalse,
+    );
+    expect(UserProfile(id: 'u1', email: 'a@b.c').toMap(),
+        isNot(contains('email_updates')));
+
+    final profiles = _Profiles(getIt<ProfileRepository>());
+    useProfiles(profiles);
+    appState.profile = UserProfile(id: 'u1', email: 'a@b.c');
+    await appState.setEmailUpdates(false);
+    expect(appState.emailUpdates, isFalse);
+    expect(appState.pushEnabled, isTrue);
+    expect(profiles.saved, [
+      {'email_updates': false},
+    ]);
+  });
+
+  test('a failed save puts the Email updates switch back', () async {
+    useProfiles(_Profiles(getIt<ProfileRepository>(), fail: true));
+    appState.profile = UserProfile(id: 'u1', email: 'a@b.c');
+
+    await expectLater(appState.setEmailUpdates(false), throwsStateError);
+    expect(appState.emailUpdates, isTrue);
+  });
+
   test('a failed save puts the switch back', () async {
     useProfiles(_Profiles(getIt<ProfileRepository>(), fail: true));
     appState.profile = UserProfile(id: 'u1', email: 'a@b.c');

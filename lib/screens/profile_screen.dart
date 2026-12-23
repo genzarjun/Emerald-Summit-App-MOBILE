@@ -203,6 +203,17 @@ Future<void> _setPush(BuildContext context, bool on) async {
   );
 }
 
+Future<void> _setEmailUpdates(BuildContext context, bool on) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await appState.setEmailUpdates(on);
+  } catch (_) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text("Couldn't save that. Try again.")),
+    );
+  }
+}
+
 void _openEditProfile(BuildContext context) => Navigator.of(context)
     .push(MaterialPageRoute<void>(builder: (_) => const EditProfileScreen()));
 
@@ -242,6 +253,20 @@ class _VisibilityCard extends StatelessWidget {
                   onChanged: appState.profile == null
                       ? null
                       : (on) => _setPush(context, on),
+                ),
+                SwitchListTile(
+                  secondary: Icon(
+                    Icons.mail_outline,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: const Text('Email updates'),
+                  subtitle: const Text(
+                    'News and reminders from the Summit team',
+                  ),
+                  value: appState.emailUpdates,
+                  onChanged: appState.profile == null
+                      ? null
+                      : (on) => _setEmailUpdates(context, on),
                 ),
                 const _AppearanceTile(),
                 if (appState.profile != null)
