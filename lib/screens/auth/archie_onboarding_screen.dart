@@ -108,8 +108,12 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   String _ask(_Step step) {
     switch (step.kind) {
       case _Kind.name:
-        return "Hi there! Let's get your experience for the Emerald Summit "
-            "'27 started. What is your full name?";
+        return _role == SummitRole.expert
+            ? 'Hi there. Thank you for signing up as an expert for the '
+                  "Emerald Summit '27. Let's get your experience started. "
+                  'What is your full name?'
+            : "Hi there! Let's get your experience for the Emerald Summit "
+                  "'27 started. What is your full name?";
       case _Kind.role:
         return 'How are you joining the Summit?';
       case _Kind.photo:

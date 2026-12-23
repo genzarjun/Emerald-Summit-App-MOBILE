@@ -1113,7 +1113,10 @@ Times, time display and clash checks are unchanged. Setting the constant to
     bar. Code: [sign_up_progress.dart](lib/widgets/sign_up_progress.dart);
     website: `src/components/SignUpProgress.tsx`.
   - The first screen says "Hi there! Let's get your experience for the
-    Emerald Summit '27 started. What is your full name?" The name box is
+    Emerald Summit '27 started. What is your full name?" An expert's says "Hi
+    there. Thank you for signing up as an expert for the Emerald Summit '27.
+    Let's get your experience started. What is your full name?" (Dec 23,
+    2026; the website says the same). The name box is
     already filled in with the name Google or LinkedIn sent at sign-in
     (`AuthUser.name`, read from the auth metadata by
     `SupabaseAuthService.signInName`, which also looks at any Google or

@@ -119,6 +119,19 @@ void main() {
         appState.pendingSignUpRole = role;
         await pump(tester);
         expect(find.widgetWithText(TextField, 'Maya Chen'), findsOneWidget);
+        // Experts are thanked for signing up; everyone else gets the usual hello.
+        expect(
+          find.textContaining(
+            role == SummitRole.expert
+                ? 'Hi there. Thank you for signing up as an expert for the '
+                      "Emerald Summit '27. Let's get your experience started. "
+                      'What is your full name?'
+                : "Hi there! Let's get your experience for the Emerald Summit "
+                      "'27 started. What is your full name?",
+            findRichText: true,
+          ),
+          findsOneWidget,
+        );
 
         appState.profile = UserProfile(
           id: 'u1',
