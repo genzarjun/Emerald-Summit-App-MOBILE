@@ -35,7 +35,7 @@ import '../session_registration_screen.dart';
 /// participating track's own questions. Spectators spectate every track.
 ///
 /// Tracks in other disciplines stay one tap away. [HowTheSummitWorks] sits on
-/// top, for people new to the Summit. Website:
+/// top of the first view only, for people new to the Summit. Website:
 /// `src/pages/ExpertTracksPage.tsx` and `src/pages/PickTracksPage.tsx`.
 class PickTracksScreen extends StatefulWidget {
   const PickTracksScreen({super.key});
@@ -59,6 +59,11 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
   /// Showing the discipline list instead of the tracks.
   bool _choosing = false;
   bool? _showOthers;
+
+  /// Whether to show [HowTheSummitWorks]: only on the view the screen opens
+  /// on (the choice, or the tracks when their discipline is known). Choosing
+  /// or changing a discipline ends it, so nobody sees it twice.
+  bool _showHow = true;
 
   /// The track whose description is open, one at a time.
   String? _detailsOf;
@@ -151,6 +156,7 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
       _discipline = d;
       _why = null;
       _choosing = false;
+      _showHow = false;
     });
   }
 
@@ -461,13 +467,15 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
         if (!fits.contains(_keyOf(d))) d,
     ];
     return _frame(const ValueKey('choose'), [
-      HowTheSummitWorks(
-        disciplines: all,
-        chosen: current,
-        current: 1,
-        role: _role,
-      ),
-      const SizedBox(height: 32),
+      if (_showHow) ...[
+        HowTheSummitWorks(
+          disciplines: all,
+          chosen: current,
+          current: 1,
+          role: _role,
+        ),
+        const SizedBox(height: 32),
+      ],
       Text(
         _expert
             ? 'Which discipline fits you best?'
@@ -563,7 +571,7 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
     final showOthers = _showOthers ?? pickedElsewhere > 0;
 
     return _frame(ValueKey('tracks-${d.id}'), [
-      if (!closed) ...[
+      if (!closed && _showHow) ...[
         HowTheSummitWorks(disciplines: all, chosen: d, current: 2, role: _role),
         const SizedBox(height: 28),
       ],
@@ -576,7 +584,10 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
-          onPressed: () => setState(() => _choosing = true),
+          onPressed: () => setState(() {
+            _choosing = true;
+            _showHow = false;
+          }),
           icon: const Icon(Icons.swap_horiz, size: 18),
           label: Text(
             _expert

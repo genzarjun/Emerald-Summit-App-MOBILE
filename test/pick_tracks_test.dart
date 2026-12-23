@@ -149,9 +149,12 @@ void main() {
     await tester.tap(find.text('Not your discipline? Choose another'));
     await settle(tester);
     expect(find.text('Which discipline fits you best?'), findsOneWidget);
+    // The diagram was already shown, so it doesn't come back.
+    expect(find.text('How the Summit works'), findsNothing);
     await tester.tap(find.text('TechVerse'));
     await settle(tester);
     expect(find.text('Tracks in TechVerse'), findsOneWidget);
+    expect(find.text('How the Summit works'), findsNothing);
   });
 
   testWidgets('follows the light or dark setting', (tester) async {
@@ -215,6 +218,13 @@ void main() {
     expect(find.text('Which discipline fits you best?'), findsOneWidget);
     expect(find.text('How the Summit works'), findsOneWidget);
     expect(find.text('Fits your profile'), findsNothing);
+
+    // Shown on the choice, so not again on the tracks.
+    await tester.ensureVisible(find.text('TechVerse'));
+    await tester.tap(find.text('TechVerse'));
+    await settle(tester);
+    expect(find.text('Tracks in TechVerse'), findsOneWidget);
+    expect(find.text('How the Summit works'), findsNothing);
   });
 
   testWidgets('How the Summit works fits a small phone with large text', (

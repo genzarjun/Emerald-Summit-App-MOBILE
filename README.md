@@ -2022,12 +2022,16 @@ the website-only list at the end. Tick an item off here when it lands.
     hidden while registration is closed. The website shows the same diagram
     there and in its landing page's Disciplines section
     (`src/components/HowTheSummitWorks.tsx`); keep the words in step.
+  - **The diagram shows once (Dec 22, 2026).** It is only on the view the
+    screen opens on: the tracks when their discipline is known, or the
+    discipline choice when it isn't. Once they choose or change a discipline
+    it doesn't come back. The website does the same.
   - **The order, the same on both.** Discipline known: How the Summit works
     (their discipline ticked in the first picture, step 2 outlined), the
     discipline card with why it was picked, **Not your discipline? Choose
-    another**, then **Tracks in {discipline}**. Not known, or choosing
-    another: How the Summit works (step 1 outlined), then "Which discipline
-    fits you best?" and the six cards, with no line of text under the
+    another**, then **Tracks in {discipline}**. Not known: How the Summit
+    works (step 1 outlined), then "Which discipline fits you best?" and the
+    six cards, with no line of text under the
     question (removed Dec 22, 2026).
   - **Details (Dec 22, 2026).** Each track card has a **Details** button next
     to its end time. It opens the track's description inside the card, one
