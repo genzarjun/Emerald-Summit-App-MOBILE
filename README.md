@@ -471,7 +471,8 @@ stays put on Ask Archie and for screen-reader users.
     email in a web view (`webview_flutter`, scripts and links off). **Email me
     a test** sends one copy to the admin's own address; mail apps differ a
     little from the preview, so check that too. **Send to everyone** asks the
-    admin to type "everyone".
+    admin to type out the subject by hand (the title for a push). Pasting is
+    off; capitals, punctuation and emoji don't matter.
   - **Who gets the email:** every account with a confirmed address, finished
     signing up or not (99 people on Dec 22, 2026). Left out: Email updates
     off, test accounts, banned or deleted accounts. The push goes to everyone

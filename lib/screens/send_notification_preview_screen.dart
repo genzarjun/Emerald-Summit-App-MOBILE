@@ -72,7 +72,9 @@ class _SendNotificationPreviewScreenState
           'This emails $_people and sends a push to everyone now. '
               "It can't be taken back.",
       },
-      name: 'everyone',
+      name: _draft.confirmText,
+      matches: typedOut,
+      allowPaste: false,
       confirmLabel: 'Send',
     );
     if (!confirmed || !mounted) return;

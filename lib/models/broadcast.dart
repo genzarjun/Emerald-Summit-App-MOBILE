@@ -29,6 +29,9 @@ class BroadcastDraft {
   final String pushTitle;
   final String pushBody;
 
+  /// What has to be typed out before a send: the subject, or a push's title.
+  String get confirmText => channel.hasEmail ? subject : pushTitle;
+
   /// What the `broadcast` function takes: only the parts being sent.
   Map<String, String> toMap() => {
     if (channel.hasEmail) ...{'subject': subject, 'html': html},
@@ -157,6 +160,18 @@ String fillBroadcastName(String text, String fullName) {
         RegExp(r'\{\s*name\s*\}', caseSensitive: false),
         (_) => full,
       );
+}
+
+/// Whether [text] was typed out. Capitals, punctuation and emoji don't count;
+/// every word does.
+bool typedOut(String typed, String text) {
+  String words(String v) => v
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
+      .trim();
+  return words(text).isEmpty
+      ? typed.trim() == text.trim()
+      : words(typed) == words(text);
 }
 
 /// A mistyped placeholder, like "{first name" or "{first_name}", which would go

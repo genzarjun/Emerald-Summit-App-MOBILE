@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 
 /// Asks the user to type [name] exactly before a destructive action can go
 /// ahead, so a big delete can't happen from a stray tap. Resolves to true only
-/// when the name was typed and the destructive button pressed.
+/// when the name was typed and the destructive button pressed. [matches]
+/// replaces the exact comparison.
 Future<bool> confirmByTypingName(
   BuildContext context, {
   required String title,
   required String message,
   required String name,
   String confirmLabel = 'Delete',
+  bool Function(String typed, String name)? matches,
+  bool allowPaste = true,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -17,6 +20,8 @@ Future<bool> confirmByTypingName(
       message: message,
       name: name,
       confirmLabel: confirmLabel,
+      matches: matches,
+      allowPaste: allowPaste,
     ),
   );
   return confirmed == true;
@@ -28,12 +33,16 @@ class _TypeToConfirmDialog extends StatefulWidget {
     required this.message,
     required this.name,
     required this.confirmLabel,
+    required this.matches,
+    required this.allowPaste,
   });
 
   final String title;
   final String message;
   final String name;
   final String confirmLabel;
+  final bool Function(String typed, String name)? matches;
+  final bool allowPaste;
 
   @override
   State<_TypeToConfirmDialog> createState() => _TypeToConfirmDialogState();
@@ -42,7 +51,9 @@ class _TypeToConfirmDialog extends StatefulWidget {
 class _TypeToConfirmDialogState extends State<_TypeToConfirmDialog> {
   final _typed = TextEditingController();
 
-  bool get _matches => _typed.text.trim() == widget.name.trim();
+  bool get _matches =>
+      widget.matches?.call(_typed.text, widget.name) ??
+      _typed.text.trim() == widget.name.trim();
 
   @override
   void dispose() {
@@ -79,6 +90,7 @@ class _TypeToConfirmDialogState extends State<_TypeToConfirmDialog> {
               autofocus: true,
               autocorrect: false,
               enableSuggestions: false,
+              enableInteractiveSelection: widget.allowPaste,
               textCapitalization: TextCapitalization.none,
               decoration: const InputDecoration(border: OutlineInputBorder()),
               onChanged: (_) => setState(() {}),

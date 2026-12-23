@@ -78,7 +78,21 @@ void main() {
         of: find.byType(AlertDialog),
         matching: find.byType(TextField),
       ),
-      'everyone',
+      'Happy holiday',
+    );
+    await tester.pump();
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Send'))
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'happy holidays',
     );
     await tester.pump();
     await tapText(tester, 'Send');
@@ -101,6 +115,16 @@ void main() {
     expect(own, '<p>Hi Maya, <a href="#">stop</a></p>');
     expect(renderBroadcastEmail('<p>{name}</p>', '<b>'), contains('&lt;b&gt;'));
     expect(fillBroadcastName('Hi {first name},', ' '), 'Hi,');
+  });
+
+  test('typing out the subject: every word, not emoji or punctuation', () {
+    expect(
+      typedOut('happy holidays first name', 'Happy holidays, {first name}! 🎄'),
+      isTrue,
+    );
+    expect(typedOut('Can’t wait', "Can't wait"), isTrue);
+    expect(typedOut('Happy', 'Happy holidays'), isFalse);
+    expect(typedOut('', '🎄'), isFalse);
   });
 
   test('a mistyped placeholder is caught', () {
