@@ -798,6 +798,10 @@ abstract interface class SummitRepository {
   Future<bool?> fetchMyEafInterest();
 
   Future<void> setEafInterest(bool yes);
+
+  /// Archie's sign-up questions by id, from the table the website reads too
+  /// (`archie_questions`). See `ArchieQuestions`.
+  Future<Map<String, String>> fetchArchieQuestions();
 }
 
 /// What `remove_session_registration` did.

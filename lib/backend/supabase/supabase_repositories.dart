@@ -1222,6 +1222,14 @@ class SupabaseSummitRepository implements SummitRepository {
   Future<void> setEafInterest(bool yes) async {
     await _client.rpc('set_eaf_future_interest', params: {'p_yes': yes});
   }
+
+  @override
+  Future<Map<String, String>> fetchArchieQuestions() async {
+    final rows = await _client.from('archie_questions').select('id, question');
+    return {
+      for (final r in rows) r['id'] as String: r['question'] as String? ?? '',
+    };
+  }
 }
 
 /// Attendance: session rosters + mark, and the front-desk attendee directory +

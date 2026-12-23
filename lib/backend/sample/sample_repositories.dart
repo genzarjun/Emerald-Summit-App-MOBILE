@@ -860,6 +860,9 @@ class SampleSummitRepository implements SummitRepository {
 
   @override
   Future<void> setEafInterest(bool yes) async => _store.eafInterest = yes;
+
+  @override
+  Future<Map<String, String>> fetchArchieQuestions() async => const {};
 }
 
 /// In-memory volunteer↔session assignments, replicating the server overlap

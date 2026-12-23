@@ -1112,11 +1112,23 @@ Times, time display and clash checks are unchanged. Setting the constant to
     Pick your tracks screens. An older account that only comes to agree sees no
     bar. Code: [sign_up_progress.dart](lib/widgets/sign_up_progress.dart);
     website: `src/components/SignUpProgress.tsx`.
+  - **The words are in one place for the app and the website (Dec 23,
+    2026).** Both read the `archie_questions` table each time sign-up opens
+    ([archie_questions.sql](supabase/archie_questions.sql), **not run on the
+    live project yet**). To change a question, edit its `question` cell in
+    Supabase → Table Editor: no app build or website deploy. Anyone can read
+    it; only the dashboard can change it. `{name}` in `greeting` is their
+    first name. Without the table, or for a blank row, each uses its built-in
+    copy: [archie_questions.dart](lib/models/archie_questions.dart) here,
+    `src/models/archieQuestions.ts` on the website. Keep those two and the SQL
+    the same when the starting words change (a test compares the SQL with the
+    app's). Which questions a role gets, their order and the box labels are
+    still code: `SummitRoleX.onboardingFields`.
   - The first screen says "Hi there! Let's get your experience for the
     Emerald Summit '27 started. What is your full name?" An expert's says "Hi
-    there. Thank you for signing up as an expert for the Emerald Summit '27.
-    Let's get your experience started. What is your full name?" (Dec 23,
-    2026; the website says the same). The name box is
+    there. Thank you for choosing to serve as an expert for the Emerald
+    Summit '27. Let's get your experience started. What is your full name?"
+    (Dec 23, 2026; the website says the same). The name box is
     already filled in with the name Google or LinkedIn sent at sign-in
     (`AuthUser.name`, read from the auth metadata by
     `SupabaseAuthService.signInName`, which also looks at any Google or
@@ -1132,7 +1144,7 @@ Times, time display and clash checks are unchanged. Setting the constant to
     [schools.dart](lib/models/schools.dart)), then the rest A to Z. This is
     the shared `SchoolPicker`, so Edit profile and the one-page form match.
   - The expert headshot screen says they can skip it "and add one later in
-    the 'Edit profile' section of the app."
+    the 'Edit profile' section."
   - The bio screen asks "Tell students about yourself. Please enter your
     bio." It's a full bio, not a one-liner: the field is called **Bio**
     (was "Short bio") and its box is 4 lines tall, growing to 10.
@@ -1140,7 +1152,7 @@ Times, time display and clash checks are unchanged. Setting the constant to
     this, debug builds showed a red error screen on the bio step.
   - The website has the same sign-up since Dec 20, 2026
     (`src/components/ArchieSignUp.tsx` there): same questions and wording,
-    except its headshot screen leaves out "of the app". There the role is
+    word for word. There the role is
     always picked before sign-in, so Archie never asks it.
   - **Try it without an account:** `flutter run -t lib/dev_archie_preview.dart`
     runs only the sign-up on demo data (no Supabase). Pick a role, or let

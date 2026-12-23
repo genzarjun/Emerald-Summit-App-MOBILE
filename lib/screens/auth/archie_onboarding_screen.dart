@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../app_state.dart';
 import '../../backend/service_locator.dart';
+import '../../models/archie_questions.dart';
 import '../../models/schools.dart';
 import '../../models/user_profile.dart';
 import '../../widgets/grade_picker.dart';
@@ -49,6 +51,12 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   Uint8List? _photo;
   String? _photoUrl;
 
+  /// The words Archie asks in. He starts talking once they're in, or after a
+  /// second in the built-in ones.
+  ArchieQuestions _questions = ArchieQuestions.builtIn;
+  bool _questionsReady = false;
+  late final Timer _questionsWait;
+
   int _index = 0;
   bool _forward = true;
   bool _busy = false;
@@ -64,10 +72,32 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
     _role = pending ?? appState.profile?.role ?? SummitRole.participant;
     _askRole = pending == null;
     _syncFields();
+    _questionsWait = Timer(const Duration(seconds: 1), () {
+      setState(() => _questionsReady = true);
+    });
+    _loadQuestions();
+  }
+
+  Future<void> _loadQuestions() async {
+    var questions = ArchieQuestions.builtIn;
+    try {
+      questions = ArchieQuestions.from(
+        await summitRepository.fetchArchieQuestions(),
+      );
+    } catch (_) {
+      // Offline, or no table yet: the built-in words.
+    }
+    if (!mounted) return;
+    _questionsWait.cancel();
+    setState(() {
+      _questions = questions;
+      _questionsReady = true;
+    });
   }
 
   @override
   void dispose() {
+    _questionsWait.cancel();
     _name.dispose();
     for (final c in _fields.values) {
       c.dispose();
@@ -101,46 +131,18 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   /// greets the person by the first name they just gave.
   String _question(int index) {
     final ask = _ask(_steps[index]);
-    return index == 1 && _first.isNotEmpty ? 'Hi $_first! $ask' : ask;
+    return index == 1 && _first.isNotEmpty
+        ? '${_questions.greeting(_first)} $ask'
+        : ask;
   }
 
   /// The question for [step] on its own.
-  String _ask(_Step step) {
-    switch (step.kind) {
-      case _Kind.name:
-        return _role == SummitRole.expert
-            ? 'Hi there. Thank you for signing up as an expert for the '
-                  "Emerald Summit '27. Let's get your experience started. "
-                  'What is your full name?'
-            : "Hi there! Let's get your experience for the Emerald Summit "
-                  "'27 started. What is your full name?";
-      case _Kind.role:
-        return 'How are you joining the Summit?';
-      case _Kind.photo:
-        return 'Add a headshot so students can recognize you. You can skip '
-            "this and add one later in the 'Edit profile' section of the "
-            'app.';
-      case _Kind.field:
-        final f = step.field!;
-        return switch (f.key) {
-          'school' =>
-            _role == SummitRole.parentSpectator
-                ? "Which school is your student at? If you're a student, pick "
-                      'your own.'
-                : 'Which school do you go to?',
-          'grade' => 'What grade are you in?',
-          'phone' =>
-            f.required
-                ? "What's your mobile number? Organizers use it on Summit day."
-                : 'Want to add a mobile number? It is optional.',
-          'title' => "What's your job title?",
-          'company' => 'Where do you work?',
-          'expertise' => "What's your area of expertise?",
-          'bio' => 'Tell students about yourself. Please enter your bio.',
-          _ => f.label,
-        };
-    }
-  }
+  String _ask(_Step step) => switch (step.kind) {
+    _Kind.name => _questions.name(_role),
+    _Kind.role => _questions['role'],
+    _Kind.photo => _questions['photo'],
+    _Kind.field => _questions.field(step.field!, _role),
+  };
 
   bool get _optional {
     final step = _steps[_index];
@@ -357,7 +359,10 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
                       child: ListView(
                         padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
                         children: [
-                          _ArchieSays(text: _question(_index)),
+                          _ArchieSays(
+                            text: _question(_index),
+                            ready: _questionsReady,
+                          ),
                           const SizedBox(height: 24),
                           _answer(step, theme),
                           if (_error != null) ...[
@@ -549,8 +554,11 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
 /// Archie with a speech bubble. Archie hops in and breathes; the question
 /// types itself out.
 class _ArchieSays extends StatefulWidget {
-  const _ArchieSays({required this.text});
+  const _ArchieSays({required this.text, required this.ready});
   final String text;
+
+  /// False holds the typing back while the words load.
+  final bool ready;
 
   @override
   State<_ArchieSays> createState() => _ArchieSaysState();
@@ -566,14 +574,22 @@ class _ArchieSaysState extends State<_ArchieSays>
     vsync: this,
     duration: const Duration(milliseconds: 2400),
   )..repeat(reverse: true);
-  late final AnimationController _type = AnimationController(
-    vsync: this,
-    duration: Duration(milliseconds: 18 * widget.text.length + 200),
-  );
+  late final AnimationController _type = AnimationController(vsync: this);
 
   @override
   void initState() {
     super.initState();
+    if (widget.ready) _startTyping();
+  }
+
+  @override
+  void didUpdateWidget(_ArchieSays old) {
+    super.didUpdateWidget(old);
+    if (widget.ready && !old.ready) _startTyping();
+  }
+
+  void _startTyping() {
+    _type.duration = Duration(milliseconds: 18 * widget.text.length + 200);
     Future<void>.delayed(const Duration(milliseconds: 180), () {
       if (mounted) _type.forward();
     });

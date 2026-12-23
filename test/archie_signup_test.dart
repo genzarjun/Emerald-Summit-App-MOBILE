@@ -1,12 +1,18 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:emerald_summit/app_state.dart';
 import 'package:emerald_summit/backend/auth_service.dart';
+import 'package:emerald_summit/backend/repositories.dart';
 import 'package:emerald_summit/backend/sample/sample_backend.dart';
 import 'package:emerald_summit/backend/sample/sample_repositories.dart';
+import 'package:emerald_summit/backend/sample/sample_store.dart';
 import 'package:emerald_summit/backend/service_locator.dart';
 import 'package:emerald_summit/backend/supabase/supabase_auth_service.dart';
+import 'package:emerald_summit/models/archie_questions.dart';
 import 'package:emerald_summit/models/schools.dart';
 import 'package:emerald_summit/models/user_profile.dart';
 import 'package:emerald_summit/screens/auth/archie_onboarding_screen.dart';
@@ -21,6 +27,17 @@ class _GoogleAuth extends SampleAuthService {
       const AuthUser(id: 'u1', email: 'maya@example.com', name: 'Maya Chen');
 }
 
+/// The shared `archie_questions` table, answering with [rows].
+class _Questions extends SampleSummitRepository {
+  _Questions(Map<String, String> rows) : this.later(Future.value(rows));
+  _Questions.later(this.rows) : super(SampleStore());
+
+  final Future<Map<String, String>> rows;
+
+  @override
+  Future<Map<String, String>> fetchArchieQuestions() => rows;
+}
+
 /// Archie's picture never stops moving, so wait a fixed time for the step
 /// change and the typed-out question instead of pumpAndSettle.
 Future<void> settle(WidgetTester tester) async {
@@ -30,6 +47,20 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 void main() {
+  test('the table starts with the same words the app has built in', () {
+    final sql = File('supabase/archie_questions.sql').readAsStringSync();
+    final rows = {
+      for (final m in RegExp(
+        r"^  \('(\w+)',\s+\d+, '(?:[^']|'')*',\s+'((?:[^']|'')*)'\)",
+        multiLine: true,
+      ).allMatches(sql))
+        m[1]!: m[2]!.replaceAll("''", "'"),
+    };
+    expect(rows, {
+      for (final id in ArchieQuestions.ids) id: ArchieQuestions.builtIn[id],
+    });
+  });
+
   group('name from the sign-in provider', () {
     final read = SupabaseAuthService.nameFromMetadata;
 
@@ -109,6 +140,56 @@ void main() {
       );
     });
 
+    testWidgets('asks in the words of the shared table, and in the built-in '
+        'ones for a blank or missing row', (tester) async {
+      getIt
+        ..unregister<SummitRepository>()
+        ..registerSingleton<SummitRepository>(
+          _Questions({
+            'name_expert': 'Welcome, expert. Your full name?',
+            'greeting': 'Hello {name},',
+            'title': '  what do you do for work?  ',
+            'company': ' ',
+          }),
+        );
+      appState.pendingSignUpRole = SummitRole.expert;
+      await pump(tester);
+      Finder says(String words) =>
+          find.textContaining(words, findRichText: true);
+      expect(says('Welcome, expert. Your full name?'), findsOneWidget);
+      await tester.tap(find.text('Continue'));
+      await settle(tester);
+      expect(says('Hello Maya, what do you do for work?'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Engineer');
+      await tester.tap(find.text('Continue'));
+      await settle(tester);
+      expect(says('Where do you work?'), findsOneWidget);
+    });
+
+    testWidgets('asks in the built-in words when the table fails or is slow', (
+      tester,
+    ) async {
+      for (final rows in [
+        Future<Map<String, String>>.delayed(
+          const Duration(milliseconds: 1),
+          () => throw Exception('offline'),
+        )..ignore(),
+        Completer<Map<String, String>>().future,
+      ]) {
+        getIt
+          ..unregister<SummitRepository>()
+          ..registerSingleton<SummitRepository>(_Questions.later(rows));
+        await tester.pumpWidget(const SizedBox());
+        await pump(tester);
+        await tester.pump(const Duration(seconds: 1));
+        await settle(tester);
+        expect(
+          find.textContaining('What is your full name?', findRichText: true),
+          findsOneWidget,
+        );
+      }
+    });
+
     for (final role in SummitRole.values) {
       testWidgets('the name is filled in for a new ${role.name}, and the '
           'agreement step does not ask for it again', (tester) async {
@@ -123,9 +204,9 @@ void main() {
         expect(
           find.textContaining(
             role == SummitRole.expert
-                ? 'Hi there. Thank you for signing up as an expert for the '
-                      "Emerald Summit '27. Let's get your experience started. "
-                      'What is your full name?'
+                ? 'Hi there. Thank you for choosing to serve as an expert for '
+                      "the Emerald Summit '27. Let's get your experience "
+                      'started. What is your full name?'
                 : "Hi there! Let's get your experience for the Emerald Summit "
                       "'27 started. What is your full name?",
             findRichText: true,
