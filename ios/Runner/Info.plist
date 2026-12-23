@@ -13,7 +13,7 @@
 			<array>
 				<!-- Google Sign-In: the iOS OAuth client's REVERSED client ID.
 				     Google redirects back to the app on this scheme. -->
-				<string>com.googleusercontent.apps.665674617320-khlsuoh94tehbcp6uugqtnkcohnlh6uh</string>
+				<string>com.googleusercontent.apps.665674617320-7r1f34ue49tbl2l24n3pvokfv302ukfc</string>
 			</array>
 		</dict>
 		<dict>

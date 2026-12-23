@@ -29,7 +29,8 @@ open ios/Runner.xcworkspace
 
 1. Select the **Runner** project → **Runner** target → **Signing & Capabilities**.
 2. Check **Automatically manage signing**.
-3. Set **Team** to your Apple Developer team.
+3. **Team** is Emerald High School Academic Foundation (`VLP4K2U3Z4`). If
+   Xcode says the team has no devices, plug in an iPhone once to register it.
 4. Confirm the bundle identifier matches the app record above.
 
 ## 3. Set the version and build number

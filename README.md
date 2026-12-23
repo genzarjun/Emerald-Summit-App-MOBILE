@@ -536,7 +536,10 @@ stays put on Ask Archie and for screen-reader users.
   deleted. Firebase project **`emerald-summit`**, set up with `flutterfire
   configure` ([firebase_options.dart](lib/firebase_options.dart),
   `ios/Runner/GoogleService-Info.plist`, `android/app/google-services.json`;
-  client config, safe to commit). The APNs key (.p8) is uploaded in Firebase;
+  client config, safe to commit). The APNs key (.p8) goes in Firebase under
+  the iOS app **Emerald Summit iOS (EHS)**, and must come from the Apple
+  account that publishes the app (Team ID `VLP4K2U3Z4`), or Apple refuses
+  every push with `InvalidProviderToken`;
   iOS has the `aps-environment` entitlement
   ([Runner.entitlements](ios/Runner/Runner.entitlements), automatic signing
   switches it to production for TestFlight) and the remote-notification
@@ -3723,14 +3726,17 @@ PR so they aren't missed):**
   Supabase links identities by verified email, so Google on the phone, Google
   on the web and the emailed code all land on one profile.
   - It uses the **Web** client (`GOOGLE_WEB_CLIENT_ID`, `665674617320-97u…`).
-    All three clients (Android `igtl…`, iOS `khls…`, Web `97u…`) are in Google
+    All the clients (Android `igtl…`, iOS `7r1f…`, Web `97u…`, and the old
+    iOS app's `khls…`) are in Google
     Cloud project `inspiring-chess-491023-g8` (number `665674617320`).
   - Google Cloud, Web client: `https://emerald-summit.vercel.app` is under
     *Authorized JavaScript origins* (add any new website domain there), and
     `https://dgrskmykbkvphnaasfzl.supabase.co/auth/v1/callback` is under
     *Authorized redirect URIs* for the website's fallback redirect flow.
   - Supabase → Sign In / Providers → Google: *Client IDs* read Web, Android,
-    iOS, in that order, with the Web client's secret. **Keep all three.** The
+    old iOS (`khls…`), iOS (`7r1f…`), in that order, with the Web client's
+    secret. **Keep all four** until nobody uses the old iPhone app (see
+    **Deploy to TestFlight**). The
     phone's tokens need the Android and iOS IDs on the list, and the website's
     fallback redirect always sends the **first** ID to Google, which must be
     the Web one. (Before Nov 11 the Android ID was first, so the web redirect
@@ -4058,6 +4064,27 @@ Claude Code tooling for keeping the codebase in shape. Lives in
 ## Deploy to TestFlight
 See [TESTFLIGHT.md](TESTFLIGHT.md). Bundle ID: `org.ehsacademics.summit`.
 
+**The iPhone app moved Apple accounts on Dec 23, 2026**, from an individual
+account to the school's: **Emerald High School Academic Foundation**, Team ID
+`VLP4K2U3Z4`. To Apple it's a new app with a new ID, so it installs beside the
+old one and testers need a new invite.
+
+- **Old TestFlight builds (1.0.0+12 and earlier) keep working.** They use the
+  same Supabase project and accounts, so database changes still have to be
+  additive while anyone has one. They can't get pushes; a failed push to an
+  old build doesn't stop anyone else's.
+- **Testers should delete the old app** once they have the new one. Both answer
+  to `com.emeraldsummit.app://`, so with both installed, LinkedIn sign-in can
+  come back to the wrong one.
+- **When nobody uses the old app**, remove its leftovers in this order: expire
+  its builds in the old App Store Connect account, take the `khls…` client ID
+  off Supabase's Google list, delete that client in Google Cloud, and delete
+  the old iOS app in Firebase. Removing the client ID sooner can break Google
+  sign-in for people still on an old build.
+- **Who holds what:** Firebase is under the ehsacademics Google account.
+  Google sign-in and the Google Sheets connection are under the TIOA Inspires
+  one. They don't need to be in the same account.
+
 ## Store screenshots
 
 [store-assets/](store-assets/) holds the App Store and Google Play images:
@@ -4137,6 +4164,15 @@ against them.
   and, **before release**, saying we log activity in the privacy policy, the
   App Store privacy label and the Google Play data safety form (many users are
   minors).
+- **Move the Android app to the school's account (later; not started).** Do it
+  before the first Google Play upload, because the package name can't change
+  after that. It's still `com.emeraldsummit.emerald_summit`, signed with the
+  debug key. Needs: the school's Google Play account, a new package name and
+  an upload key; a new Android app in Firebase with its `google-services.json`;
+  a new Android client in Google Cloud for the new name, with the SHA-1 of
+  both the upload key and Google Play's own signing key, added to the end of
+  Supabase's Google client IDs; and the Android API key locked to the new name.
+  Keep the old Android client until nobody uses the old APK.
 - **Push notifications, later.** Built (see **Push notifications**); still
   to do: a monochrome Android
   notification icon (Android shows the launcher icon as a plain shape); a

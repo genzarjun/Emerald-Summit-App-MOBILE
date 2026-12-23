@@ -1191,8 +1191,9 @@ a copy of the old text first. Then sign in with a code once to check it.
 
 ## 3e. Push notifications (`send-push`)
 
-Firebase project `emerald-summit`: the APNs key (.p8) is uploaded under
-Cloud Messaging, and the app's config files come from `flutterfire configure`.
+Firebase project `emerald-summit`: the APNs key (.p8) goes under Cloud
+Messaging, in the iOS app **Emerald Summit iOS (EHS)**, with Team ID
+`VLP4K2U3Z4`, and the app's config files come from `flutterfire configure`.
 After step 84:
 
 ```bash
