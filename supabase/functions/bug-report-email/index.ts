@@ -31,6 +31,7 @@
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { emailHtml, esc, GREY, link, PALE_GREEN } from "../_shared/email.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -176,11 +177,6 @@ async function sendMail(m: { to: string[]; subject: string; html: string; text: 
 
 type Audience = "copy" | "team";
 
-function esc(v: unknown): string {
-  return String(v ?? "").replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
-
 function firstLine(s: string): string {
   const line = s.trim().split("\n")[0] ?? "";
   return line.length > 70 ? `${line.slice(0, 67)}…` : line;
@@ -256,27 +252,30 @@ function renderHtml(report: Report, links: { name: string; url: string }[], audi
     ? `<p style="margin:0 0 16px">Thanks, ${esc(report.reporter_name)}. We got your ${report.kind === "feedback" ? "feedback" : "bug report"}. This is a copy of everything that was sent, including what the Summit app attached from your account to help us fix it. Only Summit app developers can read reports. Reply to this email if you have more to add.</p>`
     : `<p style="margin:0 0 16px">From ${esc(report.reporter_name)} (${esc(asObject(asObject(report.snapshot).auth).email)}).</p>`;
   const shots = links.length
-    ? `<p style="margin:12px 0 0"><b>Screenshots</b><br>${links.map((l) => `<a href="${esc(l.url)}">${esc(l.name)}</a>`).join("<br>")}</p>`
+    ? `<p style="margin:12px 0 0"><b>Screenshots</b><br>${links.map((l) => link(l.url, l.name)).join("<br>")}</p>`
     : "";
   const sections = summary(report).map((s) => `
     <h3 style="font-size:15px;margin:24px 0 8px">${esc(s.title)}</h3>
     <table style="border-collapse:collapse;width:100%;font-size:13px">
-      ${s.rows.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#555;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:4px 0;white-space:pre-wrap">${esc(v)}</td></tr>`).join("")}
+      ${s.rows.map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:${GREY};vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:4px 0;white-space:pre-wrap;word-break:break-word">${esc(v)}</td></tr>`).join("")}
     </table>`).join("");
   const full = JSON.stringify({ client: report.client, account: report.snapshot }, null, 2);
-  return `<!doctype html><html><body style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#111;max-width:680px;margin:0 auto;padding:24px">
-    <h2 style="margin:0 0 4px">${label} #${report.ticket_no}</h2>
-    <p style="margin:0 0 16px;color:#555;font-size:13px">${esc(new Date(report.created_at).toUTCString())}</p>
+  return emailHtml(`<h2 style="margin:0 0 4px">${label} #${report.ticket_no}</h2>
+    <p style="margin:0 0 16px;color:${GREY};font-size:13px">${esc(new Date(report.created_at).toUTCString())}</p>
     ${intro}
-    <div style="border:1px solid #ddd;border-radius:8px;padding:16px">
+    <div style="border:1px solid #D5E3DC;border-radius:8px;padding:16px">
       <p style="margin:0 0 8px"><b>Name</b><br>${esc(report.reporter_name)}</p>
       <p style="margin:0;white-space:pre-wrap"><b>Description</b><br>${esc(report.description)}</p>
       ${shots}
     </div>
     ${sections}
     <h3 style="font-size:15px;margin:24px 0 8px">Everything attached, exactly as stored</h3>
-    <pre style="font-size:11px;background:#f5f5f5;padding:12px;border-radius:8px;white-space:pre-wrap;word-break:break-word">${esc(full)}</pre>
-  </body></html>`;
+    <pre style="font-size:11px;background:${PALE_GREEN};padding:12px;border-radius:8px;white-space:pre-wrap;word-break:break-word">${esc(full)}</pre>`, {
+    // No Unsubscribe: they asked for this copy, and the team's go to the team.
+    reason: audience === "copy"
+      ? "You're getting this email because you asked for a copy of your report."
+      : "This goes to the Emerald Summit '27 team for every report.",
+  });
 }
 
 function renderText(report: Report, links: { name: string; url: string }[], audience: Audience): string {

@@ -24,7 +24,7 @@
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { linkSecret, unsubscribeLinks } from "../_shared/unsubscribe.ts";
-import { fillName } from "../one-time-email/shared.ts";
+import { fillName } from "../_shared/email.ts";
 import { renderHtml } from "./render.ts";
 
 const CORS = {

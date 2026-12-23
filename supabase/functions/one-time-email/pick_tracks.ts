@@ -2,7 +2,8 @@
 // text that gets sent; ONE_TIME_EMAILS.md at the repo root copies it for
 // review. Who gets it is decided in supabase/one_time_emails.sql.
 
-import { button, card, type Email, esc, fillName, para, type Person, unsubscribeText } from "./shared.ts";
+import { button, fillName, link, para } from "../_shared/email.ts";
+import { card, type Email, type Person, unsubscribeText } from "./shared.ts";
 
 const SITE = "https://emerald-summit.vercel.app";
 
@@ -67,7 +68,7 @@ export function pickTracksEmail(p: Person): Email {
         ...copy.before.map(para),
         `<p style="margin:0 0 16px">${button(copy.link, copy.label)}</p>`,
         ...(copy.after ? [para(copy.after)] : []),
-        para(questions).replace(CONTACT, `<a href="mailto:${esc(CONTACT)}" style="color:#0C7A55">${CONTACT}</a>`),
+        para(questions).replace(CONTACT, link(`mailto:${CONTACT}`, CONTACT)),
         para(team),
       ].join("\n    "),
       copy.footer,

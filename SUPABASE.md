@@ -1178,6 +1178,12 @@ Settings** (keep Custom SMTP on), replace the Workspace values with:
 Then sign in with a real email once to check the code arrives. The email
 templates (both with `{{ .Token }}`) don't change.
 
+**Sign-in codes in the Summit's email design** (*not done yet*). Dashboard →
+**Authentication → Emails → Templates**. In both **Confirm signup** and
+**Magic Link**, replace the message body with
+[sign_in_code.html](supabase/email_templates/sign_in_code.html) and save. Keep
+a copy of the old text first. Then sign in with a code once to check it.
+
 ## 3e. Push notifications (`send-push`)
 
 Firebase project `emerald-summit`: the APNs key (.p8) is uploaded under

@@ -2,7 +2,8 @@
 // the App Store. This is the text that gets sent; ONE_TIME_EMAILS.md at the
 // repo root copies it for review.
 
-import { button, card, type Email, esc, fillName, para, type Person, unsubscribeText } from "./shared.ts";
+import { button, fillName, list, para } from "../_shared/email.ts";
+import { card, type Email, type Person, unsubscribeText } from "./shared.ts";
 
 export interface StoreLinks {
   appStore: string;
@@ -39,7 +40,7 @@ export function appLaunchEmail(p: Person, links: StoreLinks): Email {
         para(hi),
         para(INTRO),
         `<p style="margin:0 0 8px">In the app you can:</p>`,
-        `<ul style="margin:0 0 20px;padding-left:20px">${LIST.map((l) => `<li style="margin:0 0 6px">${esc(l)}</li>`).join("")}</ul>`,
+        list(LIST),
         `<p style="margin:0 0 16px">${button(links.appStore, "Get it on the App Store")}${button(links.googlePlay, "Get it on Google Play")}</p>`,
         ...CLOSE.map(para),
       ].join("\n    "),

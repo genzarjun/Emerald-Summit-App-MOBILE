@@ -229,8 +229,9 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
           ),
         ),
         Text(
-          '{first name} becomes each person\'s first name. An Unsubscribe '
-          'link is added at the bottom.',
+          '{first name} becomes each person\'s first name. The Summit email '
+          'design and an Unsubscribe link are added, unless you paste a whole '
+          'page that has its own.',
           style: muted,
         ),
         const SizedBox(height: 20),
@@ -274,7 +275,8 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(
             labelText: 'Push message',
-            helperText: 'Plain text and emoji only. Keep it to a sentence or two.',
+            helperText:
+                'Plain text and emoji only. Keep it to a sentence or two.',
             helperMaxLines: 2,
             border: OutlineInputBorder(),
             counterText: '',

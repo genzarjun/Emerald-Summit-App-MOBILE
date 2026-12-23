@@ -134,11 +134,29 @@ class BroadcastException implements Exception {
   String toString() => message;
 }
 
-/// Added under pasted HTML that has no {unsubscribe} link. The same text is
+/// The Summit's email design, for the preview. The same text is in
+/// supabase/functions/_shared/email.ts, which every real email uses.
+const emailCardOpen = '''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#EEF5F1">
+  <div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#16211C;font-size:16px;line-height:1.5;max-width:560px;margin:0 auto;padding:32px 24px;background:#ffffff">
+    ''';
+const emailCardClose = '''
+
+  </div>
+</body></html>''';
+const emailCardFooter = '''
+
+    <p style="margin:32px 0 0;color:#5b6b63;font-size:13px">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a></p>''';
+
+/// Added to a whole page that has no {unsubscribe} link. The same text is
 /// FOOTER in supabase/functions/broadcast/render.ts, which does the real send.
 const broadcastEmailFooter =
     '''<div style="max-width:560px;margin:0 auto;padding:16px 24px 32px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#5b6b63">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a></div>''';
 
+/// Whether pasted HTML is a page of its own, which keeps its own design.
+final _wholePage = RegExp(
+  r'<(!doctype|html|head|body)[\s>]',
+  caseSensitive: false,
+);
 final _unsubscribe = RegExp(r'\{\s*unsubscribe\s*\}', caseSensitive: false);
 
 /// `{first name}` and `{name}`, filled in like the server does. With no name
@@ -181,10 +199,14 @@ bool hasBrokenPlaceholder(String text) => RegExp(
   caseSensitive: false,
 ).hasMatch(fillBroadcastName(text, 'A').replaceAll(_unsubscribe, ''));
 
-/// [html] as [fullName] would get it, for the preview.
+/// [html] as [fullName] would get it, for the preview: in the Summit's email
+/// design, unless it is a whole page.
 String renderBroadcastEmail(String html, String fullName) {
+  final hasLink = _unsubscribe.hasMatch(html);
   var out = html;
-  if (!_unsubscribe.hasMatch(out)) {
+  if (!_wholePage.hasMatch(html)) {
+    out = '$emailCardOpen$html${hasLink ? '' : emailCardFooter}$emailCardClose';
+  } else if (!hasLink) {
     final end = out.toLowerCase().lastIndexOf('</body>');
     out = end < 0
         ? '$out$broadcastEmailFooter'

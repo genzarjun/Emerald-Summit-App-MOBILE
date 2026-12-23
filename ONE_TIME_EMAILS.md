@@ -16,6 +16,9 @@ One Edge Function sends both:
 one, and the record of who has, is in
 [one_time_emails.sql](supabase/one_time_emails.sql).
 
+They use the Summit's standard email design (README, **Email design**), from
+[_shared/email.ts](supabase/functions/_shared/email.ts).
+
 Both come from `Emerald Summit '27 App <app@ehsacademics.org>`, and replies go
 to `support@ehsacademics.org`. `{first name}` works like the push sheet: with
 no name on file, the greeting is just "Hi,".

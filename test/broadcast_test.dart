@@ -104,6 +104,33 @@ void main() {
     expect(ts, contains(broadcastEmailFooter));
   });
 
+  test('the design is the one the server uses, and so is the template', () {
+    final ts = File('supabase/functions/_shared/email.ts').readAsStringSync();
+    final template = File('EMAIL_TEMPLATE.html').readAsStringSync();
+    for (final part in [emailCardOpen, emailCardFooter, emailCardClose]) {
+      expect(ts, contains('`$part`'));
+      expect(template, contains(part));
+    }
+    // Pasted as it is, the template gets no second footer or card.
+    expect(
+      renderBroadcastEmail(template, 'Maya Lee'),
+      template
+          .replaceAll('{first name}', 'Maya')
+          .replaceAll('{unsubscribe}', '#'),
+    );
+  });
+
+  test('anything less than a whole page goes in the Summit design', () {
+    final html = renderBroadcastEmail(
+      '<header>Hi {first name}</header>',
+      'Maya',
+    );
+    expect(html, startsWith(emailCardOpen));
+    expect(html, contains('<header>Hi Maya</header>'));
+    expect('Unsubscribe'.allMatches(html), hasLength(1));
+    expect(html, endsWith(emailCardClose));
+  });
+
   test('the footer goes inside the body, only when there is no link', () {
     final added = renderBroadcastEmail('<html><body>Hi</BODY></html>', 'Maya');
     expect(added, contains('Unsubscribe</a></div></BODY>'));
@@ -112,7 +139,10 @@ void main() {
       '<p>Hi {first name}, <a href="{unsubscribe}">stop</a></p>',
       'Maya <b> Lee',
     );
-    expect(own, '<p>Hi Maya, <a href="#">stop</a></p>');
+    expect(
+      own,
+      '$emailCardOpen<p>Hi Maya, <a href="#">stop</a></p>$emailCardClose',
+    );
     expect(renderBroadcastEmail('<p>{name}</p>', '<b>'), contains('&lt;b&gt;'));
     expect(fillBroadcastName('Hi {first name},', ' '), 'Hi,');
   });

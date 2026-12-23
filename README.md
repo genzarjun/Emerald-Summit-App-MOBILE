@@ -56,6 +56,9 @@ that track.
 > once a build with push is installed (TestFlight next). Server-side PDF generation is the main thing still to come
 > (see Roadmap).
 
+> **Asked to write an email, or "the HTML" for one?** Start from
+> [EMAIL_TEMPLATE.html](EMAIL_TEMPLATE.html) and follow **Email design** below.
+
 ## What's implemented
 Five-tab app (**Home · Schedule · Discover · News · Archie**) matching the
 spec's core participant features. **Profile is reached from the avatar in the
@@ -457,9 +460,10 @@ stays put on Ask Archie and for screen-reader users.
     notifications from it can be sent to anyone in the app and can't be taken
     back.
   - **Email.** The admin types a subject and pastes the email's HTML (ask
-    Claude to write it). `{first name}` and `{name}` are filled in per person.
-    An Unsubscribe line is added at the bottom, unless the HTML has its own
-    link to `{unsubscribe}`. Images need a public `https://` address.
+    Claude to write it; see **Email design**). `{first name}` and `{name}` are
+    filled in per person. HTML that isn't a whole page is put in the Summit's
+    email design. An Unsubscribe line is added at the bottom, unless the HTML
+    has its own link to `{unsubscribe}`. Images need a public `https://` address.
   - **Push.** A title and a message, plain text and emoji only: phones don't
     draw HTML in a push. The preview updates as you type.
     **Pushes are off for now**: they can be written and previewed, not sent.
@@ -1384,6 +1388,52 @@ parentheses); no filler like "seamless", "unlock", "You're all set!" or
 Claude Code plugin defines the patterns, and `/checkup` enforces them (below).
 As of October 2026 about 30 on-screen strings still contain em dashes; the
 first `/checkup` runs clean them up.
+
+## Email design
+Every email the Summit sends looks like the "Pick your tracks" email from Dec
+22, 2026: a white card on pale green, plain text, a green button, and small
+grey print with **Unsubscribe** at the bottom. The organizer chose it as the
+standard. **When someone asks for an email or its HTML, this is what they
+mean**, unless they ask for something else.
+
+**Writing one.** Copy [EMAIL_TEMPLATE.html](EMAIL_TEMPLATE.html), change the
+words, and hand back the whole file, ready to paste into Profile → **Send a
+notification** (easier on the website). Give a subject line with it.
+- **Keep:** the card, the colors, the font, `Hi {first name},`, the support
+  address, the sign-off, and the small print with its `{unsubscribe}` link.
+- **Change freely:** the paragraphs, the list, and the button's text and link.
+  Use as many or as few as the email needs, and add headings or pictures if
+  asked. For another look, change the styles in that one email, not the
+  template. Pictures need a public `https://` address.
+- The small print says why the person got the email. Change that line when the
+  email doesn't go to everyone.
+- Put every style on its own tag (mail apps ignore most style sheets), and
+  follow the **App writing rule** above.
+
+| Part | Value |
+| --- | --- |
+| Button and links | `#0C7A55`, button text white, 8px corners |
+| Page behind the card | `#EEF5F1` |
+| Card | `#ffffff`, 560px wide at most |
+| Text | `#16211C`, 16px, the device's own font |
+| Small print | `#5b6b63`, 13px |
+
+**In code.** [_shared/email.ts](supabase/functions/_shared/email.ts) holds the
+design, and every function that sends email builds from it (`emailHtml`,
+`para`, `button`, `link`, `list`). A new kind of email must too.
+
+| Email | Unsubscribe |
+| --- | --- |
+| One-time emails ([ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md)) | Yes |
+| **Send a notification** | Yes, always added. Pasted HTML that isn't a whole page (no `<html>`, `<head>` or `<body>`) is put in the design too; a whole page keeps its own |
+| Bug report and feedback copies | No: the person just asked for it |
+| Sign-in codes | No: the same reason. Supabase sends these from its own templates. [sign_in_code.html](supabase/email_templates/sign_in_code.html) is this design for them, **not switched on yet** (SUPABASE.md §3d) |
+
+News and reminders must carry the link and skip anyone with **Email updates**
+off. The app's preview (`lib/models/broadcast.dart`) and the website's
+(`src/models/broadcast.ts`) hold copies of the card, so change them together;
+`test/broadcast_test.dart` fails if the app's copy or the template differs.
+After a change, deploy `broadcast`, `one-time-email` and `bug-report-email`.
 
 ## Project layout
 ```
