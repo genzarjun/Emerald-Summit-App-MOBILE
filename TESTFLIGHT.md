@@ -9,14 +9,14 @@ automated for you.
   https://developer.apple.com/programs/ if you haven't.
 - Xcode signed in with your Apple ID: Xcode → Settings → Accounts → **+**.
 
-Current bundle identifier: `com.emeraldsummit.emeraldSummit`
+Current bundle identifier: `org.ehsacademics.summit`
 (change it in Xcode if you want a different one — it must be unique across
 the App Store).
 
 ## 1. Create the app record in App Store Connect
 1. Go to https://appstoreconnect.apple.com → **Apps** → **+** → **New App**.
 2. Platform: iOS. Name: **Emerald Summit**. Primary language: English.
-3. Bundle ID: select `com.emeraldsummit.emeraldSummit` (register it first at
+3. Bundle ID: select `org.ehsacademics.summit` (register it first at
    https://developer.apple.com/account/resources/identifiers if it's not listed).
 4. SKU: any unique string, e.g. `emeraldsummit01`. Create.
 

@@ -58,11 +58,11 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyDNvCJ7cZqdBlCtXZWKG8za3Sf5ZxKZWw8',
-    appId: '1:1059568822482:ios:c4a7b22f8c75d5aac3a50b',
+    apiKey: 'AIzaSyAWffW7jx8uTQwb5nCD1G-pCypbKz9T8vg',
+    appId: '1:1059568822482:ios:311ae904ea3ba818c3a50b',
     messagingSenderId: '1059568822482',
     projectId: 'emerald-summit',
     storageBucket: 'emerald-summit.firebasestorage.app',
-    iosBundleId: 'com.emeraldsummit.emeraldSummit',
+    iosBundleId: 'org.ehsacademics.summit',
   );
 }
