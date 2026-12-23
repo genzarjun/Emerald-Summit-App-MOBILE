@@ -53,6 +53,7 @@ class SampleBackend {
       ..registerSingleton<DeviceTokensRepository>(
         SampleDeviceTokensRepository(),
       )
+      ..registerSingleton<BroadcastsRepository>(SampleBroadcastsRepository())
       ..registerSingleton<PeopleRepository>(SamplePeopleRepository());
   }
 }

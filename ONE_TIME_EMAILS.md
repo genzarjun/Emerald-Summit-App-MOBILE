@@ -1,6 +1,8 @@
 # One-time emails
 
-Emails that go to each person in a group once. **Status:** `pick-tracks` was
+Emails that go to each person in a group once. For an email to **everyone**, an
+admin can use Profile → **Send a notification** in the app instead (README,
+**Send a notification**). **Status:** `pick-tracks` was
 sent on Dec 22, 2026 to the 53 people on the approved list. Resend accepted all
 53; bounces and spam reports show up in Resend → Emails.
 

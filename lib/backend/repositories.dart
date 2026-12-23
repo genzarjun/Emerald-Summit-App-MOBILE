@@ -17,6 +17,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../models/broadcast.dart';
 import '../models/metrics.dart';
 import '../models/models.dart';
 import '../models/people.dart';
@@ -1421,4 +1422,19 @@ abstract interface class DeviceTokensRepository {
   /// Removes [token] from the signed-in account, before signing out, so the
   /// next person on this phone doesn't get the last one's pushes. Never throws.
   Future<void> unregister(String token);
+}
+
+/// Notifications an admin sends to everyone (the `broadcast` Edge Function).
+/// Admins only. Every method throws a [BroadcastException] on failure.
+abstract interface class BroadcastsRepository {
+  Future<BroadcastStatus> fetchStatus();
+
+  /// One copy to the admin's own address, which is returned.
+  Future<String> sendTest(BroadcastDraft draft);
+
+  /// The real send. The same [id] again never sends twice.
+  Future<BroadcastRecord> send(String id, BroadcastDraft draft);
+
+  /// Goes on with a send that stopped partway.
+  Future<BroadcastRecord> finish(String id);
 }

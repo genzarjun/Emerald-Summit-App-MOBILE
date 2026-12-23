@@ -1,0 +1,183 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:emerald_summit/backend/repositories.dart';
+import 'package:emerald_summit/backend/service_locator.dart';
+import 'package:emerald_summit/models/broadcast.dart';
+import 'package:emerald_summit/screens/send_notification_screen.dart';
+import 'package:emerald_summit/widgets/broadcast_previews.dart';
+
+class _Fake implements BroadcastsRepository {
+  final sentIds = <String>[];
+  final tests = <BroadcastDraft>[];
+  bool failOnce = false;
+
+  @override
+  Future<BroadcastStatus> fetchStatus() async =>
+      const BroadcastStatus(emailCount: 99, pushEnabled: false);
+
+  @override
+  Future<String> sendTest(BroadcastDraft draft) async {
+    tests.add(draft);
+    return 'me@x.org';
+  }
+
+  @override
+  Future<BroadcastRecord> send(String id, BroadcastDraft draft) async {
+    sentIds.add(id);
+    if (failOnce) {
+      failOnce = false;
+      throw BroadcastException.fromCode(null);
+    }
+    return BroadcastRecord(
+      id: id,
+      createdAt: DateTime(2026, 12, 24),
+      subject: draft.subject,
+      sent: 99,
+    );
+  }
+
+  @override
+  Future<BroadcastRecord> finish(String id) => throw UnimplementedError();
+}
+
+void main() {
+  late _Fake fake;
+
+  setUp(() async {
+    await getIt.reset();
+    await configureBackend();
+    fake = _Fake();
+    getIt
+      ..unregister<BroadcastsRepository>()
+      ..registerSingleton<BroadcastsRepository>(fake);
+  });
+
+  Future<void> open(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: SendNotificationScreen()));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text));
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  Finder field(String label) => find.widgetWithText(TextField, label);
+
+  Future<void> confirmSend(WidgetTester tester) async {
+    await tapText(tester, 'Send to everyone');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'everyone',
+    );
+    await tester.pump();
+    await tapText(tester, 'Send');
+  }
+
+  test('the preview footer is the one the server adds', () {
+    final ts = File('supabase/functions/broadcast/render.ts')
+        .readAsStringSync();
+    expect(ts, contains(broadcastEmailFooter));
+  });
+
+  test('the footer goes inside the body, only when there is no link', () {
+    final added = renderBroadcastEmail('<html><body>Hi</BODY></html>', 'Maya');
+    expect(added, contains('Unsubscribe</a></div></BODY>'));
+
+    final own = renderBroadcastEmail(
+      '<p>Hi {first name}, <a href="{unsubscribe}">stop</a></p>',
+      'Maya <b> Lee',
+    );
+    expect(own, '<p>Hi Maya, <a href="#">stop</a></p>');
+    expect(renderBroadcastEmail('<p>{name}</p>', '<b>'), contains('&lt;b&gt;'));
+    expect(fillBroadcastName('Hi {first name},', ' '), 'Hi,');
+  });
+
+  test('a mistyped placeholder is caught', () {
+    for (final bad in ['Hi {first name', 'Hi {first_name}', '{unsub}']) {
+      expect(hasBrokenPlaceholder(bad), isTrue, reason: bad);
+    }
+    for (final good in [
+      'Hi {first name}, {Name} {unsubscribe}',
+      '<style>p{color:red} .name{margin:0}</style>',
+    ]) {
+      expect(hasBrokenPlaceholder(good), isFalse, reason: good);
+    }
+  });
+
+  testWidgets('the caution shows first, in capitals', (tester) async {
+    await open(tester);
+    expect(find.textContaining('CAUTION: NOTIFICATIONS'), findsOneWidget);
+  });
+
+  testWidgets('an email needs a subject and real HTML', (tester) async {
+    await open(tester);
+    await tapText(tester, 'Preview');
+    expect(find.text('Add a subject.'), findsOneWidget);
+    await tester.enterText(field('Email subject'), 'Hi');
+    await tester.enterText(field('Email HTML'), 'just words');
+    await tapText(tester, 'Preview');
+    expect(find.textContaining("That isn't HTML"), findsOneWidget);
+  });
+
+  testWidgets('preview, test, then send; a retry keeps the same id', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.enterText(field('Email subject'), 'Happy holidays');
+    await tester.enterText(field('Email HTML'), '<p>Hi</p>');
+    await tapText(tester, 'Preview');
+    expect(find.byType(EmailHtmlPreview), findsOneWidget);
+    expect(find.textContaining('99 people'), findsOneWidget);
+
+    await tapText(tester, 'Email me a test');
+    expect(fake.tests, hasLength(1));
+    expect(fake.sentIds, isEmpty);
+
+    fake.failOnce = true;
+    await confirmSend(tester);
+    expect(find.byType(EmailHtmlPreview), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Preview');
+    await confirmSend(tester);
+    expect(fake.sentIds, hasLength(2));
+    expect(fake.sentIds.toSet(), hasLength(1));
+    // Back on the first page, cleared.
+    expect(find.text('Happy holidays'), findsNothing);
+  });
+
+  testWidgets('a push previews as typed but cannot be sent while off', (
+    tester,
+  ) async {
+    await open(tester);
+    await tapText(tester, 'Push');
+    expect(field('Email HTML'), findsNothing);
+    await tester.enterText(field('Push title'), 'The app is here');
+    await tester.enterText(field('Push message'), 'Get it now');
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byType(PushPreview),
+        matching: find.text('The app is here'),
+      ),
+      findsOneWidget,
+    );
+    await tapText(tester, 'Preview');
+    final send = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Send to everyone'),
+    );
+    expect(send.onPressed, isNull);
+  });
+}

@@ -447,6 +447,64 @@ stays put on Ask Archie and for screen-reader users.
   or reminder emails; sign-in codes and bug-report copies still arrive. The
   Unsubscribe link in those emails turns it off too. How the emails are sent:
   [ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md).
+- **Send a notification** (admins; server live Dec 22, 2026, SUPABASE.md
+  step 91; the page needs a new app build).
+  Profile → Settings → **Send a notification**: an email, a push, or both, to
+  **everyone** in the app. For general news, like happy holidays or the app's
+  release. The website has the same page (`/admin/send-notification`), easier
+  for pasting HTML; both use the same server function and **Sent** list.
+  - **Caution first.** The page opens with a warning in capitals that
+    notifications from it can be sent to anyone in the app and can't be taken
+    back.
+  - **Email.** The admin types a subject and pastes the email's HTML (ask
+    Claude to write it). `{first name}` and `{name}` are filled in per person.
+    An Unsubscribe line is added at the bottom, unless the HTML has its own
+    link to `{unsubscribe}`. Images need a public `https://` address.
+  - **Push.** A title and a message, plain text and emoji only: phones don't
+    draw HTML in a push. The preview updates as you type.
+    **Pushes are off for now**: they can be written and previewed, not sent.
+    To turn them on, no app build needed:
+    `supabase secrets set BROADCAST_PUSH=on --project-ref dgrskmykbkvphnaasfzl`.
+    A push also leaves a note in each person's bell. **Both** can't be sent
+    while push is off.
+  - **Preview, then send.** Send is only on the preview page, which draws the
+    email in a web view (`webview_flutter`, scripts and links off). **Email me
+    a test** sends one copy to the admin's own address; mail apps differ a
+    little from the preview, so check that too. **Send to everyone** asks the
+    admin to type "everyone".
+  - **Who gets the email:** every account with a confirmed address, finished
+    signing up or not (99 people on Dec 22, 2026). Left out: Email updates
+    off, test accounts, banned or deleted accounts. The push goes to everyone
+    who finished signing up, minus the Push notifications switch.
+  - **No doubles.** Each send has an id and each address is recorded before
+    its email goes out (`broadcasts`, `broadcast_emails`), so a retry can't
+    email anyone twice. **Sent** at the bottom of the page lists past sends;
+    one that stopped partway has **Finish sending**. "May not have arrived"
+    means Resend never answered: look those up in Resend → Emails.
+  - Only admins can send, checked on the server, and not from a test account.
+  - **To send to some people only** (say, an account but no tracks yet), don't
+    use this page. Ask Claude to do it with a list from SQL and a curl call,
+    as for the `pick-tracks` email to 53 people:
+    [ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md).
+  - Code: [send_notification_screen.dart](lib/screens/send_notification_screen.dart),
+    [send_notification_preview_screen.dart](lib/screens/send_notification_preview_screen.dart),
+    [broadcast.dart](lib/models/broadcast.dart),
+    [broadcast](supabase/functions/broadcast/index.ts) and
+    [broadcasts.sql](supabase/broadcasts.sql). The footer is in both
+    broadcast.dart and render.ts (a test checks they match) and in the
+    website's `src/models/broadcast.ts`: change all three.
+- **A logo beside our emails** (not set up). Resend has no setting for the
+  sender picture; the inbox picks it.
+  - **Gmail:** make `app@ehsacademics.org` a user in the school's Google
+    Workspace and give it the Summit logo as its profile photo, visible to
+    everyone. Gmail often shows that photo even though Resend does the
+    sending, but Google doesn't promise it. A new photo can take a day or two.
+  - **BIMI**, the official way, covers Gmail, Yahoo and Apple Mail. It needs a
+    DMARC record set to quarantine or reject (the domain has none), the logo
+    as an SVG Tiny PS file, and a paid certificate: a VMC (registered
+    trademark; the only one Apple Mail takes) or a CMC (a year of public use;
+    Gmail and Yahoo). Outlook shows neither. Steps:
+    [Resend's BIMI page](https://resend.com/docs/dashboard/domains/bimi).
 - **Push notifications** (live on the server Dec 20, 2026: steps 84 and 85
   ran, `send-push` and `push-sheet` deployed, SUPABASE.md §3e; phones get
   them once they run a build with push).

@@ -76,6 +76,9 @@ class SupabaseBackend {
       )
       ..registerSingleton<DeviceTokensRepository>(
         SupabaseDeviceTokensRepository(client),
+      )
+      ..registerSingleton<BroadcastsRepository>(
+        SupabaseBroadcastsRepository(client),
       );
   }
 }

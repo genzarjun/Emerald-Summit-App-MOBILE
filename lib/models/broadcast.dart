@@ -1,0 +1,192 @@
+import 'dart:convert';
+
+/// How a notification to everyone goes out.
+enum BroadcastChannel {
+  email('Email'),
+  push('Push'),
+  both('Both');
+
+  const BroadcastChannel(this.label);
+  final String label;
+
+  bool get hasEmail => this != push;
+  bool get hasPush => this != email;
+}
+
+/// A notification to everyone, as the admin wrote it.
+class BroadcastDraft {
+  const BroadcastDraft({
+    required this.channel,
+    this.subject = '',
+    this.html = '',
+    this.pushTitle = '',
+    this.pushBody = '',
+  });
+
+  final BroadcastChannel channel;
+  final String subject;
+  final String html;
+  final String pushTitle;
+  final String pushBody;
+
+  /// What the `broadcast` function takes: only the parts being sent.
+  Map<String, String> toMap() => {
+    if (channel.hasEmail) ...{'subject': subject, 'html': html},
+    if (channel.hasPush) ...{'push_title': pushTitle, 'push_body': pushBody},
+  };
+}
+
+/// One past send, from `broadcast_history` (supabase/broadcasts.sql).
+class BroadcastRecord {
+  const BroadcastRecord({
+    required this.id,
+    required this.createdAt,
+    this.senderName,
+    this.subject,
+    this.pushTitle,
+    this.pushCount,
+    this.sent = 0,
+    this.waiting = 0,
+    this.unsure = 0,
+    this.failed = 0,
+  });
+
+  factory BroadcastRecord.fromMap(Map<String, dynamic> m) {
+    int count(String key) => (m[key] as num?)?.toInt() ?? 0;
+    return BroadcastRecord(
+      id: m['id'] as String,
+      createdAt: DateTime.parse(m['created_at'] as String).toLocal(),
+      senderName: m['sender_name'] as String?,
+      subject: m['subject'] as String?,
+      pushTitle: m['push_title'] as String?,
+      pushCount: (m['push_count'] as num?)?.toInt(),
+      sent: count('sent'),
+      waiting: count('waiting'),
+      unsure: count('unsure'),
+      failed: count('failed'),
+    );
+  }
+
+  final String id;
+  final DateTime createdAt;
+  final String? senderName;
+  final String? subject;
+  final String? pushTitle;
+  final int? pushCount;
+  final int sent;
+
+  /// Not emailed yet; Finish sending picks these up.
+  final int waiting;
+
+  /// Handed over with no clear answer, so they may have gone out.
+  final int unsure;
+  final int failed;
+
+  String get title => subject ?? pushTitle ?? 'Notification';
+
+  /// "Emailed 99 people. 2 failed."
+  String get summary => [
+    if (subject != null) 'Emailed $sent ${sent == 1 ? 'person' : 'people'}.',
+    if (pushTitle != null) 'Push to ${pushCount ?? 0}.',
+    if (waiting > 0) '$waiting still waiting.',
+    if (failed > 0) '$failed failed.',
+    if (unsure > 0) '$unsure may not have arrived.',
+  ].join(' ');
+}
+
+/// What the screen needs before anything is sent.
+class BroadcastStatus {
+  const BroadcastStatus({
+    required this.emailCount,
+    required this.pushEnabled,
+    this.history = const [],
+  });
+
+  final int emailCount;
+  final bool pushEnabled;
+  final List<BroadcastRecord> history;
+}
+
+/// Why a send didn't happen or stopped, worded for the admin.
+class BroadcastException implements Exception {
+  const BroadcastException(this.message);
+
+  factory BroadcastException.fromCode(String? code, {bool test = false}) =>
+      BroadcastException(switch (code) {
+        'admins_only' || 'not_signed_in' => 'Only admins can send this.',
+        'test_account' => "Test accounts can't send this. Use your own.",
+        'push_off' => 'Push notifications are off for now.',
+        'bad_subject' => 'The subject is missing or too long.',
+        'bad_html' => "The HTML is missing, too long, or isn't HTML.",
+        'bad_push' => 'The push title or message is missing or too long.',
+        'email_not_configured' => "Email isn't set up on the server.",
+        _ when test => "Couldn't send the test. Try again.",
+        _ =>
+          "Couldn't confirm that. Check Sent on the previous page before "
+              'you try again.',
+      });
+
+  final String message;
+  @override
+  String toString() => message;
+}
+
+/// Added under pasted HTML that has no {unsubscribe} link. The same text is
+/// FOOTER in supabase/functions/broadcast/render.ts, which does the real send.
+const broadcastEmailFooter =
+    '''<div style="max-width:560px;margin:0 auto;padding:16px 24px 32px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#5b6b63">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a></div>''';
+
+final _unsubscribe = RegExp(r'\{\s*unsubscribe\s*\}', caseSensitive: false);
+
+/// `{first name}` and `{name}`, filled in like the server does. With no name
+/// the placeholder goes, along with the space before it.
+String fillBroadcastName(String text, String fullName) {
+  final full = fullName.trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (full.isEmpty) {
+    return text.replaceAll(
+      RegExp(r'\s*\{\s*(first\s*)?name\s*\}', caseSensitive: false),
+      '',
+    );
+  }
+  return text
+      .replaceAllMapped(
+        RegExp(r'\{\s*first\s*name\s*\}', caseSensitive: false),
+        (_) => full.split(' ').first,
+      )
+      .replaceAllMapped(
+        RegExp(r'\{\s*name\s*\}', caseSensitive: false),
+        (_) => full,
+      );
+}
+
+/// A mistyped placeholder, like "{first name" or "{first_name}", which would go
+/// out as it is.
+bool hasBrokenPlaceholder(String text) => RegExp(
+  r'\{\s*(first|name\b|unsub)',
+  caseSensitive: false,
+).hasMatch(fillBroadcastName(text, 'A').replaceAll(_unsubscribe, ''));
+
+/// [html] as [fullName] would get it, for the preview.
+String renderBroadcastEmail(String html, String fullName) {
+  var out = html;
+  if (!_unsubscribe.hasMatch(out)) {
+    final end = out.toLowerCase().lastIndexOf('</body>');
+    out = end < 0
+        ? '$out$broadcastEmailFooter'
+        : out.replaceRange(end, end, broadcastEmailFooter);
+  }
+  return fillBroadcastName(
+    out,
+    const HtmlEscape().convert(fullName),
+  ).replaceAll(_unsubscribe, '#');
+}
+
+/// The part of a push message a phone shows: the first paragraph, up to 200
+/// characters (send-push trims the same way; the bell keeps all of it).
+String pushPreviewBody(String body) {
+  final first = body
+      .split(RegExp(r'\n\s*\n'))
+      .map((p) => p.trim())
+      .firstWhere((p) => p.isNotEmpty, orElse: () => '');
+  return first.length > 200 ? '${first.substring(0, 199).trimRight()}…' : first;
+}

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import '../../models/broadcast.dart';
 import '../../models/metrics.dart';
 import '../../models/models.dart';
 import '../../models/user_profile.dart';
@@ -1397,4 +1398,36 @@ class SampleDeviceTokensRepository implements DeviceTokensRepository {
 
   @override
   Future<void> unregister(String token) async {}
+}
+
+/// Demo mode: nothing is emailed; a send only shows up in the Sent list.
+class SampleBroadcastsRepository implements BroadcastsRepository {
+  final _history = <BroadcastRecord>[];
+
+  @override
+  Future<BroadcastStatus> fetchStatus() async => BroadcastStatus(
+    emailCount: 3,
+    pushEnabled: false,
+    history: List.of(_history),
+  );
+
+  @override
+  Future<String> sendTest(BroadcastDraft draft) async => 'you@example.com';
+
+  @override
+  Future<BroadcastRecord> send(String id, BroadcastDraft draft) async {
+    final record = BroadcastRecord(
+      id: id,
+      createdAt: DateTime.now(),
+      subject: draft.channel.hasEmail ? draft.subject : null,
+      pushTitle: draft.channel.hasPush ? draft.pushTitle : null,
+      sent: draft.channel.hasEmail ? 3 : 0,
+    );
+    _history.insert(0, record);
+    return record;
+  }
+
+  @override
+  Future<BroadcastRecord> finish(String id) async =>
+      _history.firstWhere((r) => r.id == id);
 }

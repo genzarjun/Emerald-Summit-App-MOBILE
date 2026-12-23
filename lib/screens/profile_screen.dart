@@ -19,6 +19,7 @@ import 'team_profile_screen.dart';
 import 'front_desk_screen.dart';
 import 'my_assignments_screen.dart';
 import 'rooms_manager_screen.dart';
+import 'send_notification_screen.dart';
 import 'summit_followup_screen.dart';
 import 'volunteer_hours_screen.dart';
 import 'volunteer_hub_screen.dart';
@@ -375,6 +376,21 @@ class _VisibilityCard extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => const FrontDeskScreen(),
+                      ),
+                    ),
+                  ),
+                if (appState.isAdmin)
+                  ListTile(
+                    leading: Icon(
+                      Icons.campaign_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: const Text('Send a notification'),
+                    subtitle: const Text('Email everyone in the app'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const SendNotificationScreen(),
                       ),
                     ),
                   ),

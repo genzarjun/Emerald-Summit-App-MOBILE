@@ -58,6 +58,8 @@ BugReportsRepository get bugReportsRepository =>
     getIt<BugReportsRepository>();
 DeviceTokensRepository get deviceTokensRepository =>
     getIt<DeviceTokensRepository>();
+BroadcastsRepository get broadcastsRepository =>
+    getIt<BroadcastsRepository>();
 
 /// Description of the active backend, for UI copy.
 BackendDescriptor get backendInfo => getIt<BackendDescriptor>();

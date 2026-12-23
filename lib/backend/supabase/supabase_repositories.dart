@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
 
+import '../../models/broadcast.dart';
 import '../../models/metrics.dart';
 import '../../models/models.dart';
 import '../../models/user_profile.dart';
@@ -1511,4 +1512,64 @@ class SupabaseDeviceTokensRepository implements DeviceTokensRepository {
       if (kDebugMode) debugPrint('unregister_device_token failed: $e');
     }
   }
+}
+
+/// Notifications to everyone, through the `broadcast` Edge Function.
+class SupabaseBroadcastsRepository implements BroadcastsRepository {
+  SupabaseBroadcastsRepository(this._client);
+
+  final SupabaseClient _client;
+
+  Future<Map<String, dynamic>> _call(Map<String, dynamic> body) async {
+    final test = body['mode'] == 'test';
+    final Object? data;
+    try {
+      data = (await _client.functions.invoke('broadcast', body: body)).data;
+    } on FunctionException catch (e) {
+      final details = e.details;
+      throw BroadcastException.fromCode(
+        details is Map ? details['error'] as String? : null,
+        test: test,
+      );
+    } catch (_) {
+      throw BroadcastException.fromCode(null, test: test);
+    }
+    if (data is! Map) throw BroadcastException.fromCode(null, test: test);
+    return data.cast<String, dynamic>();
+  }
+
+  BroadcastRecord _record(Map<String, dynamic> res) => BroadcastRecord.fromMap(
+    (res['broadcast'] as Map).cast<String, dynamic>(),
+  );
+
+  @override
+  Future<BroadcastStatus> fetchStatus() async {
+    final res = await _call({'mode': 'status'});
+    return BroadcastStatus(
+      emailCount: (res['email_count'] as num).toInt(),
+      pushEnabled: res['push_enabled'] == true,
+      history: [
+        for (final r in res['history'] as List)
+          BroadcastRecord.fromMap((r as Map).cast<String, dynamic>()),
+      ],
+    );
+  }
+
+  @override
+  Future<String> sendTest(BroadcastDraft draft) async {
+    final res = await _call({
+      'mode': 'test',
+      'subject': draft.subject,
+      'html': draft.html,
+    });
+    return res['sent_to'] as String;
+  }
+
+  @override
+  Future<BroadcastRecord> send(String id, BroadcastDraft draft) async =>
+      _record(await _call({'mode': 'send', 'id': id, ...draft.toMap()}));
+
+  @override
+  Future<BroadcastRecord> finish(String id) async =>
+      _record(await _call({'mode': 'finish', 'id': id}));
 }

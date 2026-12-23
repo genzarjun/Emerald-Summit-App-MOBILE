@@ -866,6 +866,14 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     functions need it; secrets and steps are in
     [ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md). Safe to re-run. *(Run on the
     live database Dec 22, 2026.)*
+91. `supabase/broadcasts.sql`: **notifications to everyone from the app**
+    (Profile → Send a notification). Adds `broadcasts` and
+    `broadcast_emails`, and five functions only the service role can call.
+    Needs steps 85 and 90. Then deploy its function; it uses the email secrets
+    already set:
+    `supabase functions deploy broadcast --no-verify-jwt --use-api --project-ref dgrskmykbkvphnaasfzl`.
+    Pushes stay off until `BROADCAST_PUSH` is `on`. Safe to re-run. *(Run on the
+    live database and deployed Dec 22, 2026.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
