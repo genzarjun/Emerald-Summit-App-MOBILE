@@ -373,15 +373,19 @@ class _DayRow extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: 64,
+                  // Fits "12:45 PM" on one line, at larger text sizes too.
+                  width: MediaQuery.textScalerOf(context).scale(78),
                   child: Text(
                     next ? 'Up next' : s.timeLabel.split(' – ').first,
+                    maxLines: 1,
+                    softWrap: false,
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: next ? theme.colorScheme.primary : null,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

@@ -10,8 +10,15 @@ import '../models/models.dart';
 class DaySummary extends StatelessWidget {
   const DaySummary({super.key});
 
+  // Listens for itself: My Day builds this as a const child, which Flutter
+  // skips when only the list around it rebuilds.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: appState,
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final theme = Theme.of(context);
     final dim = theme.colorScheme.onSurfaceVariant;
     final booked = appState.mySessions
