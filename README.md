@@ -1848,6 +1848,12 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [x] **Expert verification lists who stopped at BeAMentor (Dec 22, 2026).**
+  Under Not verified, **No BeAMentor yet** lists the experts who finished
+  their profile but have not ticked the box (`fetch_expert_requests`, no
+  database change), with their email, phone and sign-up date. There is no
+  Verify button, and they don't count toward the badge. Same on the website;
+  the app needs a new build.
 - [x] **Verify and BeAMentor cleared are two separate checks (Dec 20,
   2026).** In Expert verification, **Verify** now means the expert's profile
   and details look legit: it still puts them on the public pages, and their

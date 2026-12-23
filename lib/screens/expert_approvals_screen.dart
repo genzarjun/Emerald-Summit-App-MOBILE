@@ -1,8 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../backend/repositories.dart' show ExpertRequest;
 import '../backend/service_locator.dart';
 import '../models/people.dart';
 import '../models/user_profile.dart';
@@ -18,7 +20,10 @@ import '../widgets/expert_track_picker.dart';
 /// cleared** is a tick only for the organizers' tracking, with no notice
 /// (`set_beamentor_cleared`, hidden until expert_beamentor_cleared.sql runs).
 /// **Edit profile** changes any field and **Edit tracks** sets the tracks
-/// they serve in. The RPCs are admin-only.
+/// they serve in. Under Not verified, **No BeAMentor yet** lists the experts
+/// who finished their profile and stopped at that step
+/// (`fetch_expert_requests`), so an organizer can follow up. The RPCs are
+/// admin-only.
 class ExpertApprovalsScreen extends StatefulWidget {
   const ExpertApprovalsScreen({super.key});
 
@@ -30,6 +35,7 @@ class _ExpertApprovalsScreenState extends State<ExpertApprovalsScreen> {
   bool _loading = true;
   String? _error;
   List<ExpertDashboardRow> _rows = const [];
+  List<ExpertRequest> _noBeamentor = const [];
   Map<String, List<ExpertTrack>> _tracks = const {};
   final Set<String> _busy = {};
   bool _verifiedTab = false;
@@ -53,9 +59,20 @@ class _ExpertApprovalsScreenState extends State<ExpertApprovalsScreen> {
       } catch (_) {
         tracks = const {};
       }
+      List<ExpertRequest> pending;
+      try {
+        pending = await expertsRepository.fetchRequests();
+      } catch (_) {
+        pending = const [];
+      }
       if (!mounted) return;
+      final carded = {for (final r in rows) r.userId};
       setState(() {
         _rows = rows;
+        _noBeamentor = [
+          for (final p in pending)
+            if (!carded.contains(p.userId)) p,
+        ];
         _tracks = tracks;
         _loading = false;
       });
@@ -251,9 +268,68 @@ class _ExpertApprovalsScreenState extends State<ExpertApprovalsScreen> {
                         onTracks: () => _editTracks(r),
                       ),
                     ),
+                  if (!_verifiedTab && _noBeamentor.isNotEmpty)
+                    _NoBeamentorYet(experts: _noBeamentor),
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// Experts who stopped at the BeAMentor step: who they are and how to reach
+/// them. There is nothing to verify yet, so no buttons.
+class _NoBeamentorYet extends StatelessWidget {
+  const _NoBeamentorYet({required this.experts});
+
+  final List<ExpertRequest> experts;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        Semantics(
+          header: true,
+          child: Text(
+            'No BeAMentor yet (${experts.length})',
+            style: theme.textTheme.titleMedium,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'They finished their profile but have not ticked that they '
+          'submitted BeAMentor. They cannot pick tracks until they do.',
+          style: muted,
+        ),
+        const SizedBox(height: 12),
+        for (final r in experts)
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ListTile(
+              title: Text(r.fullName.isEmpty ? r.email : r.fullName),
+              subtitle: Text(
+                [
+                  r.email,
+                  ?r.phone,
+                  if (r.requestedAt != null)
+                    'Signed up ${MaterialLocalizations.of(context).formatMediumDate(r.requestedAt!)}',
+                ].join('\n'),
+              ),
+              trailing: IconButton(
+                tooltip: 'Email ${r.fullName.isEmpty ? r.email : r.fullName}',
+                icon: const Icon(Icons.mail_outline),
+                onPressed: () =>
+                    launchUrl(Uri(scheme: 'mailto', path: r.email)),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

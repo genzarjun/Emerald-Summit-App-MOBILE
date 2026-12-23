@@ -139,6 +139,41 @@ void main() {
       expect(find.text('Ben Cho'), findsOneWidget);
     });
 
+    testWidgets('lists experts who stopped at BeAMentor under Not verified', (
+      tester,
+    ) async {
+      getIt
+        ..unregister<ExpertsRepository>()
+        ..registerSingleton<ExpertsRepository>(
+          SampleExpertsRepository(
+            requests: [
+              ExpertRequest(
+                userId: 'k',
+                fullName: 'Kim Stuck',
+                email: 'kim@example.com',
+                requestedAt: DateTime(2026, 12, 21),
+              ),
+              // Already on a card, so not listed twice.
+              const ExpertRequest(
+                userId: 'a',
+                fullName: 'Ana Rivera',
+                email: 'a@example.com',
+              ),
+            ],
+          ),
+        );
+      await pump(tester);
+      expect(find.text('No BeAMentor yet (1)'), findsOneWidget);
+      expect(find.text('Kim Stuck'), findsOneWidget);
+      expect(find.textContaining('kim@example.com'), findsOneWidget);
+      expect(find.text('Ana Rivera'), findsOneWidget);
+      // Only Ana has a Verify button.
+      expect(find.widgetWithText(FilledButton, 'Verify'), findsOneWidget);
+      await tester.tap(find.text('Verified (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kim Stuck'), findsNothing);
+    });
+
     testWidgets('verify asks first, then moves them over', (tester) async {
       await pump(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Verify'));
