@@ -1114,8 +1114,8 @@ Times, time display and clash checks are unchanged. Setting the constant to
     website: `src/components/SignUpProgress.tsx`.
   - **The words are in one place for the app and the website (Dec 23,
     2026).** Both read the `archie_questions` table each time sign-up opens
-    ([archie_questions.sql](supabase/archie_questions.sql), **not run on the
-    live project yet**). To change a question, edit its `question` cell in
+    ([archie_questions.sql](supabase/archie_questions.sql), run on the live
+    project Dec 23, 2026). To change a question, edit its `question` cell in
     Supabase → Table Editor: no app build or website deploy. Anyone can read
     it; only the dashboard can change it. `{name}` in `greeting` is their
     first name. Without the table, or for a blank row, each uses its built-in
