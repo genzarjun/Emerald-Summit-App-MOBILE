@@ -432,7 +432,7 @@ class _ReportScreenState extends State<ReportScreen> {
                         ),
                       const SizedBox(height: 4),
                       Text(
-                        "Not your phone number or student ID. Only the "
+                        "Not your phone number, school or grade. Only the "
                         "Summit's organizers can read reports.",
                         style: muted,
                       ),

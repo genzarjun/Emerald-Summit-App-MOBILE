@@ -7,7 +7,7 @@
 //     (session_volunteers), once that session has ended on the summit date.
 //     These rows also carry the session's expert feedback and the person's
 //     "volunteer for EAF again?" answer.
-// Parent name / email / phone and Board feedback are left blank.
+// Student ID, Parent name / email / phone and Board feedback are left blank.
 //
 // Called by the `sync-hours-sheet` pg_cron job (see hours_sheet_sync.sql)
 // with an `x-sync-secret` header. Deploy with --no-verify-jwt.
@@ -183,7 +183,7 @@ async function buildRows(db: SupabaseClient): Promise<string[][]> {
   const person = (p: Profile) => [
     text(p.email), // Email Address
     text(p.full_name), // Name (First, Last)
-    text(p.details?.student_id), // Student ID
+    "", // Student ID: no longer collected; the column stays to match the template
     gradeFor(p), // Grade
     text(p.email), // Non-DUSD email: the account's email
     "", "", "", // Parent name / email / phone
@@ -309,7 +309,7 @@ async function writeSheet(token: string, sheetId: string, values: string[][]) {
     method: "POST",
     body: "{}",
   });
-  // RAW keeps values exactly as written (no leading zeros dropped from IDs).
+  // RAW keeps values exactly as written.
   await sheets(
     token,
     `${sheetId}/values/${encodeURIComponent(`${quoted}!A1`)}?valueInputOption=RAW`,

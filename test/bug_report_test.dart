@@ -62,7 +62,7 @@ void main() {
     await tester.tap(find.text('What else is sent with your report'));
     await tester.pump();
     expect(
-      find.textContaining('Not your phone number or student ID'),
+      find.textContaining('Not your phone number, school or grade'),
       findsOneWidget,
     );
   });

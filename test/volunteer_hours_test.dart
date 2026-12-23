@@ -62,19 +62,8 @@ void main() {
       expect(summitSessionCounted(s, day, DateTime(2027, 2, 1)), isTrue);
     });
 
-    test('volunteers and admins get an optional digits-only student ID', () {
-      for (final role in [SummitRole.volunteer, SummitRole.admin]) {
-        final f = role.onboardingFields.firstWhere(
-          (f) => f.key == 'student_id',
-        );
-        expect(f.required, isFalse);
-        expect(f.digitsOnly, isTrue);
-      }
-      for (final role in [
-        SummitRole.participant,
-        SummitRole.expert,
-        SummitRole.parentSpectator,
-      ]) {
+    test('no role is asked for a student ID', () {
+      for (final role in SummitRole.values) {
         expect(
           role.onboardingFields.any((f) => f.key == 'student_id'),
           isFalse,

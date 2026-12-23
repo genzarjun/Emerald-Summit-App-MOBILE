@@ -129,7 +129,6 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
             f.required
                 ? "What's your mobile number? Organizers use it on Summit day."
                 : 'Want to add a mobile number? It is optional.',
-          'student_id' => 'Do you have a student ID? It is optional.',
           'title' => "What's your job title?",
           'company' => 'Where do you work?',
           'expertise' => "What's your area of expertise?",

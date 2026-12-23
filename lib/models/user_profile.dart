@@ -98,7 +98,7 @@ class ProfileField {
   final bool required;
   final TextInputType keyboardType;
 
-  /// True when only digits may be typed (e.g. a student ID).
+  /// True when only digits may be typed (e.g. a grade).
   final bool digitsOnly;
 
   /// True for the school question: a dropdown of Tri-Valley high schools
@@ -216,7 +216,6 @@ extension SummitRoleX on SummitRole {
 
   static const _gradeNote = 'Goes on your volunteer hours record.';
 
-  /// Shown under the volunteer / admin student ID field.
   /// Shown under a participant's grade.
   static const _studentGradeNote = '8th graders can participate in workshops '
       'and spectate any tracks. Middle schoolers must come with an adult.';
@@ -224,9 +223,6 @@ extension SummitRoleX on SummitRole {
   /// Shown at the top of the Spectator sign-up questions.
   static const spectatorAgesNote = 'Curious minds of all ages are welcome. '
       'Middle schoolers and younger need a parent with them.';
-
-  static const _studentIdNote =
-      'If you have one, it goes on your volunteer hours record.';
 
   /// Whether this role must have a mobile number on file. Volunteers and
   /// admins do, because the volunteer hub is how the team reaches them; an
@@ -268,13 +264,6 @@ extension SummitRoleX on SummitRole {
                 hint: 'For day-of coordination',
                 helper: _volunteerPhoneNote,
                 keyboardType: TextInputType.phone),
-            ProfileField(
-                key: 'student_id',
-                label: 'Student ID (optional)',
-                hint: 'Numbers only',
-                helper: _studentIdNote,
-                keyboardType: TextInputType.number,
-                digitsOnly: true),
           ],
         SummitRole.expert => const [
             ProfileField(
@@ -326,13 +315,6 @@ extension SummitRoleX on SummitRole {
                 hint: 'For day-of coordination',
                 helper: _adminPhoneNote,
                 keyboardType: TextInputType.phone),
-            ProfileField(
-                key: 'student_id',
-                label: 'Student ID (optional)',
-                hint: 'Numbers only',
-                helper: _studentIdNote,
-                keyboardType: TextInputType.number,
-                digitsOnly: true),
             ProfileField(
                 key: 'grade',
                 label: 'Grade (optional)',

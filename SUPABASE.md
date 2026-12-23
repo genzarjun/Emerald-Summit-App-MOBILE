@@ -483,7 +483,7 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     the private `bug_report_screenshots` bucket (10 MB images, each person
     uploads into their own `<user_id>/` folder), `submit_bug_report(...)`,
     which saves a report with a server-built snapshot of the sender's
-    account (profile minus phone, student ID, school, grade and emergency
+    account (profile minus phone, school, grade and emergency
     contact, sessions, teams, managed
     sessions, removals, check-in, allowlist rows, last 10 notifications and
     hour logs, summit_settings) and allows 10 an hour, and the admin-only
@@ -874,6 +874,12 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     `supabase functions deploy broadcast --no-verify-jwt --use-api --project-ref dgrskmykbkvphnaasfzl`.
     Pushes stay off until `BROADCAST_PUSH` is `on`. Safe to re-run. *(Run on the
     live database and deployed Dec 22, 2026.)*
+92. `supabase/remove_student_ids.sql`: **student IDs are gone.** Deletes
+    every `student_id` from `profiles.details` for good, and adds a trigger
+    that drops it from later saves, because older app versions still ask.
+    Then deploy `sync-hours-sheet`, which leaves that column blank, and upload
+    `supabase/archie/knowledge.md` again. Safe to re-run. *(Run on the live
+    database Dec 22, 2026: no `student_id` left on any profile.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',

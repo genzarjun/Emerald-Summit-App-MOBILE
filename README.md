@@ -811,9 +811,10 @@ most about a minute behind; it also rewrites hourly as a safety net
   day** (after it ends). Sorted by date and start time; times in Pacific.
 - *Timestamp*: when the log was saved (summit rows: the session's end).
   *Email Address* and *Non-DUSD email*: both the account's email. *Name*: the
-  profile name. *Student ID*: optional, from sign-up. *Grade*: see below; blank
-  for parent volunteers and for admins who skipped it. *Parent name / email /
-  phone* and *Board feedback*: always blank. *Date / Start time / End time /
+  profile name. *Grade*: see below; blank
+  for parent volunteers and for admins who skipped it. *Student ID* (not
+  collected since Dec 22, 2026; the column only keeps the template's layout),
+  *Parent name / email / phone* and *Board feedback*: always blank. *Date / Start time / End time /
   Volunteer work performed*: from the log (summit rows: `Managed "<session>"
   (<discipline>) on summit day`).
 - *External fdbk* (summit rows only): every expert's session feedback for that
@@ -976,10 +977,9 @@ primary-colored.
   **parent / spectator** (open to anyone — the last covers non-participating
   middle-schoolers), and the two gated roles **volunteer** and **admin**.
   Collection is kept minimal: participants give school + grade (required) and
-  an optional mobile; volunteers give a mobile number and an optional
-  **student ID** (digits only, goes on the hours sheet); experts give area
+  an optional mobile; volunteers give a mobile number; experts give area
   of expertise + a required bio (a full bio, not one line; the placeholder
-  cycles through example bios) and an optional mobile; admins give a mobile number (required), an optional student ID and
+  cycles through example bios) and an optional mobile; admins give a mobile number (required) and
   an optional grade; parents/spectators give an optional school.
   **School is a dropdown** ([school_picker.dart](lib/widgets/school_picker.dart))
   of Tri-Valley high schools ([schools.dart](lib/models/schools.dart): Dublin,
@@ -2814,7 +2814,7 @@ has it too since Nov 14, 2026; see below.
   required), description (required), up to 5 screenshots (10 MB each,
   images only) and **Email me a copy** (on by default). A "What else is
   sent with your report" list says what's attached, that phone number,
-  student ID, school, grade and emergency contact aren't, and "Only Summit
+  school, grade and emergency contact aren't, and "Only Summit
   app developers can read reports." The app's form should say the same. After sending it shows the ticket, e.g. "Bug #12"
   or "Feedback #13". Admins get **Bug reports and feedback**
   (`/admin/reports` on the website): Bugs and Feedback tabs with open
@@ -3602,7 +3602,7 @@ replaced, not adapted.
 | `public.users` table | `public.profiles` (`id` = `auth.users.id`). A trigger creates the row at sign-up; the client reads it and updates its own row, it never inserts one. RLS: your own row only. |
 | `name` | `full_name` |
 | `profile_setup_complete` | `onboarded` |
-| `phone`, `bio`, school, grade… | `details` jsonb. The keys per role are the `RoleQuestion` lists in [user_profile.dart](lib/models/user_profile.dart) (`school`, `grade`, `phone`, `student_id`, `expertise`, `bio`). |
+| `phone`, `bio`, school, grade… | `details` jsonb. The keys per role are the `RoleQuestion` lists in [user_profile.dart](lib/models/user_profile.dart) (`school`, `grade`, `phone`, `expertise`, `bio`). |
 | `org`, `directory_visible`, `*_visible` | Don't exist. Drop them. |
 | Roles `participant`, `attendee`, `volunteer`, `expert`, `ambassador`, `admin` | Stored ids `participant`, `expert`, `parentSpectator`, `volunteer`, `admin`. Labels: Participant, Expert, Spectator, Volunteer, Admin. |
 | `attendee` | `parentSpectator` (adding a session always spectates). |

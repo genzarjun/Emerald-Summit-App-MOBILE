@@ -180,7 +180,7 @@ These are from Summit '26. The '27 list is UNCONFIRMED. Always make clear this i
 * **Rules for a log:** The end time has to be after the start time, and you can't log time that hasn't happened yet. The description can be up to 500 characters.
 * **Fixing a mistake:** Tap a log to edit it, or use the trash icon on that screen to delete it.
 * **Where hours go:** The app sends everyone's hours to EAF's president for review.
-* **Student ID and grade:** Volunteers and admins can add an optional student ID when they sign up. Student volunteers and EAF ambassadors are asked their grade right after sign-up. Parent volunteers are never asked their grade, and for admins it's optional. Both can be changed in **Profile → Edit profile**. They are sent with your hours to EAF's president for review.
+* **Grade:** Student volunteers and EAF ambassadors are asked their grade right after sign-up. Parent volunteers are never asked their grade, and for admins it's optional. It can be changed in **Profile → Edit profile**. It is sent with your hours to EAF's president for review.
 * **There is no volunteer hours certificate** in the app.
 
 ### After the summit
