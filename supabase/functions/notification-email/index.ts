@@ -12,12 +12,10 @@
 // "sending" and isn't retried, since it may have gone out.
 //
 // Secrets: PUSH_WEBHOOK_SECRET (as send-push), and RESEND_API_KEY,
-// BUG_REPORT_FROM (sender), BUG_REPORT_TO (Reply-To) and EMAIL_LINK_SECRET, as
-// broadcast. Deploy with --no-verify-jwt; it checks the secret itself.
+// BUG_REPORT_FROM (sender) and BUG_REPORT_TO (Reply-To), as broadcast. Deploy with --no-verify-jwt; it checks the secret itself.
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { linkSecret, unsubscribeLinks } from "../_shared/unsubscribe.ts";
-import { type Item, needsUnsubscribe, renderEmail } from "./render.ts";
+import { type Item, renderEmail } from "./render.ts";
 
 const BATCH = 100; // Resend's limit for one call
 const MAX_MS = 90_000; // stop claiming well inside the function time limit
@@ -40,8 +38,8 @@ Deno.serve(async (req) => {
   }
   try {
     // Checked before claiming, so nothing is taken that can't be sent.
-    if (!Deno.env.get("RESEND_API_KEY") || !Deno.env.get("BUG_REPORT_FROM") || !linkSecret()) {
-      throw new Error("RESEND_API_KEY, BUG_REPORT_FROM or EMAIL_LINK_SECRET is not set");
+    if (!Deno.env.get("RESEND_API_KEY") || !Deno.env.get("BUG_REPORT_FROM")) {
+      throw new Error("RESEND_API_KEY or BUG_REPORT_FROM is not set");
     }
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const body = await req.json().catch(() => ({}));
@@ -142,28 +140,13 @@ type BatchResult =
   | { ok: false; kind: "bad_email" | "refused" | "unsure"; error: string };
 
 async function sendBatch(emails: Outgoing[]): Promise<BatchResult> {
-  const secret = linkSecret()!;
   const replyTo = (Deno.env.get("BUG_REPORT_TO") ?? "").split(",")[0].trim();
   const payload = JSON.stringify(
-    await Promise.all(emails.map(async (m) => {
-      const links = needsUnsubscribe(m.items) ? await unsubscribeLinks(m.user_id, secret) : null;
-      const { subject, html, text } = renderEmail(m.items, m.full_name, links?.page ?? null);
-      return {
-        from: Deno.env.get("BUG_REPORT_FROM"),
-        to: [m.email],
-        subject,
-        html,
-        text,
-        ...(replyTo ? { reply_to: replyTo } : {}),
-        ...(links
-          ? {
-            headers: {
-              "List-Unsubscribe": `<${links.oneClick}>`,
-              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-            },
-          }
-          : {}),
-      };
+    emails.map((m) => ({
+      from: Deno.env.get("BUG_REPORT_FROM"),
+      to: [m.email],
+      ...renderEmail(m.items, m.full_name),
+      ...(replyTo ? { reply_to: replyTo } : {}),
     })),
   );
 

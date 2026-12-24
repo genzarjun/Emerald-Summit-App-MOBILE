@@ -35,36 +35,24 @@ export interface Email {
 }
 
 /**
- * Posts are news to many people, so they need an Unsubscribe link. Notices and
- * the schedule are about the person's own day: they have none, and go out even
- * with Email updates off.
+ * One email from one post, one schedule, or one or more notices. None has an
+ * Unsubscribe link: all three are essential and go out even with Email updates
+ * off (README, "Email design").
  */
-export function needsUnsubscribe(items: Item[]): boolean {
-  return items.some((i) => i.kind === "post");
-}
-
-/**
- * One email from one post, one schedule, or one or more notices.
- * [unsubscribe] is the person's link when needsUnsubscribe says so, else null.
- */
-export function renderEmail(items: Item[], fullName: string | null, unsubscribe: string | null): Email {
+export function renderEmail(items: Item[], fullName: string | null): Email {
   const first = items[0];
-  if (first.kind === "post") {
-    if (!unsubscribe) throw new Error("a post needs an unsubscribe link");
-    return postEmail(first, fullName, unsubscribe);
-  }
+  if (first.kind === "post") return postEmail(first, fullName);
   if (first.kind === "schedule") return scheduleEmail(first, fullName);
   return noticesEmail(items, fullName);
 }
 
-function postEmail(p: Item, fullName: string | null, unsubscribe: string): Email {
+function postEmail(p: Item, fullName: string | null): Email {
   const intro = `${(p.author ?? "").trim() || "An organizer"} posted to ${p.discipline ?? "everyone"}:`;
   const files = (p.attachments ?? []).filter((a) => /^https:\/\//.test(a.url ?? ""));
   const fileName = (a: { name?: string }) => a.name?.trim() || "Attachment";
   return build({
     subject: oneLine(p.title),
     fullName,
-    unsubscribe,
     reason: ACCOUNT,
     html: [
       para(intro),
@@ -123,7 +111,6 @@ function scheduleEmail(s: Item, fullName: string | null): Email {
 function build(e: {
   subject: string;
   fullName: string | null;
-  unsubscribe?: string;
   reason: string;
   html: string[];
   text: string[];
@@ -140,7 +127,7 @@ function build(e: {
         `<p style="margin:0 0 16px">Questions? Feel free to reach out at ${link(`mailto:${CONTACT}`, CONTACT)}</p>`,
         para(TEAM),
       ].join("\n    "),
-      { reason: e.reason, unsubscribe: e.unsubscribe },
+      { reason: e.reason },
     ),
     text: [
       hi,
@@ -148,7 +135,7 @@ function build(e: {
       `${e.button.label}: ${e.button.href}`,
       `Questions? Feel free to reach out at ${CONTACT}`,
       TEAM,
-      e.unsubscribe ? `${e.reason}\nUnsubscribe: ${e.unsubscribe}` : e.reason,
+      e.reason,
     ].join("\n\n"),
   };
 }

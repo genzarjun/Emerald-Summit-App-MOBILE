@@ -446,11 +446,11 @@ stays put on Ask Archie and for screen-reader users.
   has no switch, since it has no browser push.
 - **Email updates switch in Profile** (Dec 22, 2026; live on the website, the
   app needs a new build). Under Push notifications, on by default, saved as
-  `profiles.email_updates`, and shared with the website's Profile. Off: no news
-  emails (News posts, Send a notification, one-time emails). Emails about the
-  person's own day (notices, the night-before schedule), sign-in codes and
-  bug-report copies still arrive: they're an essential part of the app. The
-  Unsubscribe link in the news emails turns it off too. How the emails are sent:
+  `profiles.email_updates`, and shared with the website's Profile. Off: no Send a
+  notification or one-time emails. News posts, notices, the night-before
+  schedule, sign-in codes and bug-report copies still arrive: they're an
+  essential part of the app. The Unsubscribe link in the optional emails turns
+  it off too. How the emails are sent:
   [ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md).
 - **Send a notification** (admins; server live Dec 22, 2026, SUPABASE.md
   step 91; the page needs a new app build).
@@ -553,9 +553,8 @@ stays put on Ask Archie and for screen-reader users.
 - **Emails that go with the bell** (Dec 24, 2026; **in test mode: only
   Arjun's account gets them** until the switch below is set to `on`). In the
   Summit's email design, and never to a test account or an unconfirmed address.
-  Notices and the schedule are essential: they have no Unsubscribe and go out
-  even with Email updates off. News posts are bulk mail, so they have
-  Unsubscribe and skip anyone with it off.
+  All of them are essential: they have no Unsubscribe and go out even with
+  Email updates off (see **Email design** for the risk with News posts).
 
   | What | Push | Email |
   | --- | --- | --- |
@@ -1422,8 +1421,8 @@ first `/checkup` runs clean them up.
 ## Email design
 Every email the Summit sends looks like the "Pick your tracks" email from Dec
 22, 2026: a white card on pale green, plain text, a green button, and small
-grey print at the bottom, with **Unsubscribe** on anything sent to
-many people. The organizer chose it as the standard. **When someone asks for an email or its HTML, this is what they
+grey print at the bottom, with **Unsubscribe** on the
+optional ones (table below). The organizer chose it as the standard. **When someone asks for an email or its HTML, this is what they
 mean**, unless they ask for something else.
 
 **Writing one.** Copy [EMAIL_TEMPLATE.html](EMAIL_TEMPLATE.html), change the
@@ -1456,15 +1455,29 @@ design, and every function that sends email builds from it (`emailHtml`,
 | --- | --- |
 | One-time emails ([ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md)) | Yes |
 | **Send a notification** | Yes, always added. Pasted HTML that isn't a whole page (no `<html>`, `<head>` or `<body>`) is put in the design too; a whole page keeps its own |
-| News posts | Yes |
+| News posts | No, by the organizers' choice (below) |
 | Personal notices and the night-before schedule | No: they're about the person's own day, and go out even with Email updates off |
 | Bug report and feedback copies | No: the person just asked for it |
 | Sign-in codes | No: the same reason. Supabase sends these from its own templates. [sign_in_code.html](supabase/email_templates/sign_in_code.html) is this design for them, **not switched on yet** (SUPABASE.md §3d) |
 
-Anything sent to many people must carry the link and skip anyone with **Email
-updates** off (Resend requires it for bulk mail).
+Send a notification and one-time emails must carry the link and skip anyone with
+**Email updates** off.
+
+**News posts go against a Resend rule.** Its
+[acceptable use policy](https://resend.com/legal/acceptable-use) (read Dec 23,
+2026) wants an easy unsubscribe in all bulk email, and Resend can close an
+account without one, which would stop sign-in codes too. The organizers were
+told and chose no opt-out, because posts can carry important details of the day
+(Dec 23, 2026). So use News posts for Summit information, not promotion or
+fundraising. To give posts an Unsubscribe again, revert the commit "News post
+emails are essential too", run `notification_emails.sql` and deploy
+`notification-email`.
+
 **Still to do:** bulk emails also need the Emerald High School Academic
-Foundation's name and mailing address in the small print; the address isn't known yet. The app's preview (`lib/models/broadcast.dart`) and the website's
+Foundation's name and mailing address in the small print; the address isn't
+known yet.
+
+The app's preview (`lib/models/broadcast.dart`) and the website's
 (`src/models/broadcast.ts`) hold copies of the card, so change them together;
 `test/broadcast_test.dart` fails if the app's copy or the template differs.
 After a change, deploy `broadcast`, `one-time-email`, `notification-email` and

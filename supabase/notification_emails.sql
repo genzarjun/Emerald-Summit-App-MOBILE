@@ -1,6 +1,5 @@
 -- notification_emails.sql: emails that go with the bell. Run AFTER
--- push_notifications.sql and one_time_emails.sql (the Email updates switch).
--- Needs pg_net and pg_cron. Safe to re-run.
+-- push_notifications.sql. Needs pg_net and pg_cron. Safe to re-run.
 --
 -- Three kinds:
 --   post      a News post, to everyone who gets its bell note. Waits 2
@@ -15,9 +14,9 @@
 -- Session reminders (an hour before) are bell and push only. So is a push
 -- from Send a notification, which has its own email.
 --
--- Notices and the schedule are about the person's own day, an essential part
--- of the app: they go out even with Email updates off and have no Unsubscribe.
--- Posts are news to many people, so they skip anyone with it off. Nobody is
+-- All three are essential: they go out even with Email updates off and have no
+-- Unsubscribe. For posts that goes against Resend's rule for bulk email; it was
+-- the organizers' choice (README, "Email design"). Nobody is
 -- emailed on a test account, a banned or deleted one, or at an address never
 -- confirmed (public.notification_email_audience).
 --
@@ -61,8 +60,8 @@ create table if not exists public.notification_emails (
 );
 -- pending: waiting. sending: handed to Resend with no clear answer, so it may
 -- have gone out; never retried on its own. sent: Resend accepted it. failed:
--- Resend refused this address or email. skipped: a post with Email updates
--- off, no schedule left, or too late to be useful.
+-- Resend refused this address or email. skipped: an account that
+-- can't be emailed, no schedule left, or too late to be useful.
 
 create unique index if not exists notification_emails_one_per_announcement
   on public.notification_emails (user_id, announcement_id) where announcement_id is not null;
@@ -161,10 +160,10 @@ $$;
 revoke all on function private.queue_schedule_emails(timestamptz) from public, anon, authenticated;
 
 -- 3. Claiming and recording, for the function -------------------------------------
--- public.broadcast_audience without the Email updates rule, which only posts
--- follow. Keep the other rules the same in both.
+-- public.broadcast_audience without the Email updates rule. Keep the other
+-- rules the same in both.
 create or replace function public.notification_email_audience()
-returns table (user_id uuid, email text, full_name text, email_updates boolean)
+returns table (user_id uuid, email text, full_name text)
 language sql stable security definer
 set search_path = ''
 as $$
@@ -173,8 +172,7 @@ as $$
          lower(btrim(u.email)),
          coalesce(nullif(btrim(p.full_name), ''),
                   nullif(btrim(u.raw_user_meta_data ->> 'full_name'), ''),
-                  nullif(btrim(u.raw_user_meta_data ->> 'name'), '')),
-         p.email_updates
+                  nullif(btrim(u.raw_user_meta_data ->> 'name'), ''))
     from auth.users u
     join public.profiles p on p.id = u.id
    where btrim(coalesce(u.email, '')) <> ''
@@ -205,8 +203,7 @@ begin
   update public.notification_emails e set status = 'skipped'
    where e.status = 'pending' and e.send_after <= now()
      and (not exists (select 1 from public.notification_email_audience() a
-                       where a.user_id = e.user_id
-                         and (e.kind <> 'post' or a.email_updates))
+                       where a.user_id = e.user_id)
           or e.send_after < now() - interval '1 day'
           or (e.kind = 'schedule'
               and (e.schedule_date <= (now() at time zone 'America/Los_Angeles')::date

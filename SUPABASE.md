@@ -897,8 +897,8 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     broadcasts were left out, and the schedule was queued only from 6 to 7 PM
     the night before, for the 48 people with one. Run on the live database and
     deployed Dec 24, 2026, **in test mode for one account**.)* **Changed since,
-    not yet live:** notices and the schedule go out even with Email updates off
-    and have no Unsubscribe (`notification_email_audience`). Run the file again
+    not yet live:** none of these emails has an Unsubscribe, and they go out
+    even with Email updates off (`notification_email_audience`). Run the file again
     and deploy the function again before turning the switch on.
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
