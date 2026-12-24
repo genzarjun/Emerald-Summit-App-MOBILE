@@ -17,7 +17,7 @@
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { linkSecret, unsubscribeLinks } from "../_shared/unsubscribe.ts";
-import { type Item, renderEmail } from "./render.ts";
+import { type Item, needsUnsubscribe, renderEmail } from "./render.ts";
 
 const BATCH = 100; // Resend's limit for one call
 const MAX_MS = 90_000; // stop claiming well inside the function time limit
@@ -146,8 +146,8 @@ async function sendBatch(emails: Outgoing[]): Promise<BatchResult> {
   const replyTo = (Deno.env.get("BUG_REPORT_TO") ?? "").split(",")[0].trim();
   const payload = JSON.stringify(
     await Promise.all(emails.map(async (m) => {
-      const links = await unsubscribeLinks(m.user_id, secret);
-      const { subject, html, text } = renderEmail(m.items, m.full_name, links.page);
+      const links = needsUnsubscribe(m.items) ? await unsubscribeLinks(m.user_id, secret) : null;
+      const { subject, html, text } = renderEmail(m.items, m.full_name, links?.page ?? null);
       return {
         from: Deno.env.get("BUG_REPORT_FROM"),
         to: [m.email],
@@ -155,10 +155,14 @@ async function sendBatch(emails: Outgoing[]): Promise<BatchResult> {
         html,
         text,
         ...(replyTo ? { reply_to: replyTo } : {}),
-        headers: {
-          "List-Unsubscribe": `<${links.oneClick}>`,
-          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
+        ...(links
+          ? {
+            headers: {
+              "List-Unsubscribe": `<${links.oneClick}>`,
+              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+            },
+          }
+          : {}),
       };
     })),
   );

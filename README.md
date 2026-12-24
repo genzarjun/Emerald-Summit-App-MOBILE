@@ -447,8 +447,10 @@ stays put on Ask Archie and for screen-reader users.
 - **Email updates switch in Profile** (Dec 22, 2026; live on the website, the
   app needs a new build). Under Push notifications, on by default, saved as
   `profiles.email_updates`, and shared with the website's Profile. Off: no news
-  or reminder emails; sign-in codes and bug-report copies still arrive. The
-  Unsubscribe link in those emails turns it off too. How the emails are sent:
+  emails (News posts, Send a notification, one-time emails). Emails about the
+  person's own day (notices, the night-before schedule), sign-in codes and
+  bug-report copies still arrive: they're an essential part of the app. The
+  Unsubscribe link in the news emails turns it off too. How the emails are sent:
   [ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md).
 - **Send a notification** (admins; server live Dec 22, 2026, SUPABASE.md
   step 91; the page needs a new app build).
@@ -550,8 +552,10 @@ stays put on Ask Archie and for screen-reader users.
   a different send target.
 - **Emails that go with the bell** (Dec 24, 2026; **in test mode: only
   Arjun's account gets them** until the switch below is set to `on`). In the
-  Summit's email design, with Unsubscribe, and never to anyone with Email
-  updates off, a test account or an unconfirmed address.
+  Summit's email design, and never to a test account or an unconfirmed address.
+  Notices and the schedule are essential: they have no Unsubscribe and go out
+  even with Email updates off. News posts are bulk mail, so they have
+  Unsubscribe and skip anyone with it off.
 
   | What | Push | Email |
   | --- | --- | --- |
@@ -1418,8 +1422,8 @@ first `/checkup` runs clean them up.
 ## Email design
 Every email the Summit sends looks like the "Pick your tracks" email from Dec
 22, 2026: a white card on pale green, plain text, a green button, and small
-grey print with **Unsubscribe** at the bottom. The organizer chose it as the
-standard. **When someone asks for an email or its HTML, this is what they
+grey print at the bottom, with **Unsubscribe** on anything sent to
+many people. The organizer chose it as the standard. **When someone asks for an email or its HTML, this is what they
 mean**, unless they ask for something else.
 
 **Writing one.** Copy [EMAIL_TEMPLATE.html](EMAIL_TEMPLATE.html), change the
@@ -1452,12 +1456,15 @@ design, and every function that sends email builds from it (`emailHtml`,
 | --- | --- |
 | One-time emails ([ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md)) | Yes |
 | **Send a notification** | Yes, always added. Pasted HTML that isn't a whole page (no `<html>`, `<head>` or `<body>`) is put in the design too; a whole page keeps its own |
-| Emails that go with the bell (News posts, notices, the night-before schedule) | Yes |
+| News posts | Yes |
+| Personal notices and the night-before schedule | No: they're about the person's own day, and go out even with Email updates off |
 | Bug report and feedback copies | No: the person just asked for it |
 | Sign-in codes | No: the same reason. Supabase sends these from its own templates. [sign_in_code.html](supabase/email_templates/sign_in_code.html) is this design for them, **not switched on yet** (SUPABASE.md §3d) |
 
-News and reminders must carry the link and skip anyone with **Email updates**
-off. The app's preview (`lib/models/broadcast.dart`) and the website's
+Anything sent to many people must carry the link and skip anyone with **Email
+updates** off (Resend requires it for bulk mail).
+**Still to do:** bulk emails also need the Emerald High School Academic
+Foundation's name and mailing address in the small print; the address isn't known yet. The app's preview (`lib/models/broadcast.dart`) and the website's
 (`src/models/broadcast.ts`) hold copies of the card, so change them together;
 `test/broadcast_test.dart` fails if the app's copy or the template differs.
 After a change, deploy `broadcast`, `one-time-email`, `notification-email` and

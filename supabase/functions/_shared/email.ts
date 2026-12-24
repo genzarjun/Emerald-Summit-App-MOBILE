@@ -27,9 +27,10 @@ export const EVERYONE_FOOTER = `
 
 /**
  * A whole email. [reason] is the small print saying why they got it.
- * [unsubscribe] is their link, and news and reminders must have one. Leave it
- * out only for an email someone just asked for, like a copy of their report:
- * those still arrive with Email updates off. [noLink] stands in for a missing link.
+ * [unsubscribe] is their link, and news to many people must have one. Leave it
+ * out only for an email someone just asked for, like a copy of their report, or
+ * one about their own day (a notice, their schedule): those still arrive with
+ * Email updates off. [noLink] stands in for a missing link.
  */
 export function emailHtml(
   bodyHtml: string,

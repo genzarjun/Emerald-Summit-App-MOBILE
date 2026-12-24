@@ -400,8 +400,9 @@ class UserProfile {
   bool pushEnabled;
 
   /// The Email updates switch in Profile (`profiles.email_updates`), shared
-  /// with the website. Off: no Summit emails except sign-in codes and
-  /// bug-report copies. The unsubscribe link in an email turns it off too.
+  /// with the website. Off: no news emails. Notices, the night-before
+  /// schedule, sign-in codes and bug-report copies still arrive. The
+  /// unsubscribe link in a news email turns it off too.
   /// Written only through its own update, never by [toMap].
   bool emailUpdates;
 

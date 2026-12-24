@@ -1,6 +1,6 @@
 -- notification_emails.sql: emails that go with the bell. Run AFTER
--- push_switch.sql, one_time_emails.sql and broadcasts.sql
--- (public.broadcast_audience). Needs pg_net and pg_cron. Safe to re-run.
+-- push_notifications.sql and one_time_emails.sql (the Email updates switch).
+-- Needs pg_net and pg_cron. Safe to re-run.
 --
 -- Three kinds:
 --   post      a News post, to everyone who gets its bell note. Waits 2
@@ -15,8 +15,11 @@
 -- Session reminders (an hour before) are bell and push only. So is a push
 -- from Send a notification, which has its own email.
 --
--- Nobody is emailed with Email updates off, on a test account, or at an
--- address never confirmed (public.broadcast_audience).
+-- Notices and the schedule are about the person's own day, an essential part
+-- of the app: they go out even with Email updates off and have no Unsubscribe.
+-- Posts are news to many people, so they skip anyone with it off. Nobody is
+-- emailed on a test account, a banned or deleted one, or at an address never
+-- confirmed (public.notification_email_audience).
 --
 -- The switch: private.email_config.mode
 --   off   nothing is queued or sent (the default)
@@ -58,8 +61,8 @@ create table if not exists public.notification_emails (
 );
 -- pending: waiting. sending: handed to Resend with no clear answer, so it may
 -- have gone out; never retried on its own. sent: Resend accepted it. failed:
--- Resend refused this address or email. skipped: Email updates off, no
--- schedule left, or too late to be useful.
+-- Resend refused this address or email. skipped: a post with Email updates
+-- off, no schedule left, or too late to be useful.
 
 create unique index if not exists notification_emails_one_per_announcement
   on public.notification_emails (user_id, announcement_id) where announcement_id is not null;
@@ -158,6 +161,31 @@ $$;
 revoke all on function private.queue_schedule_emails(timestamptz) from public, anon, authenticated;
 
 -- 3. Claiming and recording, for the function -------------------------------------
+-- public.broadcast_audience without the Email updates rule, which only posts
+-- follow. Keep the other rules the same in both.
+create or replace function public.notification_email_audience()
+returns table (user_id uuid, email text, full_name text, email_updates boolean)
+language sql stable security definer
+set search_path = ''
+as $$
+  select distinct on (lower(btrim(u.email)))
+         u.id,
+         lower(btrim(u.email)),
+         coalesce(nullif(btrim(p.full_name), ''),
+                  nullif(btrim(u.raw_user_meta_data ->> 'full_name'), ''),
+                  nullif(btrim(u.raw_user_meta_data ->> 'name'), '')),
+         p.email_updates
+    from auth.users u
+    join public.profiles p on p.id = u.id
+   where btrim(coalesce(u.email, '')) <> ''
+     and u.email_confirmed_at is not null
+     and u.deleted_at is null
+     and (u.banned_until is null or u.banned_until < now())
+     and not exists (select 1 from public.test_accounts t
+                      where lower(btrim(t.email)) = lower(btrim(u.email)))
+   order by lower(btrim(u.email)), u.created_at;
+$$;
+
 -- Takes the next emails to send. Two runs at once can't take the same one.
 -- Every notice waiting for a person comes along with their first. A post's
 -- words are read now, so an edit made while it waited is in the email.
@@ -176,7 +204,9 @@ begin
 
   update public.notification_emails e set status = 'skipped'
    where e.status = 'pending' and e.send_after <= now()
-     and (not exists (select 1 from public.broadcast_audience() a where a.user_id = e.user_id)
+     and (not exists (select 1 from public.notification_email_audience() a
+                       where a.user_id = e.user_id
+                         and (e.kind <> 'post' or a.email_updates))
           or e.send_after < now() - interval '1 day'
           or (e.kind = 'schedule'
               and (e.schedule_date <= (now() at time zone 'America/Los_Angeles')::date
@@ -222,7 +252,7 @@ begin
                     order by x.session_id, x.rank) t
              join public.sessions s on s.id = t.session_id) end
     from claimed c
-    join public.broadcast_audience() a on a.user_id = c.user_id
+    join public.notification_email_audience() a on a.user_id = c.user_id
     left join public.announcements n on n.id = c.announcement_id
     left join public.disciplines d on d.id = n.discipline_id
    order by c.created_at, c.id;
@@ -245,8 +275,10 @@ as $$
    where e.id = any (p_ids) and e.status = 'sending';
 $$;
 
+revoke all on function public.notification_email_audience() from public, anon, authenticated;
 revoke all on function public.claim_notification_emails(int) from public, anon, authenticated;
 revoke all on function public.record_notification_emails(uuid[], text, text[], text) from public, anon, authenticated;
+grant execute on function public.notification_email_audience() to service_role;
 grant execute on function public.claim_notification_emails(int) to service_role;
 grant execute on function public.record_notification_emails(uuid[], text, text[], text) to service_role;
 

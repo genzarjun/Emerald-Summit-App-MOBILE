@@ -7,6 +7,7 @@ const SITE = "https://emerald-summit.vercel.app";
 const CONTACT = "support@ehsacademics.org"; // the same inbox Reply goes to
 const TEAM = "The Emerald Summit '27 team";
 const ACCOUNT = "You're getting this email because you have an Emerald Summit '27 account.";
+const PERSONAL = "You're getting this email because it's about your own Emerald Summit '27 account or tracks.";
 
 export interface Track {
   title: string;
@@ -33,12 +34,27 @@ export interface Email {
   text: string;
 }
 
-/** One email from one post, one schedule, or one or more notices. */
-export function renderEmail(items: Item[], fullName: string | null, unsubscribe: string): Email {
+/**
+ * Posts are news to many people, so they need an Unsubscribe link. Notices and
+ * the schedule are about the person's own day: they have none, and go out even
+ * with Email updates off.
+ */
+export function needsUnsubscribe(items: Item[]): boolean {
+  return items.some((i) => i.kind === "post");
+}
+
+/**
+ * One email from one post, one schedule, or one or more notices.
+ * [unsubscribe] is the person's link when needsUnsubscribe says so, else null.
+ */
+export function renderEmail(items: Item[], fullName: string | null, unsubscribe: string | null): Email {
   const first = items[0];
-  if (first.kind === "post") return postEmail(first, fullName, unsubscribe);
-  if (first.kind === "schedule") return scheduleEmail(first, fullName, unsubscribe);
-  return noticesEmail(items, fullName, unsubscribe);
+  if (first.kind === "post") {
+    if (!unsubscribe) throw new Error("a post needs an unsubscribe link");
+    return postEmail(first, fullName, unsubscribe);
+  }
+  if (first.kind === "schedule") return scheduleEmail(first, fullName);
+  return noticesEmail(items, fullName);
 }
 
 function postEmail(p: Item, fullName: string | null, unsubscribe: string): Email {
@@ -63,13 +79,12 @@ function postEmail(p: Item, fullName: string | null, unsubscribe: string): Email
   });
 }
 
-function noticesEmail(items: Item[], fullName: string | null, unsubscribe: string): Email {
+function noticesEmail(items: Item[], fullName: string | null): Email {
   const one = items.length === 1;
   return build({
     subject: one ? oneLine(items[0].title) : `${items.length} updates for Emerald Summit '27`,
     fullName,
-    unsubscribe,
-    reason: ACCOUNT,
+    reason: PERSONAL,
     html: items.flatMap((n) => [
       ...(one ? [] : [`<p style="margin:0 0 4px;font-weight:600">${esc(n.title.trim())}</p>`]),
       prose(n.body),
@@ -86,7 +101,7 @@ const AS: Record<string, string> = {
   manager: "managing",
 };
 
-function scheduleEmail(s: Item, fullName: string | null, unsubscribe: string): Email {
+function scheduleEmail(s: Item, fullName: string | null): Email {
   const day = new Date(`${s.schedule_date}T12:00:00Z`)
     .toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
   const intro = `Emerald Summit '27 is tomorrow, ${day}, at Emerald High School in Dublin. Here's your day:`;
@@ -98,7 +113,6 @@ function scheduleEmail(s: Item, fullName: string | null, unsubscribe: string): E
   return build({
     subject: "Your schedule for tomorrow at Emerald Summit '27",
     fullName,
-    unsubscribe,
     reason: "You're getting this email because you have tracks on your Emerald Summit '27 schedule.",
     html: [para(intro), list(lines), para(after)],
     text: [intro, lines.map((l) => `- ${l}`).join("\n"), after],
@@ -109,7 +123,7 @@ function scheduleEmail(s: Item, fullName: string | null, unsubscribe: string): E
 function build(e: {
   subject: string;
   fullName: string | null;
-  unsubscribe: string;
+  unsubscribe?: string;
   reason: string;
   html: string[];
   text: string[];
@@ -134,7 +148,7 @@ function build(e: {
       `${e.button.label}: ${e.button.href}`,
       `Questions? Feel free to reach out at ${CONTACT}`,
       TEAM,
-      `${e.reason}\nUnsubscribe: ${e.unsubscribe}`,
+      e.unsubscribe ? `${e.reason}\nUnsubscribe: ${e.unsubscribe}` : e.reason,
     ].join("\n\n"),
   };
 }

@@ -888,8 +888,7 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     notices and the night-before schedule** (Dec 24, 2026). Adds
     `private.email_config` (the `off` / `test` / `on` switch),
     `notification_emails`, a trigger on `notifications` and the
-    `notification-emails` cron job (every minute). Needs steps 84, 85, 90 and
-    91. Then
+    `notification-emails` cron job (every minute). Needs steps 84 and 90. Then
     `supabase functions deploy notification-email --no-verify-jwt --use-api --project-ref dgrskmykbkvphnaasfzl`;
     its secrets are already set by §3e and `broadcast`. Safe to re-run.
     *(Tested in an undone transaction on the live database: off queued
@@ -897,7 +896,10 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     emailed with the new words, a deleted one not at all, rolling notices and
     broadcasts were left out, and the schedule was queued only from 6 to 7 PM
     the night before, for the 48 people with one. Run on the live database and
-    deployed Dec 24, 2026, **in test mode for one account**.)*
+    deployed Dec 24, 2026, **in test mode for one account**.)* **Changed since,
+    not yet live:** notices and the schedule go out even with Email updates off
+    and have no Unsubscribe (`notification_email_audience`). Run the file again
+    and deploy the function again before turning the switch on.
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
