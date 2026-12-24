@@ -1191,8 +1191,22 @@ Times, time display and clash checks are unchanged. Setting the constant to
     `test/archie_signup_test.dart`.
 - **Archie chat** (`kArchieChatEnabled` in
   [archie_coming_screen.dart](lib/screens/archie_coming_screen.dart), off):
-  the Archie tab shows "Archie is coming". The chat code is unchanged; set it
-  to `true` to bring the chat back.
+  the Archie tab shows "Archie is coming". The chat code is unchanged.
+  - **Off on the live server too, since Dec 24, 2026.** `archie-chat` answers
+    everyone with "Archie is coming soon." (503) before it reads the question,
+    unless the secret `ARCHIE_ENABLED` is exactly `true`. An old app build that
+    still shows the chat gets that message, so nothing reaches Anthropic. This
+    keeps the privacy policy true: it says the website and app do not send
+    people's information to an AI company.
+  - **What Archie sends to Anthropic once it's on:** the question and the
+    earlier messages in that chat, the person's name and role, and details from
+    their profile and schedule.
+  - **To launch Archie, in this order:** (1) update the privacy policy to say
+    what Archie sends and to whom, with EAF's approval; (2) make the app ask
+    for permission before someone's first question, which the policy promises
+    and **is not built yet**; (3) set `kArchieChatEnabled = true` and make a new
+    build; (4) `supabase secrets set ARCHIE_ENABLED=true`. To turn it off
+    again: `supabase secrets unset ARCHIE_ENABLED`.
 - **3D discipline worlds and openings**
   ([discipline_worlds.dart](lib/widgets/discipline_worlds.dart),
   [discipline_intros.dart](lib/widgets/discipline_intros.dart)): each
@@ -3868,8 +3882,8 @@ Oct 26, 2026, so new overage can now fail with `402`, and that breaks the
 - Uploads from the website should set a long `cacheControl` so browsers keep
   them.
 
-**Archie** (optional, later). `archie-chat` calls the Claude API, billed per
-question, with a per-user daily cap. It checks the caller's session itself, so
+**Archie** (optional, later; off on the server until `ARCHIE_ENABLED` is `true`,
+see **Archie chat**). `archie-chat` calls the Claude API, billed per question, with a per-user daily cap. It checks the caller's session itself, so
 send the user's JWT. If the website gets Archie, port the streaming client
 from [supabase_archie_repository.dart](lib/backend/supabase/supabase_archie_repository.dart)
 and the app's chat screen; don't add a second function.
@@ -4141,7 +4155,8 @@ against them.
 - The app screens in `store-assets/source/screens/` were captured Dec 23, 2026
   with the live track list and a made-up attendee. Keep real names and student
   photos out of new ones.
-- Archie's chat isn't shown because it is switched off (`kArchieChatEnabled`).
+- Archie's chat isn't shown because it is switched off, in the app (`kArchieChatEnabled`)
+  and on the server (`ARCHIE_ENABLED`).
 
 ## Milestones
 - ✅ **UI skeleton** — all five tabs and interactions on sample data.

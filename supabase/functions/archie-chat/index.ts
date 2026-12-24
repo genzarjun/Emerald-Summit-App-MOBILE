@@ -26,6 +26,10 @@
 //   { type: "done" }
 //   { type: "error",   message }
 //
+// OFF unless the secret ARCHIE_ENABLED is "true". The privacy policy says we
+// send nothing to an AI company, so update the policy before turning it on
+// (README, "Archie chat").
+//
 // Secrets: ANTHROPIC_API_KEY (required). Optional: ARCHIE_MODEL (default
 // claude-sonnet-5-5), ARCHIE_EFFORT (default "medium"), ARCHIE_DAILY_LIMIT
 // (default 50 questions per user per day; needs archie_setup.sql. Without it
@@ -51,6 +55,8 @@ const CORS = {
 // quality with the usage logs before lowering it.
 const MODEL = Deno.env.get("ARCHIE_MODEL") ?? "claude-sonnet-5-5";
 const EFFORT = Deno.env.get("ARCHIE_EFFORT") ?? "medium";
+// Off unless this is exactly "true", so a forgotten setting never sends anything.
+const ENABLED = Deno.env.get("ARCHIE_ENABLED") === "true";
 const DAILY_LIMIT = Number(Deno.env.get("ARCHIE_DAILY_LIMIT") ?? "50");
 
 // Input guards — the transcript comes from the client, so bound it.
@@ -118,6 +124,8 @@ WRITING (plain English, nothing that sounds machine-written)
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  // Before the question is read, so nothing reaches Claude while Archie is off.
+  if (!ENABLED) return json({ error: "Archie is coming soon." }, 503);
 
   const authHeader = req.headers.get("Authorization") ?? "";
   // A client acting AS the caller: every read below is filtered by RLS.

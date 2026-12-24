@@ -1083,6 +1083,12 @@ the live catalog, Summit announcements feed, and the caller's own schedule (read
 caller's JWT, so RLS applies). Without it deployed, the tab shows *"Archie isn't
 set up on this server yet."*
 
+**Off on the live project since Dec 24, 2026.** Without the secret
+`ARCHIE_ENABLED=true`, the function answers "Archie is coming soon." (503)
+before reading the question, and nothing goes to Anthropic. Don't set it on the
+live project before the steps in the README's **Archie chat** entry (privacy
+policy first). Check it with a POST to the function: 503 means off.
+
 1. **Get an Anthropic API key** (console.anthropic.com → API keys). It lives
    only in the function's secrets — never in `env.json` or the app.
 2. *(Recommended)* run [`supabase/archie_setup.sql`](supabase/archie_setup.sql)
@@ -1095,6 +1101,7 @@ set up on this server yet."*
    ```bash
    supabase functions deploy archie-chat --no-verify-jwt   # the function checks the session itself
    supabase secrets set ANTHROPIC_API_KEY="sk-ant-..."
+   supabase secrets set ARCHIE_ENABLED=true   # off without it; see the note above first
    # optional: ARCHIE_MODEL (default claude-sonnet-5-5), ARCHIE_EFFORT (default medium),
    #           ARCHIE_DAILY_LIMIT (default 50)
    ```

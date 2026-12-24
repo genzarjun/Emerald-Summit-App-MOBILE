@@ -6,7 +6,8 @@ import 'package:flutter/services.dart';
 import 'archie_screen.dart';
 
 /// The Archie chat is built but switched off for now. Flip this to true to
-/// put [ArchieScreen] back in the Archie tab.
+/// put [ArchieScreen] back in the Archie tab. The server is off too
+/// (`ARCHIE_ENABLED`): follow the README's "Archie chat" steps first.
 const bool kArchieChatEnabled = false;
 
 /// The Archie tab: the chat when [kArchieChatEnabled], else a short
