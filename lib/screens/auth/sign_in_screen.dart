@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import '../../app_state.dart';
 import '../../backend/backend.dart';
 import '../../backend/service_locator.dart';
+import '../../models/people.dart';
 import '../../models/user_profile.dart';
+import '../../widgets/agreement_popup.dart';
 
 /// Whether role sign-in and sign-up screens offer the emailed code.
 ///
@@ -370,6 +372,23 @@ class _SignInScreenState extends State<SignInScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 4),
+                    // Resend only allows email to people who agreed to it.
+                    Text(
+                      kPrivacyPolicyPublished
+                          ? 'By continuing, you agree to our Privacy Policy '
+                                'and $agreementEmails.'
+                          : 'By continuing, you agree $agreementEmails.',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (kPrivacyPolicyPublished)
+                      TextButton(
+                        onPressed: () => openPrivacyPolicy(context),
+                        child: const Text('Privacy Policy'),
+                      ),
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 16),

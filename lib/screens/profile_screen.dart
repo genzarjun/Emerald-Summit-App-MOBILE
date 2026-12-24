@@ -8,6 +8,8 @@ import '../theme_setting.dart';
 import '../widgets/change_role_sheet.dart';
 import '../widgets/checkin_pass_card.dart';
 import '../widgets/delete_account_dialog.dart';
+import '../models/people.dart';
+import '../widgets/agreement_popup.dart';
 import 'archie_insights_screen.dart';
 import 'edit_profile_screen.dart';
 import 'expert_approvals_screen.dart';
@@ -262,7 +264,8 @@ class _VisibilityCard extends StatelessWidget {
                   ),
                   title: const Text('Email updates'),
                   subtitle: const Text(
-                    'News and reminders from the Summit team',
+                    'General emails to everyone. Summit announcements and '
+                    'emails about your account and tracks always arrive.',
                   ),
                   value: appState.emailUpdates,
                   onChanged: appState.profile == null
@@ -500,6 +503,16 @@ class _VisibilityCard extends StatelessWidget {
                         builder: (_) => const ArchieInsightsScreen(),
                       ),
                     ),
+                  ),
+                if (kPrivacyPolicyPublished)
+                  ListTile(
+                    leading: Icon(
+                      Icons.privacy_tip_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: const Text('Privacy Policy'),
+                    trailing: const Icon(Icons.open_in_new, size: 20),
+                    onTap: () => openPrivacyPolicy(context),
                   ),
                 ListTile(
                   leading: Icon(

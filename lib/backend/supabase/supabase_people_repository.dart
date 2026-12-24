@@ -287,7 +287,7 @@ class SupabasePeopleRepository implements PeopleRepository {
   }
 
   @override
-  Future<void> setAuthFlag(String key) async {
-    await _client.auth.updateUser(UserAttributes(data: {key: true}));
+  Future<void> setAuthFlag(String key, [Object value = true]) async {
+    await _client.auth.updateUser(UserAttributes(data: {key: value}));
   }
 }

@@ -21,7 +21,8 @@ class _Account extends SamplePeopleRepository {
   Map<String, dynamic> get authMetadata => local;
 
   @override
-  Future<void> setAuthFlag(String key) async => local[key] = true;
+  Future<void> setAuthFlag(String key, [Object value = true]) async =>
+      local[key] = value;
 
   @override
   Future<void> refreshAuthMetadata() async {

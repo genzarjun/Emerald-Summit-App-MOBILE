@@ -131,7 +131,8 @@ class SamplePeopleRepository implements PeopleRepository {
   Map<String, dynamic> get authMetadata => _metadata;
 
   @override
-  Future<void> setAuthFlag(String key) async => _metadata[key] = true;
+  Future<void> setAuthFlag(String key, [Object value = true]) async =>
+      _metadata[key] = value;
 
   @override
   Future<void> refreshAuthMetadata() async {}

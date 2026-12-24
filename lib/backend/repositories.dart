@@ -1397,7 +1397,7 @@ abstract interface class PeopleRepository {
   Map<String, dynamic> get authMetadata;
 
   /// Sets one auth user-metadata flag to true.
-  Future<void> setAuthFlag(String key);
+  Future<void> setAuthFlag(String key, [Object value = true]);
 
   /// Reads the account's metadata from the server again, so a flag set on
   /// the website (a banner closed there) shows here without waiting for the

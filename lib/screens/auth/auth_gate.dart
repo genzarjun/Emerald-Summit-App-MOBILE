@@ -14,6 +14,7 @@ import 'phone_required_screen.dart';
 import 'pick_tracks_screen.dart';
 import 'school_required_screen.dart';
 import 'welcome_screen.dart';
+import '../../widgets/agreement_popup.dart';
 import '../../widgets/summit_loading.dart';
 
 /// Decides what the user sees based on auth + profile state:
@@ -28,7 +29,8 @@ import '../../widgets/summit_loading.dart';
 ///   student volunteer / ambassador with no grade → [GradeRequiredScreen]
 ///   participant / spectator with no real school → [SchoolRequiredScreen]
 ///   anyone else who just signed up → [PickTracksScreen] (once)
-///   session, onboarded  → the app ([RootNav])
+///   session, onboarded  → the app ([RootNav]), after agreeing to the privacy
+///   policy once ([AgreementGate])
 ///
 /// Rebuilds automatically whenever the backend's auth state changes (sign-in,
 /// sign-out, token refresh). Only used with a live backend; in sample mode
@@ -173,7 +175,7 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
             if (mounted) openSummitFollowUp(context);
           });
         }
-        return const RootNav();
+        return const AgreementGate(child: RootNav());
       },
     );
   }

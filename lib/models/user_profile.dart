@@ -401,7 +401,7 @@ class UserProfile {
 
   /// The Email updates switch in Profile (`profiles.email_updates`), shared
   /// with the website. Off: no Send a notification or one-time emails.
-  /// News posts, notices, the night-before schedule, sign-in codes and
+  /// Summit announcements, notices, the night-before schedule, sign-in codes and
   /// bug-report copies still arrive. The unsubscribe link in an email turns it
   /// off too.
   /// Written only through its own update, never by [toMap].
