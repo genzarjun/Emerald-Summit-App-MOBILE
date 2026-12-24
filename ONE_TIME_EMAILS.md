@@ -20,7 +20,7 @@ They use the Summit's standard email design (README, **Email design**), from
 [_shared/email.ts](supabase/functions/_shared/email.ts).
 
 Both come from `Emerald Summit '27 App <app@ehsacademics.org>`, and replies go
-to `support@ehsacademics.org`. `{first name}` works like the push sheet: with
+to `support@ehsacademics.org`. `{first name}` works like in a push: with
 no name on file, the greeting is just "Hi,".
 
 ## pick-tracks
@@ -100,7 +100,7 @@ off **Email updates** (`profiles.email_updates`, on by default), the same
 switch as in Profile on the website and in the app (the app needs a new
 build). Turning it back on there undoes it.
 
-Off means no one-time emails. Sign-in codes and bug-report copies still arrive.
+Off means no one-time emails, and none for News posts, notices or the schedule. Sign-in codes and bug-report copies still arrive.
 Any email added later (custom email notifications, say) must check
 `email_updates` and carry the link too: `unsubscribeLinks` in
 [_shared/unsubscribe.ts](supabase/functions/_shared/unsubscribe.ts). The links

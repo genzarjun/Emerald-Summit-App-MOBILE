@@ -783,21 +783,13 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     30 minutes. A failure there never blocks the note. Run after
     `notifications_setup.sql` and `allowlist_sync_secret.sql`. Safe to
     re-run. Then do §3e. *(Run on the live database Dec 20, 2026.)*
-85. `supabase/push_switch_and_sheet.sql`: **the Push notifications switch,
-    and pushes from a Google Sheet** (Dec 20, 2026). The push trigger now
-    skips accounts with `profiles.notifications_enabled = false` (the Profile
-    switch) and limits "Problem with the push sheet" like the Google Sheet
-    notice. Adds `sheet_pushes` (one row per time + Who that went out),
-    `send_sheet_push(...)` (service role only: writes a bell note, with
-    `{first name}` / `{name}` filled in, for everyone the row reaches) and the
-    `push-sheet` cron job (every 5 minutes, same secret as `send-push`). Run
-    after step 84. Safe to re-run. *(Tested Dec 20, 2026 in a rolled-back
-    transaction on the live database: admins-only reached the 5 onboarded
-    admins, TechVerse 21 people, Everyone all 92; the same key a second time
-    sent nothing; names filled in, and dropped cleanly with no name. Nothing
-    was left behind. Run on the live database Dec 20, 2026; the secrets are
-    set and `send-push`, `push-sheet` and `sync-allowlist` deployed the same
-    day. A call to each worked: the sheet read, Firebase accepted the key.)*
+85. `supabase/push_switch.sql`: **the Push notifications switch, and names in
+    messages** (Dec 20, 2026). The push trigger now skips accounts with
+    `profiles.notifications_enabled = false` (the Profile switch). Adds
+    `private.fill_name` (`{first name}` / `{name}`), which step 91 uses. Run
+    after step 84. Safe to re-run. *(Run on the live database Dec 20, 2026 as
+    `push_switch_and_sheet.sql`, which also had pushes from a Google Sheet;
+    step 94 took those out.)*
 86. `supabase/team_find_accounts_words.sql`: **the Team link search matches
     any word of the name** (website Team profiles, Dec 20, 2026). Replaces
     step 82's `admin_find_accounts`. The Link dialog fills in the profile's
@@ -873,7 +865,7 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     already set:
     `supabase functions deploy broadcast --no-verify-jwt --use-api --project-ref dgrskmykbkvphnaasfzl`.
     Pushes stay off until `BROADCAST_PUSH` is `on`. Safe to re-run. *(Run on the
-    live database and deployed Dec 22, 2026.)*
+    live database and deployed Dec 22, 2026; pushes on since Dec 23.)*
 92. `supabase/remove_student_ids.sql`: **student IDs are gone.** Deletes
     every `student_id` from `profiles.details` for good, and adds a trigger
     that drops it from later saves, because older app versions still ask.
@@ -885,6 +877,27 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     question (14). Anyone can read it; it can only be changed from the
     dashboard. Safe to re-run: it never overwrites words changed later. See
     the README's **Archie sign-up**. *(Run on the live database Dec 23, 2026.)*
+94. `supabase/remove_push_sheet.sql`: **no more pushes from a Google Sheet**
+    (Dec 24, 2026). Drops the `push-sheet` cron job, `send_sheet_push` and
+    `sheet_pushes`. Only for a database that ran the old step 85; run it with
+    the new `push_switch.sql`, then
+    `supabase functions delete push-sheet` and
+    `supabase secrets unset PUSH_SHEET_ID`. *(Run on the live database Dec 24,
+    2026, function and secret removed; no sheet push had ever gone out.)*
+95. `supabase/notification_emails.sql`: **emails for News posts, personal
+    notices and the night-before schedule** (Dec 24, 2026). Adds
+    `private.email_config` (the `off` / `test` / `on` switch),
+    `notification_emails`, a trigger on `notifications` and the
+    `notification-emails` cron job (every minute). Needs steps 84, 85, 90 and
+    91. Then
+    `supabase functions deploy notification-email --no-verify-jwt --use-api --project-ref dgrskmykbkvphnaasfzl`;
+    its secrets are already set by §3e and `broadcast`. Safe to re-run.
+    *(Tested in an undone transaction on the live database: off queued
+    nothing, test mode reached only the test account, an edited post was
+    emailed with the new words, a deleted one not at all, rolling notices and
+    broadcasts were left out, and the schedule was queued only from 6 to 7 PM
+    the night before, for the 48 people with one. Run on the live database and
+    deployed Dec 24, 2026, **in test mode for one account**.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
@@ -1201,15 +1214,6 @@ supabase db query --linked "select secret from private.push_config"
 supabase secrets set PUSH_WEBHOOK_SECRET=<that value>
 supabase secrets set FCM_SERVICE_ACCOUNT="$(cat <firebase-service-account>.json)"
 supabase functions deploy send-push --no-verify-jwt   # it checks x-push-secret itself
-```
-
-For pushes from the sheet (after step 85): make a Google Sheet with the
-headers **Date | Time | Who | Title | Message** in row 1, share it (Viewer)
-with the service account in `GOOGLE_SERVICE_ACCOUNT_EMAIL`, then:
-
-```bash
-supabase secrets set PUSH_SHEET_ID=<the id from the sheet's link>
-supabase functions deploy push-sheet --no-verify-jwt
 ```
 
 Keep the service-account JSON out of git. Until the deploy, the trigger's

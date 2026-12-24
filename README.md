@@ -52,8 +52,8 @@ that track.
 > code-complete; run `archie_history_setup.sql` to activate it (see
 > [SUPABASE.md](SUPABASE.md) §3c).
 > **OS push notifications** are live on the server (Dec 20, 2026): steps 84
-> and 85 ran and `send-push` / `push-sheet` are deployed. They reach phones
-> once a build with push is installed (TestFlight next). Server-side PDF generation is the main thing still to come
+> and 85 ran and `send-push` is deployed. They reach phones
+> once a build with push is installed (TestFlight). Server-side PDF generation is the main thing still to come
 > (see Roadmap).
 
 > **Asked to write an email, or "the HTML" for one?** Start from
@@ -510,11 +510,8 @@ stays put on Ask Archie and for screen-reader users.
     Gmail and Yahoo). Outlook shows neither. Steps:
     [Resend's BIMI page](https://resend.com/docs/dashboard/domains/bimi).
 - **Push notifications** (live on the server Dec 20, 2026: steps 84 and 85
-  ran, `send-push` and `push-sheet` deployed, SUPABASE.md §3e; phones get
+  ran, `send-push` deployed, SUPABASE.md §3e; phones get
   them once they run a build with push).
-  **News posts, notices and reminders send no email**, only the bell and a
-  push; the only emails to people are from Send a notification and the
-  one-time emails.
   **Every new note in the bell is also a push** to that person's phones,
   unless they turned the Profile switch off: posts that reach them,
   personal notices (expert approvals, the Google Sheet notice, assignments)
@@ -551,25 +548,30 @@ stays put on Ask Archie and for screen-reader users.
   no browser push. Uses FCM tokens (`getToken`), deprecated in
   firebase_messaging 17 for Installation IDs; moving needs a native opt-in and
   a different send target.
-- **Pushes from a Google Sheet** (live Dec 20, 2026; the
-  organizers' way to write their own, e.g. *"The Emerald Summit is in 3 days
-  {first name}!! Are you excited?"*). One row per push in the push sheet
-  (`PUSH_SHEET_ID`, shared Viewer with the same service account as the
-  allowlist sheets): **Date**, **Time** (Pacific), **Who** (Everyone, or any of
-  Participants, Volunteers, Experts, Parents, Admins and discipline names,
-  separated by commas), **Title**, **Message**. `{first name}` and `{name}`
-  are filled in per person (dropped, with the space before them, when there's
-  no name). The `push-sheet` Edge Function runs every 5 minutes (cron
-  `push-sheet`): a row goes out once its time passes, if that was within the
-  last hour, through `send_sheet_push`, which writes a bell note (`notice`)
-  for each onboarded person it reaches, so the push trigger sends them and it
-  stays in the bell. Discipline means registered in one of its sessions, or a
-  volunteer managing it, like News posts. Each time + Who sends once
-  (`sheet_pushes`), so fixing a typo after it went out doesn't resend it. A
-  row with a Title and Message but an unreadable Date, Time or Who puts one
-  rolling **"Problem with the push sheet"** notice in each admin's bell (push
-  limited to once per 30 minutes); it's removed once every row reads. The
-  function can't write to the sheet, so nothing there marks a row as sent.
+- **Emails that go with the bell** (Dec 24, 2026; **in test mode: only
+  Arjun's account gets them** until the switch below is set to `on`). In the
+  Summit's email design, with Unsubscribe, and never to anyone with Email
+  updates off, a test account or an unconfirmed address.
+
+  | What | Push | Email |
+  | --- | --- | --- |
+  | News post | Right away | About 2 minutes later, so one deleted or fixed right away isn't emailed wrong |
+  | Personal notice (track, team, approval changes) | Right away | About 5 minutes later, everything waiting for that person in one email |
+  | Session reminder | 1 hour before it starts | No |
+  | Schedule for the day | No | 6 PM Pacific the night before the summit date, to everyone with a track or a session to manage |
+  | Send a notification | Yes | Yes, its own email |
+  | Admins' rolling notices (sheet problem, experts waiting) | Yes | No |
+
+  A trigger on `notifications` queues them in `notification_emails`, and a cron
+  job (every minute) calls the
+  [notification-email](supabase/functions/notification-email/index.ts) Edge
+  Function when something is due; the words are in
+  [render.ts](supabase/functions/notification-email/render.ts). The switch is
+  `off`, `test` or `on`:
+  `update private.email_config set mode = 'on';`. Turning it on sends nothing
+  old. SQL: [notification_emails.sql](supabase/notification_emails.sql).
+- **Pushes from a Google Sheet are gone** (Dec 24, 2026). Admins use **Send a
+  notification**. The volunteer, organizer and hours sheets are unchanged.
 - **Archie** — the in-app **AI assistant**
   ([lib/screens/archie_screen.dart](lib/screens/archie_screen.dart)), a dragon
   mascot in shades (`assets/branding/archie.png`), replacing the old Resources
@@ -1450,6 +1452,7 @@ design, and every function that sends email builds from it (`emailHtml`,
 | --- | --- |
 | One-time emails ([ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md)) | Yes |
 | **Send a notification** | Yes, always added. Pasted HTML that isn't a whole page (no `<html>`, `<head>` or `<body>`) is put in the design too; a whole page keeps its own |
+| Emails that go with the bell (News posts, notices, the night-before schedule) | Yes |
 | Bug report and feedback copies | No: the person just asked for it |
 | Sign-in codes | No: the same reason. Supabase sends these from its own templates. [sign_in_code.html](supabase/email_templates/sign_in_code.html) is this design for them, **not switched on yet** (SUPABASE.md §3d) |
 
@@ -1457,7 +1460,8 @@ News and reminders must carry the link and skip anyone with **Email updates**
 off. The app's preview (`lib/models/broadcast.dart`) and the website's
 (`src/models/broadcast.ts`) hold copies of the card, so change them together;
 `test/broadcast_test.dart` fails if the app's copy or the template differs.
-After a change, deploy `broadcast`, `one-time-email` and `bug-report-email`.
+After a change, deploy `broadcast`, `one-time-email`, `notification-email` and
+`bug-report-email`.
 
 ## Project layout
 ```
@@ -4144,8 +4148,8 @@ against them.
   §3c.)*
 - ✅ **Push on a real iPhone** — confirmed Dec 23, 2026 on TestFlight build
   1.0.0+12: a bell notice for one account reached the lock screen. *(Not yet
-  tried on a phone: a News post, a push sheet row, a session reminder, tapping
-  a push to open the app, and Android.)*
+  tried on a phone: a News post, a session reminder, tapping a push to open the
+  app, and Android.)*
 
 ## Roadmap (later, from the spec)
 - **Choose how long you stay in a track (later; asked for Nov 22, 2026, not

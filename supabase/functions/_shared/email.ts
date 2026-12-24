@@ -64,8 +64,8 @@ export function esc(v: unknown): string {
 }
 
 /**
- * {first name} and {name}, like the push sheet's (private.fill_name in
- * supabase/push_switch_and_sheet.sql): the first word of the full name, or
+ * {first name} and {name}, like a push's (private.fill_name in
+ * supabase/push_switch.sql): the first word of the full name, or
  * all of it. With no name on file the placeholder goes, along with the space
  * before it, so "Hi {first name}," becomes "Hi,".
  */

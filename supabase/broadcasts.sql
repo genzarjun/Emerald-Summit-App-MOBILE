@@ -1,6 +1,6 @@
 -- broadcasts.sql: notifications an admin sends to everyone from the app
 -- (Profile -> Send a notification). Run AFTER one_time_emails.sql (the Email
--- updates switch) and push_switch_and_sheet.sql (private.fill_name). Used by
+-- updates switch) and push_switch.sql (private.fill_name). Used by
 -- the `broadcast` function; only the service role can call anything here.
 -- Additive, safe to re-run.
 --
