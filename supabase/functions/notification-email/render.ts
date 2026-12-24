@@ -35,8 +35,8 @@ export interface Email {
 }
 
 /**
- * One email from one post, one schedule, or one or more notices. None has an
- * Unsubscribe link: all three are essential and go out even with Email updates
+ * One email from one Summit announcement, one schedule, or one or more notices.
+ * None has an Unsubscribe link: all three are essential and go out even with Email updates
  * off (README, "Email design").
  */
 export function renderEmail(items: Item[], fullName: string | null): Email {
@@ -47,7 +47,7 @@ export function renderEmail(items: Item[], fullName: string | null): Email {
 }
 
 function postEmail(p: Item, fullName: string | null): Email {
-  const intro = `${(p.author ?? "").trim() || "An organizer"} posted to ${p.discipline ?? "everyone"}:`;
+  const intro = `${(p.author ?? "").trim() || "An organizer"} posted a Summit announcement to ${p.discipline ?? "everyone"}:`;
   const files = (p.attachments ?? []).filter((a) => /^https:\/\//.test(a.url ?? ""));
   const fileName = (a: { name?: string }) => a.name?.trim() || "Attachment";
   return build({
@@ -63,7 +63,7 @@ function postEmail(p: Item, fullName: string | null): Email {
         : []),
     ],
     text: [intro, p.title.trim(), p.body.trim(), ...files.map((a) => `${fileName(a)}: ${a.url}`)],
-    button: { href: `${SITE}/announcements`, label: "See the post" },
+    button: { href: `${SITE}/announcements`, label: "See the announcement" },
   });
 }
 

@@ -29,8 +29,8 @@ export const EVERYONE_FOOTER = `
  * A whole email. [reason] is the small print saying why they got it.
  * [unsubscribe] is their link. Send a notification and one-time emails must
  * have one. Leave it out only for an email someone just asked for, like a copy
- * of their report, or one that goes with the bell (a News post, a notice, their
- * schedule): those still arrive with Email updates off. [noLink] stands in for a missing link.
+ * of their report, or one that goes with the bell (a Summit announcement, a
+ * notice, their schedule): those still arrive with Email updates off. [noLink] stands in for a missing link.
  */
 export function emailHtml(
   bodyHtml: string,

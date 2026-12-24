@@ -1,5 +1,5 @@
-// notification-email: the emails that go with the bell. News posts, personal
-// notices, and each person's schedule the night before the Summit. What is
+// notification-email: the emails that go with the bell. Summit announcements,
+// personal notices, and each person's schedule the night before the Summit. What is
 // waiting, who gets it and the on/off switch are in
 // supabase/notification_emails.sql; the words are in render.ts.
 //

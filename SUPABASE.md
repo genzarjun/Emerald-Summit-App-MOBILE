@@ -113,7 +113,7 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     session's discipline editors. **Run this to activate hero photos, galleries,
     and content blocks — without it the session editor's photo/section edits fail.**
 22. `supabase/announcement_dismissals_setup.sql` — the `announcement_dismissals`
-    table backing the News feed's swipe-left **"delete from my view"** (a
+    table backing the Summit announcements feed's swipe-left **"delete from my view"** (a
     per-user hide, RLS-scoped to the owner, that leaves the announcement in place
     for everyone else). Admins additionally get **"delete for everyone"**, which
     hard-deletes the row via the DELETE policy already in
@@ -884,7 +884,7 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     `supabase functions delete push-sheet` and
     `supabase secrets unset PUSH_SHEET_ID`. *(Run on the live database Dec 24,
     2026, function and secret removed; no sheet push had ever gone out.)*
-95. `supabase/notification_emails.sql`: **emails for News posts, personal
+95. `supabase/notification_emails.sql`: **emails for Summit announcements, personal
     notices and the night-before schedule** (Dec 24, 2026). Adds
     `private.email_config` (the `off` / `test` / `on` switch),
     `notification_emails`, a trigger on `notifications` and the
@@ -1079,7 +1079,7 @@ want to test. Make **one code email per scenario** to cover unique permissions.
 The **Archie** tab streams answers from the
 [`archie-chat`](supabase/functions/archie-chat/index.ts) Edge Function, which
 calls Claude (Anthropic API) with server-side web search/fetch and grounds it in
-the live catalog, News feed, and the caller's own schedule (read with the
+the live catalog, Summit announcements feed, and the caller's own schedule (read with the
 caller's JWT, so RLS applies). Without it deployed, the tab shows *"Archie isn't
 set up on this server yet."*
 
@@ -1227,7 +1227,7 @@ rows are deleted). Test on a real iPhone from a TestFlight build.
 ## 4. Verify Realtime
 Dashboard → Database → Replication → ensure `announcements` is in the
 `supabase_realtime` publication (step 8's SQL adds it). With two devices signed
-in, an admin posting an announcement should update the other's News feed live
+in, an admin posting an announcement should update the other's Summit announcements feed live
 and show the in-app banner.
 
 ## Push notifications

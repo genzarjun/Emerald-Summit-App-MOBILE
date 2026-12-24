@@ -30,7 +30,7 @@ that track.
 > plan is to rename it as prod and copy it into a separate test project, so
 > treat every write to it as a write to live data. **Auth (passwordless email OTP, plus native Google sign-in)** is
 > live. The **catalog
-> (disciplines + sessions), the personal schedule, the News feed, and per-user
+> (disciplines + sessions), the personal schedule, the Summit announcements feed, and per-user
 > settings are all Supabase-backed**, with the schema shipped as SQL migrations
 > in [`supabase/`](supabase/) (see [SUPABASE.md](SUPABASE.md) to reproduce on a
 > fresh project). On top of that: **admins
@@ -375,7 +375,7 @@ stays put on Ask Archie and for screen-reader users.
   audience + pinned chips, sender and full date, the whole (selectable)
   message, photos (tap for a swipeable, pinch-to-zoom full-screen viewer) and
   files (tap to open in the browser/viewer), plus a ⋯ menu to remove it from your
-  feed (admins can also delete it for everyone). The Home **Latest news** peek
+  feed (admins can also delete it for everyone). The Home **Latest announcements** peek
   opens the same page. **Admins** get a **New announcement** composer
   (subject, message, audience, pin, **photos & files**). Attachments (up to 10,
   10 MB each; photos re-encoded to ≤2000px JPEG) are held locally until
@@ -447,15 +447,24 @@ stays put on Ask Archie and for screen-reader users.
 - **Email updates switch in Profile** (Dec 22, 2026; live on the website, the
   app needs a new build). Under Push notifications, on by default, saved as
   `profiles.email_updates`, and shared with the website's Profile. Off: no Send a
-  notification or one-time emails. News posts, notices, the night-before
+  notification or one-time emails. Summit announcements, notices, the night-before
   schedule, sign-in codes and bug-report copies still arrive: they're an
   essential part of the app. The Unsubscribe link in the optional emails turns
   it off too. How the emails are sent:
   [ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md).
+- **Agreement popup** (app and website; **off until the privacy policy is
+  published**). Once `kPrivacyPolicyPublished` in
+  [people.dart](lib/models/people.dart) is `true`, everyone signed in must press
+  **I agree** (to the policy, and to emails and notifications about their
+  account, tracks and Summit announcements) or sign out before using the app.
+  The answer is saved on the account under `privacyAgreementKey`, which is named
+  for the policy's date and shared with the website, so people are asked once
+  across both. A new date asks everyone again; change it in both places. With no
+  connection nobody is locked out: they're asked the next time the app opens.
 - **Send a notification** (admins; server live Dec 22, 2026, SUPABASE.md
   step 91; the page needs a new app build).
   Profile → Settings → **Send a notification**: an email, a push, or both, to
-  **everyone** in the app. For general news, like happy holidays or the app's
+  **everyone** in the app. For general messages, like happy holidays or the app's
   release. The website has the same page (`/admin/send-notification`), easier
   for pasting HTML; both use the same server function and **Sent** list.
   - **Caution first.** The page opens with a warning in capitals that
@@ -531,7 +540,7 @@ stays put on Ask Archie and for screen-reader users.
   `register_device_token` (one row per phone in `device_tokens`, moved to
   whoever signs in, at most 10 per account) even if they said no, and removes
   it on sign-out (`unregister_device_token`, then a fresh token). Tapping a
-  push opens News for a post, else the bell. While the app is open there's no
+  push opens the announcement, else the bell. While the app is open there's no
   system notification: posts and notices already get the Realtime banner, so
   only reminders get the banner from the push. Tokens FCM reports as gone are
   deleted. Firebase project **`emerald-summit`**, set up with `flutterfire
@@ -554,11 +563,11 @@ stays put on Ask Archie and for screen-reader users.
   Arjun's account gets them** until the switch below is set to `on`). In the
   Summit's email design, and never to a test account or an unconfirmed address.
   All of them are essential: they have no Unsubscribe and go out even with
-  Email updates off (see **Email design** for the risk with News posts).
+  Email updates off (see **Email design** for the risk with Summit announcements).
 
   | What | Push | Email |
   | --- | --- | --- |
-  | News post | Right away | About 2 minutes later, so one deleted or fixed right away isn't emailed wrong |
+  | Summit announcement | Right away | About 2 minutes later, so one deleted or fixed right away isn't emailed wrong |
   | Personal notice (track, team, approval changes) | Right away | About 5 minutes later, everything waiting for that person in one email |
   | Session reminder | 1 hour before it starts | No |
   | Schedule for the day | No | 6 PM Pacific the night before the summit date, to everyone with a track or a session to manage |
@@ -1455,7 +1464,7 @@ design, and every function that sends email builds from it (`emailHtml`,
 | --- | --- |
 | One-time emails ([ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md)) | Yes |
 | **Send a notification** | Yes, always added. Pasted HTML that isn't a whole page (no `<html>`, `<head>` or `<body>`) is put in the design too; a whole page keeps its own |
-| News posts | No, by the organizers' choice (below) |
+| Summit announcements | No, by the organizers' choice (below) |
 | Personal notices and the night-before schedule | No: they're about the person's own day, and go out even with Email updates off |
 | Bug report and feedback copies | No: the person just asked for it |
 | Sign-in codes | No: the same reason. Supabase sends these from its own templates. [sign_in_code.html](supabase/email_templates/sign_in_code.html) is this design for them, **not switched on yet** (SUPABASE.md §3d) |
@@ -1463,15 +1472,14 @@ design, and every function that sends email builds from it (`emailHtml`,
 Send a notification and one-time emails must carry the link and skip anyone with
 **Email updates** off.
 
-**News posts go against a Resend rule.** Its
+**Summit announcements go against a Resend rule.** Its
 [acceptable use policy](https://resend.com/legal/acceptable-use) (read Dec 23,
 2026) wants an easy unsubscribe in all bulk email, and Resend can close an
 account without one, which would stop sign-in codes too. The organizers were
 told and chose no opt-out, because posts can carry important details of the day
-(Dec 23, 2026). So use News posts for Summit information, not promotion or
-fundraising. To give posts an Unsubscribe again, revert the commit "News post
-emails are essential too", run `notification_emails.sql` and deploy
-`notification-email`.
+(Dec 23, 2026). So use them for Summit information,
+not promotion or fundraising. To give them an Unsubscribe again, undo commit
+`7ef24f1`, run `notification_emails.sql` and deploy `notification-email`.
 
 **Still to do:** bulk emails also need the Emerald High School Academic
 Foundation's name and mailing address in the small print; the address isn't
@@ -2612,7 +2620,7 @@ has it too since Nov 14, 2026; see below.
     `item.timeAgo` in the subtitle), move the stamp to the right of the
     title, like the website, and drop it from the subtitle.
   - Add tests for each case, including 11 PM yesterday and 12:05 AM today.
-  - Only the bell changes; the News feed's own `timeAgo` stays.
+  - Only the bell changes; the Summit announcements feed's own `timeAgo` stays.
   Done in the app: `notificationStamp` / `notificationFullTime` in
   models.dart (no `intl`), the stamp sits right of the title and the full
   time shows on long-press. Tests in test/notification_stamp_test.dart.
@@ -3183,7 +3191,7 @@ has it too since Nov 14, 2026; see below.
     and the `announcement_edit_guard` trigger (see SUPABASE.md step 65).
     Run on the dev project Nov 20, 2026.
   - App: read `edited_at` in the Announcement model and show "· edited" in
-    the News feed; add Edit (own posts only, same rule as the website's
+    the Summit announcements feed; add Edit (own posts only, same rule as the website's
     `canEditAnnouncement`) reusing announcement_compose_screen with the
     audience and pin locked. Updates must send only `title`, `body` and
     `attachments`.
@@ -4132,7 +4140,7 @@ against them.
 
 ## Milestones
 - ✅ **UI skeleton** — all five tabs and interactions on sample data.
-- ✅ **First backend read** — News feed live from Supabase.
+- ✅ **First backend read** — Summit announcements feed live from Supabase.
 - ✅ **Auth & accounts** — passwordless email OTP + role-based onboarding.
 - ✅ **Per-user data in Supabase** — catalog (disciplines/sessions) + personal
   schedule (`registrations`) + per-user settings, all behind RLS; capacity and
@@ -4168,7 +4176,7 @@ against them.
   §3c.)*
 - ✅ **Push on a real iPhone** — confirmed Dec 23, 2026 on TestFlight build
   1.0.0+12: a bell notice for one account reached the lock screen. *(Not yet
-  tried on a phone: a News post, a session reminder, tapping a push to open the
+  tried on a phone: a Summit announcement, a session reminder, tapping a push to open the
   app, and Android.)*
 
 ## Roadmap (later, from the spec)

@@ -100,7 +100,7 @@ off **Email updates** (`profiles.email_updates`, on by default), the same
 switch as in Profile on the website and in the app (the app needs a new
 build). Turning it back on there undoes it.
 
-Off means no one-time emails and none from Send a notification. News posts,
+Off means no one-time emails and none from Send a notification. Summit announcements,
 notices and the night-before schedule still arrive, and so do sign-in codes and bug-report copies.
 Any optional email added later must check
 `email_updates` and carry the link too: `unsubscribeLinks` in

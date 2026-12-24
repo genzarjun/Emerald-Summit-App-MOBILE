@@ -2,7 +2,7 @@
 -- push_notifications.sql. Needs pg_net and pg_cron. Safe to re-run.
 --
 -- Three kinds:
---   post      a News post, to everyone who gets its bell note. Waits 2
+--   post      a Summit announcement, to everyone who gets its bell note. Waits 2
 --             minutes, so a post deleted or fixed right away isn't emailed
 --             with the mistake.
 --   notice    a personal notice (track, team and approval changes). Waits 5
