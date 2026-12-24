@@ -13,6 +13,10 @@ export const GREEN = "#0C7A55"; // buttons and links
 export const PALE_GREEN = "#EEF5F1"; // behind the card, and shaded boxes
 export const GREY = "#5b6b63"; // small print
 
+/** Who we are and where, at the bottom of every email. Resend and US law ask for it on bulk email. */
+export const SENDER = "Emerald High School Academic Foundation";
+export const ADDRESS = "4101 Dublin Blvd, Ste F323, Dublin, CA 94568";
+
 export const CARD_OPEN = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#EEF5F1">
   <div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#16211C;font-size:16px;line-height:1.5;max-width:560px;margin:0 auto;padding:32px 24px;background:#ffffff">
     `;
@@ -23,7 +27,11 @@ export const CARD_CLOSE = `
 
 /** The small print on an email to everyone. {unsubscribe} becomes each person's link. */
 export const EVERYONE_FOOTER = `
-    <p style="margin:32px 0 0;color:#5b6b63;font-size:13px">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a></p>`;
+    <p style="margin:32px 0 0;color:#5b6b63;font-size:13px">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a><br>Emerald High School Academic Foundation<br>4101 Dublin Blvd, Ste F323, Dublin, CA 94568</p>`;
+
+/** For pasted HTML with an {unsubscribe} link of its own but no address. */
+export const ADDRESS_FOOTER = `
+    <p style="margin:32px 0 0;color:#5b6b63;font-size:13px">Emerald High School Academic Foundation<br>4101 Dublin Blvd, Ste F323, Dublin, CA 94568</p>`;
 
 /**
  * A whole email. [reason] is the small print saying why they got it.
@@ -40,7 +48,7 @@ export function emailHtml(
     ? `<br><a href="${esc(unsubscribe)}" style="color:${GREY};text-decoration:underline">Unsubscribe</a>`
     : noLink ? `<br>${esc(noLink)}` : "";
   return `${CARD_OPEN}${bodyHtml}
-    <p style="margin:32px 0 0;color:${GREY};font-size:13px">${esc(reason)}${last}</p>${CARD_CLOSE}`;
+    <p style="margin:32px 0 0;color:${GREY};font-size:13px">${esc(reason)}${last}<br>${SENDER}<br>${ADDRESS}</p>${CARD_CLOSE}`;
 }
 
 export function para(text: string): string {

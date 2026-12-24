@@ -102,6 +102,7 @@ void main() {
     final ts = File('supabase/functions/broadcast/render.ts')
         .readAsStringSync();
     expect(ts, contains(broadcastEmailFooter));
+    expect(ts, contains(broadcastEmailAddress));
   });
 
   test('the design is the one the server uses, and so is the template', () {
@@ -111,6 +112,7 @@ void main() {
       expect(ts, contains('`$part`'));
       expect(template, contains(part));
     }
+    expect(ts, contains('`$emailCardAddress`'));
     // Pasted as it is, the template gets no second footer or card.
     expect(
       renderBroadcastEmail(template, 'Maya Lee'),
@@ -128,12 +130,13 @@ void main() {
     expect(html, startsWith(emailCardOpen));
     expect(html, contains('<header>Hi Maya</header>'));
     expect('Unsubscribe'.allMatches(html), hasLength(1));
+    expect('4101 Dublin Blvd'.allMatches(html), hasLength(1));
     expect(html, endsWith(emailCardClose));
   });
 
   test('the footer goes inside the body, only when there is no link', () {
     final added = renderBroadcastEmail('<html><body>Hi</BODY></html>', 'Maya');
-    expect(added, contains('Unsubscribe</a></div></BODY>'));
+    expect(added, contains('CA 94568</div></BODY>'));
 
     final own = renderBroadcastEmail(
       '<p>Hi {first name}, <a href="{unsubscribe}">stop</a></p>',
@@ -141,10 +144,25 @@ void main() {
     );
     expect(
       own,
-      '$emailCardOpen<p>Hi Maya, <a href="#">stop</a></p>$emailCardClose',
+      '$emailCardOpen<p>Hi Maya, <a href="#">stop</a></p>'
+      '$emailCardAddress$emailCardClose',
     );
     expect(renderBroadcastEmail('<p>{name}</p>', '<b>'), contains('&lt;b&gt;'));
     expect(fillBroadcastName('Hi {first name},', ' '), 'Hi,');
+  });
+
+  test('our address is always there, and only once', () {
+    for (final html in [
+      '<p>Hi</p>',
+      '<p>Hi <a href="{unsubscribe}">stop</a></p>',
+      '<p>Hi <a href="{unsubscribe}">stop</a> 4101 DUBLIN BLVD</p>',
+      '<html><body>Hi</body></html>',
+      '<html><body>Hi <a href="{unsubscribe}">stop</a></body></html>',
+      '<html>Hi <a href="{unsubscribe}">stop</a> 4101 Dublin Blvd</html>',
+    ]) {
+      final out = renderBroadcastEmail(html, 'Maya').toLowerCase();
+      expect('4101 dublin blvd'.allMatches(out), hasLength(1), reason: html);
+    }
   });
 
   test('typing out the subject: every word, not emoji or punctuation', () {

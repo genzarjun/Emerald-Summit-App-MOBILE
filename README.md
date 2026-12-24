@@ -1438,7 +1438,8 @@ mean**, unless they ask for something else.
 words, and hand back the whole file, ready to paste into Profile → **Send a
 notification** (easier on the website). Give a subject line with it.
 - **Keep:** the card, the colors, the font, `Hi {first name},`, the support
-  address, the sign-off, and the small print with its `{unsubscribe}` link.
+  address, the sign-off, and the small print with its `{unsubscribe}` link and
+  the foundation's mailing address.
 - **Change freely:** the paragraphs, the list, and the button's text and link.
   Use as many or as few as the email needs, and add headings or pictures if
   asked. For another look, change the styles in that one email, not the
@@ -1481,9 +1482,13 @@ told and chose no opt-out, because posts can carry important details of the day
 not promotion or fundraising. To give them an Unsubscribe again, undo commit
 `7ef24f1`, run `notification_emails.sql` and deploy `notification-email`.
 
-**Still to do:** bulk emails also need the Emerald High School Academic
-Foundation's name and mailing address in the small print; the address isn't
-known yet.
+**Every email ends with the foundation's name and mailing address**, which
+Resend requires on bulk email: Emerald High School Academic Foundation, 4101
+Dublin Blvd, Ste F323, Dublin, CA 94568 (`SENDER` and `ADDRESS` in
+`_shared/email.ts`). HTML pasted into Send a notification gets it added when it
+isn't there. If it changes, change `_shared/email.ts`, `broadcast/render.ts`,
+`EMAIL_TEMPLATE.html`, `lib/models/broadcast.dart` and the website's
+`src/models/broadcast.ts`.
 
 The app's preview (`lib/models/broadcast.dart`) and the website's
 (`src/models/broadcast.ts`) hold copies of the card, so change them together;

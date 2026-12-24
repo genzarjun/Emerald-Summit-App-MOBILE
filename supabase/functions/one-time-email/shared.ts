@@ -1,7 +1,7 @@
 // What the one-time emails share: who a person is, and their small print.
 // The design is ../_shared/email.ts.
 
-import { emailHtml } from "../_shared/email.ts";
+import { ADDRESS, emailHtml, SENDER } from "../_shared/email.ts";
 
 export interface Person {
   email: string;
@@ -21,9 +21,9 @@ export interface Email {
 
 const NO_LINK = "(no account at this address, so no link)";
 
-/** The small print's last line in the plain text version. */
+/** The end of the small print in the plain text version. */
 export function unsubscribeText(p: Person): string {
-  return `Unsubscribe: ${p.unsubscribe ?? NO_LINK}`;
+  return `Unsubscribe: ${p.unsubscribe ?? NO_LINK}\n${SENDER}\n${ADDRESS}`;
 }
 
 export function card(bodyHtml: string, reason: string, p: Person): string {

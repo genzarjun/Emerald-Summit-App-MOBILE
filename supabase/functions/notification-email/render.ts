@@ -1,7 +1,7 @@
 // The words of the emails that go with the bell. The design is
 // ../_shared/email.ts (README, "Email design").
 
-import { button, emailHtml, esc, fillName, GREEN, link, list, para } from "../_shared/email.ts";
+import { ADDRESS, button, emailHtml, esc, fillName, GREEN, link, list, para, SENDER } from "../_shared/email.ts";
 
 const SITE = "https://emerald-summit.vercel.app";
 const CONTACT = "support@ehsacademics.org"; // the same inbox Reply goes to
@@ -135,7 +135,7 @@ function build(e: {
       `${e.button.label}: ${e.button.href}`,
       `Questions? Feel free to reach out at ${CONTACT}`,
       TEAM,
-      e.reason,
+      `${e.reason}\n${SENDER}\n${ADDRESS}`,
     ].join("\n\n"),
   };
 }

@@ -145,18 +145,29 @@ const emailCardClose = '''
 </body></html>''';
 const emailCardFooter = '''
 
-    <p style="margin:32px 0 0;color:#5b6b63;font-size:13px">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a></p>''';
+    <p style="margin:32px 0 0;color:#5b6b63;font-size:13px">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a><br>Emerald High School Academic Foundation<br>4101 Dublin Blvd, Ste F323, Dublin, CA 94568</p>''';
+
+/// For pasted HTML with a link of its own but no address (ADDRESS_FOOTER).
+const emailCardAddress = '''
+
+    <p style="margin:32px 0 0;color:#5b6b63;font-size:13px">Emerald High School Academic Foundation<br>4101 Dublin Blvd, Ste F323, Dublin, CA 94568</p>''';
 
 /// Added to a whole page that has no {unsubscribe} link. The same text is
 /// FOOTER in supabase/functions/broadcast/render.ts, which does the real send.
 const broadcastEmailFooter =
-    '''<div style="max-width:560px;margin:0 auto;padding:16px 24px 32px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#5b6b63">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a></div>''';
+    '''<div style="max-width:560px;margin:0 auto;padding:16px 24px 32px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#5b6b63">You're getting this email because you have an Emerald Summit '27 account.<br><a href="{unsubscribe}" style="color:#5b6b63;text-decoration:underline">Unsubscribe</a><br>Emerald High School Academic Foundation<br>4101 Dublin Blvd, Ste F323, Dublin, CA 94568</div>''';
+
+/// Added to a whole page that has its own link but not our address
+/// (FOOTER_ADDRESS in the same file).
+const broadcastEmailAddress =
+    '''<div style="max-width:560px;margin:0 auto;padding:16px 24px 32px;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#5b6b63">Emerald High School Academic Foundation<br>4101 Dublin Blvd, Ste F323, Dublin, CA 94568</div>''';
 
 /// Whether pasted HTML is a page of its own, which keeps its own design.
 final _wholePage = RegExp(
   r'<(!doctype|html|head|body)[\s>]',
   caseSensitive: false,
 );
+final _address = RegExp(r'4101\s+dublin\s+bl', caseSensitive: false);
 final _unsubscribe = RegExp(r'\{\s*unsubscribe\s*\}', caseSensitive: false);
 
 /// `{first name}` and `{name}`, filled in like the server does. With no name
@@ -203,14 +214,19 @@ bool hasBrokenPlaceholder(String text) => RegExp(
 /// design, unless it is a whole page.
 String renderBroadcastEmail(String html, String fullName) {
   final hasLink = _unsubscribe.hasMatch(html);
+  final hasAddress = _address.hasMatch(html);
   var out = html;
   if (!_wholePage.hasMatch(html)) {
-    out = '$emailCardOpen$html${hasLink ? '' : emailCardFooter}$emailCardClose';
-  } else if (!hasLink) {
+    final footer = !hasLink
+        ? emailCardFooter
+        : hasAddress
+        ? ''
+        : emailCardAddress;
+    out = '$emailCardOpen$html$footer$emailCardClose';
+  } else if (!hasLink || !hasAddress) {
+    final footer = hasLink ? broadcastEmailAddress : broadcastEmailFooter;
     final end = out.toLowerCase().lastIndexOf('</body>');
-    out = end < 0
-        ? '$out$broadcastEmailFooter'
-        : out.replaceRange(end, end, broadcastEmailFooter);
+    out = end < 0 ? '$out$footer' : out.replaceRange(end, end, footer);
   }
   return fillBroadcastName(
     out,
