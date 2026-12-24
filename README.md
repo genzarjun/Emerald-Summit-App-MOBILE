@@ -466,11 +466,10 @@ stays put on Ask Archie and for screen-reader users.
     has its own link to `{unsubscribe}`. Images need a public `https://` address.
   - **Push.** A title and a message, plain text and emoji only: phones don't
     draw HTML in a push. The preview updates as you type.
-    **Pushes are off for now**: they can be written and previewed, not sent.
-    To turn them on, no app build needed:
-    `supabase secrets set BROADCAST_PUSH=on --project-ref dgrskmykbkvphnaasfzl`.
-    A push also leaves a note in each person's bell. **Both** can't be sent
-    while push is off.
+    **On since Dec 23, 2026** (no send made yet); the `BROADCAST_PUSH` secret
+    is the switch, and anything but `on` stops pushes from this page. A push
+    also leaves a note in each person's bell, and only reaches phones that have
+    the app with notifications allowed.
   - **Preview, then send.** Send is only on the preview page, which draws the
     email in a web view (`webview_flutter`, scripts and links off). **Email me
     a test** sends one copy to the admin's own address; mail apps differ a
@@ -513,6 +512,9 @@ stays put on Ask Archie and for screen-reader users.
 - **Push notifications** (live on the server Dec 20, 2026: steps 84 and 85
   ran, `send-push` and `push-sheet` deployed, SUPABASE.md §3e; phones get
   them once they run a build with push).
+  **News posts, notices and reminders send no email**, only the bell and a
+  push; the only emails to people are from Send a notification and the
+  one-time emails.
   **Every new note in the bell is also a push** to that person's phones,
   unless they turned the Profile switch off: posts that reach them,
   personal notices (expert approvals, the Google Sheet notice, assignments)
