@@ -539,7 +539,9 @@ stays put on Ask Archie and for screen-reader users.
   client config, safe to commit). The APNs key (.p8) goes in Firebase under
   the iOS app **Emerald Summit iOS (EHS)**, and must come from the Apple
   account that publishes the app (Team ID `VLP4K2U3Z4`), or Apple refuses
-  every push with `InvalidProviderToken`;
+  every push with `InvalidProviderToken`. Make it on developer.apple.com under
+  Keys, with Apple Push Notifications service ticked, Sandbox & Production,
+  Team Scoped; the one in use has Key ID `7FV3U6DKVP`;
   iOS has the `aps-environment` entitlement
   ([Runner.entitlements](ios/Runner/Runner.entitlements), automatic signing
   switches it to production for TestFlight) and the remote-notification
@@ -4138,9 +4140,10 @@ against them.
   Saved chats + Archie insights are code-complete and unit-tested but need
   `archie_history_setup.sql` run and the function redeployed — SUPABASE.md
   §3c.)*
-- ⏳ **Next: test push on a real iPhone** — the server side is live (steps 84
-  and 85, both functions, the push sheet). Install a TestFlight build, allow
-  notifications, and post something or add a row to the push sheet.
+- ✅ **Push on a real iPhone** — confirmed Dec 23, 2026 on TestFlight build
+  1.0.0+12: a bell notice for one account reached the lock screen. *(Not yet
+  tried on a phone: a News post, a push sheet row, a session reminder, tapping
+  a push to open the app, and Android.)*
 
 ## Roadmap (later, from the spec)
 - **Choose how long you stay in a track (later; asked for Nov 22, 2026, not
