@@ -381,7 +381,18 @@ stays put on Ask Archie and for screen-reader users.
   10 MB each; photos re-encoded to ≤2000px JPEG) are held locally until
   **Post**, then uploaded to the `announcement_attachments` bucket; if the
   post fails the uploads are removed. The attachment buttons only appear on the
-  live backend. **Admin oversight:** admins already receive every discipline
+  live backend. **Review before posting** (Dec 24, 2026,
+  [announcement_review_screen.dart](lib/screens/announcement_review_screen.dart);
+  same on the website): every new post goes through a page that says how many
+  people it emails and how many see it in the app, and shows the email itself,
+  with **Email me a test** (to yourself only), and the post. It can't be posted
+  until the count has loaded, and a post to Everyone also needs its subject
+  typed out, like Send a notification. The
+  [announcement-email](supabase/functions/announcement-email/index.ts) Edge
+  Function counts with the send's own rules (`announcement_reach`) and writes
+  the email with the real one's code. The step is in the app and website, not
+  the database, so an app version from before it still posts without it. Edits
+  skip it, since they notify nobody. **Admin oversight:** admins already receive every discipline
   announcement (broadcast rows are readable by all; only the feed filters by
   audience), and each one carries a line like *"Priya Shah sent an announcement
   to the TechVerse discipline"* on the feed card, the detail page, and the

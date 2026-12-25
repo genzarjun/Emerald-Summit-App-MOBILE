@@ -7,11 +7,13 @@ import 'package:image_picker/image_picker.dart';
 import '../app_state.dart';
 import '../backend/service_locator.dart';
 import '../models/models.dart';
+import 'announcement_review_screen.dart';
 
 /// Composer for a new announcement. Admins can target Everyone or any
 /// discipline; a volunteer with can_post_announcements may target only the
 /// discipline(s) they manage (the server enforces this). Posting inserts a row
-/// the live feed pushes to every open app (and, later, fires a push).
+/// the live feed pushes to every open app, a phone notification and an email.
+/// Nothing is posted until it's been through [AnnouncementReviewScreen].
 ///
 /// Photos and files can be attached (live backend only). They're held locally
 /// until Post, then uploaded to Storage and listed on the row; if posting
@@ -154,6 +156,22 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
       setState(() => _error = 'Pick a discipline to post to.');
       return;
     }
+    setState(() => _error = null);
+    FocusScope.of(context).unfocus();
+    final confirmed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AnnouncementReviewScreen(
+          title: title,
+          body: body,
+          audience: _audience,
+          pinned: _pinned,
+          attachments: [
+            for (final a in _attachments) (name: a.name, bytes: a.bytes),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -388,7 +406,7 @@ class _AnnouncementComposeScreenState extends State<AnnouncementComposeScreen> {
                   label: Text(
                     _progress ??
                         (widget.editing == null
-                            ? 'Post announcement'
+                            ? 'Review'
                             : 'Save changes'),
                   ),
                 ),

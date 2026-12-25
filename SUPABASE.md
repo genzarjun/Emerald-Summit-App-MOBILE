@@ -900,6 +900,16 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     no Unsubscribe and the foundation's address went live the same day, and
     after the organizer approved a sample of each kind it was turned **on for
     everyone**.)*
+96. `supabase/announcement_reach.sql`: **how many people a post would reach**
+    (Dec 24, 2026), for the review page before a post goes out. Only counts.
+    Needs step 95. If who gets a post changes in `notify_from_announcement()` or
+    `notification_email_audience()`, change it here too. Then
+    `supabase functions deploy announcement-email --no-verify-jwt --use-api --project-ref dgrskmykbkvphnaasfzl`,
+    and deploy that again whenever `notification-email/render.ts` or
+    `_shared/email.ts` changes, so the preview stays the real email. Safe to
+    re-run. *(In an undone transaction on the live database the count matched
+    the notes and emails really queued, for Everyone and each discipline, and
+    people who can't post there were refused. Run and deployed Dec 24, 2026.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',

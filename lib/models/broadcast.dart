@@ -243,3 +243,20 @@ String pushPreviewBody(String body) {
       .firstWhere((p) => p.isNotEmpty, orElse: () => '');
   return first.length > 200 ? '${first.substring(0, 199).trimRight()}…' : first;
 }
+
+/// What posting an announcement would do, for the page that comes before it
+/// (the announcement-email function): [people] get it in the app, [emails] of
+/// them by email, which reads as [subject] and [html].
+class AnnouncementReview {
+  const AnnouncementReview({
+    required this.people,
+    required this.emails,
+    this.subject = '',
+    this.html = '',
+  });
+
+  final int people;
+  final int emails;
+  final String subject;
+  final String html;
+}

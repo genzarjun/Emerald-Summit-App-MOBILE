@@ -457,6 +457,25 @@ abstract interface class AnnouncementsRepository {
     List<AnnouncementAttachment> attachments,
   });
 
+  /// What posting would do, for the review page: how many people get it, and
+  /// the email they get. Null [disciplineId] = everyone. Throws when it can't
+  /// be checked.
+  Future<AnnouncementReview> review({
+    required String title,
+    required String body,
+    String? disciplineId,
+    List<String> attachmentNames,
+  });
+
+  /// Emails that same email to the signed-in user only, and returns their
+  /// address. Throws a [BroadcastException] worded for them.
+  Future<String> emailTest({
+    required String title,
+    required String body,
+    String? disciplineId,
+    List<String> attachmentNames,
+  });
+
   /// Changes the subject, message and files of a post the signed-in user
   /// wrote (announcement_edits.sql). Sends only those three; the audience
   /// and pin stay as posted. Returns false when nothing was updated.

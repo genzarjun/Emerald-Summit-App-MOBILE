@@ -462,6 +462,77 @@ class SupabaseAnnouncementsRepository implements AnnouncementsRepository {
     });
   }
 
+  Future<Map<String, dynamic>> _announcementEmail(
+    String mode,
+    String title,
+    String body,
+    String? disciplineId,
+    List<String> attachmentNames,
+  ) async {
+    final res = await _client.functions.invoke(
+      'announcement-email',
+      body: {
+        'mode': mode,
+        'title': title,
+        'body': body,
+        'discipline_id': disciplineId,
+        'attachments': [
+          for (final name in attachmentNames) {'name': name},
+        ],
+      },
+    );
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  @override
+  Future<AnnouncementReview> review({
+    required String title,
+    required String body,
+    String? disciplineId,
+    List<String> attachmentNames = const [],
+  }) async {
+    final res = await _announcementEmail(
+      'preview',
+      title,
+      body,
+      disciplineId,
+      attachmentNames,
+    );
+    return AnnouncementReview(
+      people: (res['people'] as num).toInt(),
+      emails: (res['emails'] as num).toInt(),
+      subject: res['subject'] as String,
+      html: res['html'] as String,
+    );
+  }
+
+  @override
+  Future<String> emailTest({
+    required String title,
+    required String body,
+    String? disciplineId,
+    List<String> attachmentNames = const [],
+  }) async {
+    try {
+      final res = await _announcementEmail(
+        'test',
+        title,
+        body,
+        disciplineId,
+        attachmentNames,
+      );
+      return res['sent_to'] as String;
+    } on FunctionException catch (e) {
+      final details = e.details;
+      throw BroadcastException.fromCode(
+        details is Map ? details['error'] as String? : null,
+        test: true,
+      );
+    } catch (_) {
+      throw BroadcastException.fromCode(null, test: true);
+    }
+  }
+
   @override
   Future<bool> update(
     String id, {

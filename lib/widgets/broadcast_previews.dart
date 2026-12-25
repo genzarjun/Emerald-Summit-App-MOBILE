@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -6,10 +8,18 @@ import '../models/broadcast.dart';
 /// An email's HTML, drawn by the phone's own browser engine. Scripts don't
 /// run and links don't open, as in a mail app's preview.
 class EmailHtmlPreview extends StatefulWidget {
-  const EmailHtmlPreview({super.key, required this.html});
+  const EmailHtmlPreview({
+    super.key,
+    required this.html,
+    this.scrollsInPage = false,
+  });
 
   /// Already filled in by [renderBroadcastEmail].
   final String html;
+
+  /// Set when the page around it scrolls too, so a drag that starts on the
+  /// email scrolls the email.
+  final bool scrollsInPage;
 
   @override
   State<EmailHtmlPreview> createState() => _EmailHtmlPreviewState();
@@ -64,7 +74,15 @@ class _EmailHtmlPreviewState extends State<EmailHtmlPreview> {
       color: Colors.white,
       child: controller == null
           ? const SizedBox.expand()
-          : WebViewWidget(controller: controller),
+          : WebViewWidget(
+              controller: controller,
+              gestureRecognizers: {
+                if (widget.scrollsInPage)
+                  Factory<OneSequenceGestureRecognizer>(
+                    EagerGestureRecognizer.new,
+                  ),
+              },
+            ),
     );
   }
 }

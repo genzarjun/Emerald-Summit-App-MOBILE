@@ -533,6 +533,23 @@ class SampleAnnouncementsRepository implements AnnouncementsRepository {
   @override
   Future<List<Announcement>> fetch() async => _store.announcements;
 
+  /// Demo posts stay on this device.
+  @override
+  Future<AnnouncementReview> review({
+    required String title,
+    required String body,
+    String? disciplineId,
+    List<String> attachmentNames = const [],
+  }) async => const AnnouncementReview(people: 0, emails: 0);
+
+  @override
+  Future<String> emailTest({
+    required String title,
+    required String body,
+    String? disciplineId,
+    List<String> attachmentNames = const [],
+  }) => throw BroadcastException.fromCode(null, test: true);
+
   @override
   Future<bool> update(
     String id, {
