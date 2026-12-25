@@ -12,7 +12,7 @@
 //
 // A push Google turns away because it's busy is tried again, up to three times.
 // A token FCM says is gone (app deleted, signed out offline) is removed from
-// device_tokens.
+// device_tokens. What happened to each push goes in notification_log.
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { pushBody } from "../_shared/text.ts";
@@ -36,16 +36,17 @@ Deno.serve(async (req) => {
   if (!secret || !sameText(req.headers.get("x-push-secret") ?? "", secret)) {
     return json({ ok: false, error: "unauthorized" }, 401);
   }
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  );
+  let notes: Note[] = [];
   try {
     const { notifications } = await req.json() as { notifications?: Note[] };
     if (!Array.isArray(notifications) || notifications.length === 0) {
       return json({ ok: true, sent: 0 });
     }
-
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
+    notes = notifications;
     const tokens = await tokensFor(supabase, [...new Set(notifications.map((n) => n.user_id))]);
 
     const account = JSON.parse(Deno.env.get("FCM_SERVICE_ACCOUNT") ?? "{}") as ServiceAccount;
@@ -63,26 +64,36 @@ Deno.serve(async (req) => {
     let sent = 0;
     const gone: string[] = [];
     const failures: string[] = [];
+    const tallies = new Map(notifications.map((n): [string, Tally] => [n.id, { sent: 0, gone: 0, errors: [] }]));
     await eachLimited(jobs, CONCURRENCY, async ({ note, token }) => {
-      const res = await fetchAgain(url, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ message: message(note, token) }),
-      });
-      if (res.ok) {
-        sent++;
-        return;
+      const tally = tallies.get(note.id)!;
+      try {
+        const res = await fetchAgain(url, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ message: message(note, token) }),
+        });
+        if (res.ok) {
+          sent++;
+          tally.sent++;
+          return;
+        }
+        const text = await res.text();
+        if (res.status === 404 || text.includes("UNREGISTERED")) {
+          gone.push(token);
+          tally.gone++;
+          return;
+        }
+        tally.errors.push(`Google ${res.status}: ${text.slice(0, 300)}`);
+      } catch (e) {
+        tally.errors.push(`network: ${e instanceof Error ? e.message : String(e)}`);
       }
-      const text = await res.text();
-      if (res.status === 404 || text.includes("UNREGISTERED")) {
-        gone.push(token);
-      } else if (failures.length < 5) {
-        failures.push(`${res.status}: ${text.slice(0, 300)}`);
-      }
+      if (failures.length < 5) failures.push(tally.errors.at(-1)!);
     });
+    await record(supabase, [...tallies].map(([id, t]) => ({ id, ...outcome(t) })));
 
     if (gone.length > 0) {
       const { error } = await supabase.from("device_tokens").delete().in("token", gone);
@@ -92,9 +103,35 @@ Deno.serve(async (req) => {
     return json({ ok: true, sent, removed: gone.length, failed: jobs.length - sent - gone.length });
   } catch (e) {
     console.error(e);
-    return json({ ok: false, error: e instanceof Error ? e.message : String(e) }, 500);
+    const error = e instanceof Error ? e.message : String(e);
+    // Only what comes before the first push can throw, so none went out.
+    await record(supabase, notes.map((n) => ({ id: n.id, status: "failed", detail: error.slice(0, 500) })));
+    return json({ ok: false, error }, 500);
   }
 });
+
+/** One note's pushes, over all of that person's phones. */
+type Tally = { sent: number; gone: number; errors: string[] };
+
+function outcome({ sent, gone, errors }: Tally): { status: string; detail: string } {
+  const phones = sent + gone + errors.length;
+  if (phones === 0) return { status: "skipped", detail: "No phone signed in to the app" };
+  const parts = [sent === phones ? `${phones} phone${phones === 1 ? "" : "s"}` : `${sent} of ${phones} phones`];
+  if (gone) parts.push(`${gone} no longer had the app`);
+  if (errors.length) parts.push(errors[0]);
+  return { status: sent > 0 ? "sent" : "failed", detail: parts.join("; ") };
+}
+
+/** Writes what happened to notification_log. A problem here is only printed. */
+async function record(supabase: SupabaseClient, results: { id: string; status: string; detail: string }[]) {
+  if (results.length === 0) return;
+  try {
+    const { error } = await supabase.rpc("record_pushes", { p_results: results });
+    if (error) console.error("notification_log:", error.message);
+  } catch (e) {
+    console.error("notification_log:", e);
+  }
+}
 
 /// The push for one note on one phone. The tap target rides in `data`.
 function message(note: Note, token: string) {

@@ -17,6 +17,7 @@
 // Deploy with --no-verify-jwt; it checks the session itself.
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { logEmail } from "../_shared/log.ts";
 import { pushBody } from "../_shared/text.ts";
 import { renderEmail } from "../notification-email/render.ts";
 
@@ -92,7 +93,15 @@ Deno.serve(async (req) => {
       });
     }
     await refuseTestAccount(admin, user.email);
-    await send(user.email, email);
+    const resendId = await send(user.email, email);
+    await logEmail(admin, {
+      type: "test",
+      source: "announcement-email",
+      email: user.email,
+      title: email.subject,
+      user_id: user.id,
+      resend_id: resendId,
+    });
     return json({ ok: true, sent_to: user.email });
   } catch (e) {
     if (e instanceof Refused) return json({ ok: false, error: e.message }, e.status);
@@ -123,7 +132,8 @@ async function refuseTestAccount(admin: SupabaseClient, email: string) {
   if (data?.length) throw new Refused("test_account", 403);
 }
 
-async function send(to: string, email: { subject: string; html: string; text: string }) {
+/** Returns Resend's id for it, if the answer can be read. */
+async function send(to: string, email: { subject: string; html: string; text: string }): Promise<string | null> {
   const key = Deno.env.get("RESEND_API_KEY");
   const from = Deno.env.get("BUG_REPORT_FROM");
   if (!key || !from) throw new Refused("email_not_configured", 503);
@@ -135,6 +145,7 @@ async function send(to: string, email: { subject: string; html: string; text: st
     signal: AbortSignal.timeout(20_000),
   });
   if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  return (await res.json().catch(() => null))?.id ?? null;
 }
 
 function json(body: unknown, status = 200): Response {

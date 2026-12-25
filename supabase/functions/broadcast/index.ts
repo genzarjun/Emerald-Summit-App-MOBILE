@@ -8,7 +8,8 @@
 //       How many people an email, a push and its bell note reach, whether push
 //       is on, past sends.
 //   { "mode": "test", "subject", "html" }
-//       One copy to the admin's own sign-in address. Nothing is recorded.
+//       One copy to the admin's own sign-in address. Only notification_log
+//       records it.
 //   { "mode": "send", "id", "subject"?, "html"?, "push_title"?, "push_body"? }
 //       The real send. The same id again never sends twice.
 //   { "mode": "finish", "id" }
@@ -26,6 +27,7 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { linkSecret, unsubscribeLinks } from "../_shared/unsubscribe.ts";
 import { fillName } from "../_shared/email.ts";
+import { logEmail } from "../_shared/log.ts";
 import { renderHtml } from "./render.ts";
 
 const CORS = {
@@ -75,6 +77,14 @@ Deno.serve(async (req) => {
         const { subject, html } = readEmail(body);
         const result = await sendBatch([caller], subject, html, null);
         if (!result.ok) throw new Refused(result.error, 502);
+        await logEmail(admin, {
+          type: "test",
+          source: "broadcast",
+          email: caller.email,
+          title: fillName(subject, caller.full_name),
+          user_id: caller.user_id,
+          resend_id: result.ids[0],
+        });
         return json({ ok: true, sent_to: caller.email });
       }
       case "send": {

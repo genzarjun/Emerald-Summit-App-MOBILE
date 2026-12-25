@@ -5,7 +5,7 @@
 //
 // Called only by the database, every minute that something is due, with the
 // `x-push-secret` header send-push uses. The body is {}, or for a look at one
-// email, sent to one account and recorded nowhere:
+// email, sent to one account and recorded only in notification_log:
 //   { "test": { "user_id": "...", "items": [ ...Item in render.ts ] } }
 //
 // Each email is claimed first. If Resend never gives a clear answer it stays
@@ -15,6 +15,7 @@
 // BUG_REPORT_FROM (sender) and BUG_REPORT_TO (Reply-To), as broadcast. Deploy with --no-verify-jwt; it checks the secret itself.
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { logEmail } from "../_shared/log.ts";
 import { type Item, renderEmail } from "./render.ts";
 
 const BATCH = 100; // Resend's limit for one call
@@ -190,14 +191,24 @@ async function sendTest(admin: SupabaseClient, test: { user_id?: string; items?:
   const { data, error } = await admin.auth.admin.getUserById(String(test.user_id));
   if (error || !data.user?.email) return { ok: false, error: "no such account" };
   const { data: profile } = await admin.from("profiles").select("full_name").eq("id", data.user.id).maybeSingle();
+  const name = profile?.full_name || null;
   const result = await sendBatch([{
     ids: [],
     user_id: data.user.id,
     email: data.user.email,
-    full_name: profile?.full_name || null,
+    full_name: name,
     items: test.items,
   }]);
-  return result.ok ? { ok: true, test: true, resend_id: result.ids[0] ?? null } : { ok: false, error: result.error };
+  if (!result.ok) return { ok: false, error: result.error };
+  await logEmail(admin, {
+    type: "test",
+    source: "notification-email",
+    email: data.user.email,
+    title: renderEmail(test.items, name).subject,
+    user_id: data.user.id,
+    resend_id: result.ids[0],
+  });
+  return { ok: true, test: true, resend_id: result.ids[0] ?? null };
 }
 
 /** Accepted is accepted, even if the answer can't be read. */

@@ -597,6 +597,26 @@ stays put on Ask Archie and for screen-reader users.
   `off`, `test` or `on`:
   `update private.email_config set mode = 'on';`. Turning it on sends nothing
   old. SQL: [notification_emails.sql](supabase/notification_emails.sql).
+- **Every message in one table: `notification_log`** (live since Dec 24, 2026;
+  SUPABASE.md step 98). For finding out what someone got and why
+  something didn't arrive. One row per message, per person, per channel (`bell`,
+  `push`, `email`), with the type (announcement, notice, reminder, schedule,
+  broadcast, one-time, bug report, sign-in code, test), the status and, in
+  `detail`, the reason a push or email was skipped or refused ("No phone signed
+  in to the app"). The words are what that person got, names filled in. Open it
+  in the Supabase dashboard's Table Editor, or use the queries at the bottom of
+  [notification_log.sql](supabase/notification_log.sql); the apps can't read it.
+  - The database fills it from `notifications`, `notification_emails`,
+    `broadcast_emails`, `one_time_emails` and Supabase Auth's stamps. `send-push`
+    adds what Google answered, and the functions add test emails and report
+    copies through [_shared/log.ts](supabase/functions/_shared/log.ts). **A new
+    kind of email needs one of the two.**
+  - A deleted post keeps its rows; a deleted account takes its rows with it. A
+    problem with the log never stops a message or a sign-in.
+  - `sent` means Google or Resend took it, not that it was seen. For whether an
+    email was delivered, look up its `resend_id` in Resend.
+  - Not in it: earlier pushes and test emails (nothing recorded them), and older
+    sign-in codes.
 - **Pushes from a Google Sheet are gone** (Dec 24, 2026). Admins use **Send a
   notification**. The volunteer, organizer and hours sheets are unchanged.
 - **Archie** — the in-app **AI assistant**

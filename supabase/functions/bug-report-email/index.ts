@@ -32,6 +32,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { emailHtml, esc, GREY, link, PALE_GREEN } from "../_shared/email.ts";
+import { logEmail } from "../_shared/log.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -101,9 +102,13 @@ Deno.serve(async (req) => {
     let sentCopy = false;
     let sentTeam = false;
 
+    // The log gets the ticket number only: what they wrote stays in the report.
+    const log = (email: string, title: string, user_id: string | null, sent: { resend_id: string | null } | { error: string }) =>
+      logEmail(admin, { type: "bug_report", source: "bug_reports", source_id: report.id, email, title: `${label} #${report.ticket_no}: ${title}`, user_id, ...sent });
+
     if (report.email_copy && user.email) {
       try {
-        await sendMail({
+        const resend_id = await sendMail({
           to: [user.email],
           subject: report.kind === "feedback"
             ? `Your Emerald Summit Feedback (Feedback #${report.ticket_no})`
@@ -113,15 +118,17 @@ Deno.serve(async (req) => {
           replyTo: teamAddresses()[0],
         });
         sentCopy = true;
+        await log(user.email, "their copy", user.id, { resend_id });
       } catch (e) {
         errors.push(`copy: ${message(e)}`);
+        await log(user.email, "their copy", user.id, { error: message(e) });
       }
     }
 
     const team = teamAddresses();
     if (team.length) {
       try {
-        await sendMail({
+        const resend_id = await sendMail({
           to: team,
           subject: `[${label} #${report.ticket_no}] ${firstLine(report.description)}`,
           html: renderHtml(report, links, "team"),
@@ -129,8 +136,10 @@ Deno.serve(async (req) => {
           replyTo: user.email ?? undefined,
         });
         sentTeam = true;
+        await log(team.join(", "), "to the team", null, { resend_id });
       } catch (e) {
         errors.push(`team: ${message(e)}`);
+        await log(team.join(", "), "to the team", null, { error: message(e) });
       }
     }
 
@@ -154,7 +163,8 @@ function transportConfigured(): boolean {
   return Boolean(Deno.env.get("RESEND_API_KEY") && Deno.env.get("BUG_REPORT_FROM"));
 }
 
-async function sendMail(m: { to: string[]; subject: string; html: string; text: string; replyTo?: string }) {
+/** Returns Resend's id for it, if the answer can be read. */
+async function sendMail(m: { to: string[]; subject: string; html: string; text: string; replyTo?: string }): Promise<string | null> {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -171,6 +181,7 @@ async function sendMail(m: { to: string[]; subject: string; html: string; text: 
     }),
   });
   if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  return (await res.json().catch(() => null))?.id ?? null;
 }
 
 // ── Rendering ──────────────────────────────────────────────────────────────

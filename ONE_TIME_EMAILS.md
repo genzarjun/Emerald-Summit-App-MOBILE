@@ -127,7 +127,7 @@ supabase functions deploy email-unsubscribe one-time-email --no-verify-jwt --use
 The website's unsubscribe page must be live before any email links to it. After
 changing an email's text, run the deploy line again.
 
-**2. Test to one person.** Sends one email to `to` and records nothing. It uses
+**2. Test to one person.** Sends one email to `to`; only `notification_log` records it. It uses
 that account's name and role; add `"name":"Maya"`, `"role":"expert"` (or
 `"parentSpectator"`), or `"onboarded":false` to see the other versions.
 ```bash

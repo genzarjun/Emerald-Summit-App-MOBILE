@@ -914,6 +914,21 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     people who can't post there were refused. Run and deployed Dec 24, 2026;
     with steps 85 and 91 again that day for the push counts, checked the same
     way against the pushes really queued.)*
+98. `supabase/notification_log.sql`: **every bell note, push and email in one
+    table** (Dec 24, 2026), `notification_log`, for debugging; the README's
+    **Every message in one table** says what's in it. Adds triggers on
+    `notifications`, the three email tables and `auth.users` (sign-in codes;
+    never the code), and copies in what was already sent. Needs steps 91 and
+    95. Then run step 85's `push_switch.sql` again, which logs the pushes, and
+    deploy the functions that report to it:
+    `supabase functions deploy send-push broadcast announcement-email notification-email one-time-email bug-report-email --no-verify-jwt --use-api --project-ref dgrskmykbkvphnaasfzl`.
+    Safe to re-run. *(Tested in an undone transaction on the live database: a
+    post to everyone, a deleted post, a rewritten notice, a broadcast, retries,
+    a deleted account, and a broken log, which stopped nothing. Run on the live
+    database with step 85, and the six functions deployed, Dec 24, 2026: 236 earlier
+    messages were copied in, and a push to a made-up phone was logged with
+    Google's refusal. No real push or test email has gone through the new
+    versions yet.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',

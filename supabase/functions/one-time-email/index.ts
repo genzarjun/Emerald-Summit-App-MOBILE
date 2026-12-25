@@ -13,8 +13,8 @@
 //       role. Add "list": true for their names and addresses. Needs
 //       one_time_emails.sql.
 //   { "campaign": "pick-tracks", "mode": "test", "to": "you@example.com" }
-//       Sends one copy to that address only and records nothing, so it can
-//       be repeated. Uses that account's name and role. "name", "role" and
+//       Sends one copy to that address only. Only notification_log records it,
+//       so it can be repeated. Uses that account's name and role. "name", "role" and
 //       "onboarded" in the body replace them, to see the other versions.
 //   { "campaign": "pick-tracks", "mode": "send", "confirm": "send pick-tracks to everyone" }
 //       The real send, one person at a time, up to MAX_PER_RUN a call. Needs
@@ -36,6 +36,7 @@
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { linkSecret, type UnsubscribeLinks, unsubscribeLinks } from "../_shared/unsubscribe.ts";
+import { logEmail } from "../_shared/log.ts";
 import { appLaunchEmail } from "./app_launch.ts";
 import { pickTracksEmail } from "./pick_tracks.ts";
 import type { Email, Person } from "./shared.ts";
@@ -126,6 +127,14 @@ Deno.serve(async (req) => {
       const email = campaign.render(person);
       const result = await send(to, email, links, null);
       if (!result.ok) return json({ ok: false, error: result.error }, 502);
+      await logEmail(admin, {
+        type: "test",
+        source: "one-time-email",
+        email: to,
+        title: email.subject,
+        user_id: profile?.id,
+        resend_id: result.id,
+      });
       return json({ ok: true, mode, campaign: id, sent_to: to, subject: email.subject, name: person.full_name, role: person.role, finished_sign_up: person.onboarded, unsubscribe_link: links !== null, resend_id: result.id });
     }
 

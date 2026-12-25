@@ -7,6 +7,7 @@
 --     counts shown before sending.
 --  2. private.fill_name(): {first name} / {name} for one person, used by
 --     broadcasts.sql (Send a notification).
+-- Each push, sent or not, is written to notification_log (notification_log.sql).
 
 -- 1. Who can get a push, and the push trigger ------------------------------------
 -- Accounts with the app on a phone and the switch on. The phone's own settings
@@ -30,15 +31,12 @@ returns trigger
 language plpgsql security definer set search_path = private, public as $$
 declare
   cfg       private.push_config%rowtype;
-  v_rows    jsonb;
+  v_rows    jsonb := '[]';
   -- The rolling admin notice that pushes at most once per admin per 30 minutes.
   v_limited constant text := 'Problem with the Google Sheet';
 begin
   select * into cfg from private.push_config where id;
-  if not found or not cfg.enabled then
-    return null;
-  end if;
-
+  -- With pushes paused nobody is in push_audience(), so v_rows stays empty.
   select coalesce(jsonb_agg(jsonb_build_object(
            'id', n.id,
            'user_id', n.user_id,
@@ -54,6 +52,14 @@ begin
            select 1 from private.push_cooldowns c
             where c.user_id = n.user_id and c.key = n.title
               and c.sent_at > now() - interval '30 minutes'));
+
+  begin
+    perform private.log_pushes(
+      (select array_agg(n.id) from new_rows n),
+      (select array_agg((r ->> 'id')::uuid) from jsonb_array_elements(v_rows) r));
+  exception when others then
+    raise warning 'log_pushes failed: %', sqlerrm;
+  end;
 
   if jsonb_array_length(v_rows) = 0 then
     return null;
