@@ -14,6 +14,7 @@ import json
 import os
 import re
 import secrets
+import ssl
 import subprocess
 import urllib.error
 import urllib.request
@@ -25,6 +26,12 @@ EMAIL = re.search(
 ).group(1)
 URL = json.load(open(os.path.join(ROOT, "env.json")))["SUPABASE_URL"].rstrip("/")
 OUT = os.path.join(ROOT, "env.review.json")
+
+# Python from python.org comes without certificates, so use the Mac's own.
+MAC_CERTS = "/etc/ssl/cert.pem"
+TLS = ssl.create_default_context(
+    cafile=MAC_CERTS if os.path.exists(MAC_CERTS) else None
+)
 
 
 def service_key():
@@ -48,7 +55,7 @@ def call(key, method, path, body=None, headers=None):
             **(headers or {}),
         },
     )
-    with urllib.request.urlopen(req) as res:
+    with urllib.request.urlopen(req, context=TLS) as res:
         text = res.read().decode()
     return json.loads(text) if text else None
 

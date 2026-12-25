@@ -1266,8 +1266,9 @@ rows are deleted). Test on a real iPhone from a TestFlight build.
 
 ## 3f. Sign in with Apple (`apple-revoke`)
 
-*Not set up yet.* The app's half is built; the button shows only in a build
-with `"APPLE_SIGN_IN": true`.
+*Set up Dec 24, 2026:* all five steps, with Key ID `Z6MH5BSUPS` (the push key is
+a separate one). *Not yet tried on a real iPhone.* The button shows only in a
+build with `"APPLE_SIGN_IN": true`.
 
 1. **Apple Developer → Identifiers → `org.ehsacademics.summit`:** tick **Sign
    In with Apple** and save.

@@ -4196,6 +4196,10 @@ account to the school's: **Emerald High School Academic Foundation**, Team ID
 `VLP4K2U3Z4`. To Apple it's a new app with a new ID, so it installs beside the
 old one and testers need a new invite.
 
+- **Build 1.0.0+14** (uploaded Dec 24, 2026) is the first with Sign in with
+  Apple, the privacy policy and its agreement popup, parent details for 8th
+  graders, and no Archie tab. It was built with `env.release.json`, so the test
+  account login is off. *(Apple sign-in not yet tried on a real iPhone.)*
 - **Build 1.0.0+13** (uploaded Dec 24, 2026) adds the announcement review
   page, the push count and preview, and the phone push fixes. Builds before it
   post announcements without the review.
