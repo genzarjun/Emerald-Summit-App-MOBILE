@@ -896,10 +896,9 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     emailed with the new words, a deleted one not at all, rolling notices and
     broadcasts were left out, and the schedule was queued only from 6 to 7 PM
     the night before, for the 48 people with one. Run on the live database and
-    deployed Dec 24, 2026, **in test mode for one account**.)* **Changed since,
-    not yet live:** none of these emails has an Unsubscribe, and they go out
-    even with Email updates off (`notification_email_audience`). Run the file again
-    and deploy the function again before turning the switch on.
+    deployed Dec 24, 2026, **in test mode for one account**; the version with
+    no Unsubscribe and the foundation's address went live the same day, still in
+    test mode, with a sample of each kind sent to that account for approval.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
