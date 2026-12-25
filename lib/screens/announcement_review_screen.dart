@@ -10,8 +10,8 @@ import '../widgets/broadcast_previews.dart';
 import '../widgets/type_to_confirm_dialog.dart';
 
 /// The last stop before an announcement goes out: how many people get it by
-/// email and in the app, the email itself with a test copy to yourself, and the
-/// post. A post to everyone also asks for its subject to be typed out. Pops
+/// email, as a push and in the app, how the push and the email look (with a
+/// test email to yourself), and the post. A post to everyone also asks for its subject to be typed out. Pops
 /// with true to post.
 class AnnouncementReviewScreen extends StatefulWidget {
   const AnnouncementReviewScreen({
@@ -95,8 +95,9 @@ class _AnnouncementReviewScreenState extends State<AnnouncementReviewScreen> {
         context,
         title: 'Post to everyone?',
         message:
-            'This emails ${_count(review.emails)} and notifies '
-            '${_count(review.people)} in the app.',
+            'This emails ${_count(review.emails)}, sends a phone notification '
+            'to ${_count(review.phones)} and shows in the app for '
+            '${_count(review.people)}.',
         name: widget.title,
         matches: typedOut,
         allowPaste: false,
@@ -118,9 +119,15 @@ class _AnnouncementReviewScreenState extends State<AnnouncementReviewScreen> {
         children: [
           _reachCard(theme),
           const SizedBox(height: 24),
-          if (review != null && review.emails > 0) ...[
-            _emailPreview(theme, review),
+          if (review != null && review.people > 0) ...[
+            Text('The phone notification', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            PushPreview(title: review.pushTitle, body: review.pushBody),
             const SizedBox(height: 24),
+            if (review.emails > 0) ...[
+              _emailPreview(theme, review),
+              const SizedBox(height: 24),
+            ],
             Text('In the app', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
           ],
@@ -244,8 +251,15 @@ class _AnnouncementReviewScreenState extends State<AnnouncementReviewScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            '${_count(reach.people)} will see it in the app right away. Phone '
-            "notifications go out at the same time and can't be taken back.",
+            reach.phones == 0
+                ? "It won't send a phone notification to anyone, because nobody "
+                      'it goes to has them set up yet.'
+                : '${_count(reach.phones)} will get a phone notification right '
+                      "away. That can't be taken back.",
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${_count(reach.people)} will see it in the app and on the website.',
           ),
           if (reach.emails > 0) ...[
             const SizedBox(height: 6),

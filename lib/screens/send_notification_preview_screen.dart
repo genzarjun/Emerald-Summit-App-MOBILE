@@ -33,13 +33,11 @@ class _SendNotificationPreviewScreenState
 
   BroadcastDraft get _draft => widget.draft;
   bool get _busy => _sending || _testing;
-  bool get _pushBlocked =>
-      _draft.channel.hasPush && !widget.status.pushEnabled;
+  bool get _pushBlocked => _draft.channel.hasPush && !widget.status.pushEnabled;
 
-  String get _people {
-    final n = widget.status.emailCount;
-    return '$n ${n == 1 ? 'person' : 'people'}';
-  }
+  static String _count(int n) => '$n ${n == 1 ? 'person' : 'people'}';
+  String get _people => _count(widget.status.emailCount);
+  String get _phones => _count(widget.status.pushCount);
 
   void _say(String message) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -49,8 +47,7 @@ class _SendNotificationPreviewScreenState
     setState(() => _testing = true);
     String message;
     try {
-      message =
-          'Test sent to ${await broadcastsRepository.sendTest(_draft)}';
+      message = 'Test sent to ${await broadcastsRepository.sendTest(_draft)}';
     } on BroadcastException catch (e) {
       message = e.message;
     }
@@ -67,9 +64,9 @@ class _SendNotificationPreviewScreenState
         BroadcastChannel.email =>
           "This emails $_people now. It can't be taken back.",
         BroadcastChannel.push =>
-          "This sends a push to everyone now. It can't be taken back.",
+          "This sends a push to $_phones now. It can't be taken back.",
         BroadcastChannel.both =>
-          'This emails $_people and sends a push to everyone now. '
+          'This emails $_people and sends a push to $_phones now. '
               "It can't be taken back.",
       },
       name: _draft.confirmText,
@@ -106,7 +103,22 @@ class _SendNotificationPreviewScreenState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (_draft.channel.hasPush)
-              Padding(padding: const EdgeInsets.all(16), child: push),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    push,
+                    const SizedBox(height: 12),
+                    Text(
+                      '$_phones will get this on their phone. '
+                      '${_count(widget.status.bellCount)} will see it in '
+                      "the app's notifications.",
+                      style: muted,
+                    ),
+                  ],
+                ),
+              ),
             if (_draft.channel.hasEmail) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),

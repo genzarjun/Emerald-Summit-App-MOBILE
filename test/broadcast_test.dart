@@ -230,6 +230,23 @@ void main() {
     expect(find.text('Happy holidays'), findsNothing);
   });
 
+  test('a long push is cut between characters, never inside an emoji', () {
+    final cut = pushPreviewBody('${'x' * 198}🎉 party on');
+    expect(cut, '${'x' * 198}🎉…');
+    expect(pushPreviewBody('Hi 🎉\n\nmore'), 'Hi 🎉');
+  });
+
+  test('the Sent list counts phones, not bell notes', () {
+    BroadcastRecord push(int n) => BroadcastRecord(
+      id: 'b',
+      createdAt: DateTime(2026, 12, 24),
+      pushTitle: 'Hi',
+      pushCount: n,
+    );
+    expect(push(1).summary, 'Push sent to 1 person.');
+    expect(push(3).summary, 'Push sent to 3 people.');
+  });
+
   testWidgets('a push previews as typed but cannot be sent while off', (
     tester,
   ) async {

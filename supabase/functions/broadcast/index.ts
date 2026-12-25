@@ -5,7 +5,8 @@
 // The caller must be signed in as an admin, and not on a test account (those
 // share a password). POST a JSON body:
 //   { "mode": "status" }
-//       How many people an email reaches, whether push is on, past sends.
+//       How many people an email, a push and its bell note reach, whether push
+//       is on, past sends.
 //   { "mode": "test", "subject", "html" }
 //       One copy to the admin's own sign-in address. Nothing is recorded.
 //   { "mode": "send", "id", "subject"?, "html"?, "push_title"?, "push_body"? }
@@ -59,9 +60,12 @@ Deno.serve(async (req) => {
     switch (body.mode) {
       case "status": {
         const people = await rpc<number>(admin.rpc("broadcast_audience", {}, { count: "exact", head: true }), true);
+        const push = await rpc<{ phones: number; bell: number }>(admin.rpc("broadcast_push_reach"));
         return json({
           ok: true,
           email_count: people,
+          push_count: push.phones,
+          bell_count: push.bell,
           push_enabled: pushEnabled(),
           history: await rpc(admin.rpc("broadcast_history")),
         });

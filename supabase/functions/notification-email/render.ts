@@ -2,6 +2,7 @@
 // ../_shared/email.ts (README, "Email design").
 
 import { ADDRESS, button, emailHtml, esc, fillName, GREEN, link, list, para, SENDER } from "../_shared/email.ts";
+import { shorten } from "../_shared/text.ts";
 
 const SITE = "https://emerald-summit.vercel.app";
 const CONTACT = "support@ehsacademics.org"; // the same inbox Reply goes to
@@ -161,6 +162,5 @@ function clock(time: string): string {
 
 /** A subject can't hold line breaks, and mail apps cut long ones anyway. */
 function oneLine(text: string): string {
-  const s = text.replace(/\s+/g, " ").trim();
-  return s.length > 150 ? `${s.slice(0, 149).trimEnd()}…` : s || "A note from Emerald Summit '27";
+  return shorten(text.replace(/\s+/g, " ").trim(), 150) || "A note from Emerald Summit '27";
 }

@@ -72,6 +72,20 @@ as $$
    order by lower(btrim(u.email)), u.created_at;
 $$;
 
+-- How many people a push from this page reaches: [phones] on their phone, and
+-- [bell] in the app's bell.
+create or replace function public.broadcast_push_reach()
+returns json
+language sql stable security definer
+set search_path = ''
+as $$
+  select json_build_object(
+           'phones', count(*) filter (where p.id in (select a.user_id from public.push_audience() a)),
+           'bell', count(*))
+    from public.profiles p
+   where p.onboarded;
+$$;
+
 -- Saves a broadcast with its list of people, and writes the bell notes for a
 -- push. The same id again does nothing, unless the content is different.
 create or replace function public.start_broadcast(
@@ -110,7 +124,8 @@ begin
            private.fill_name(p_push_body, p.full_name)
       from public.profiles p
      where p.onboarded;
-    get diagnostics v_count = row_count;
+    -- The people whose phones get it, not everyone with the bell note.
+    v_count := (public.broadcast_push_reach() ->> 'phones')::int;
     update public.broadcasts set push_count = v_count where id = p_id;
   end if;
 end;
@@ -182,11 +197,13 @@ as $$
    limit 20;
 $$;
 
+revoke all on function public.broadcast_push_reach() from public, anon, authenticated;
 revoke all on function public.broadcast_audience() from public, anon, authenticated;
 revoke all on function public.start_broadcast(uuid, uuid, text, text, text, text, text) from public, anon, authenticated;
 revoke all on function public.claim_broadcast_emails(uuid, int) from public, anon, authenticated;
 revoke all on function public.record_broadcast_emails(uuid, text[], text, text[], text) from public, anon, authenticated;
 revoke all on function public.broadcast_history(uuid) from public, anon, authenticated;
+grant execute on function public.broadcast_push_reach() to service_role;
 grant execute on function public.broadcast_audience() to service_role;
 grant execute on function public.start_broadcast(uuid, uuid, text, text, text, text, text) to service_role;
 grant execute on function public.claim_broadcast_emails(uuid, int) to service_role;

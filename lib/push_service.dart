@@ -32,7 +32,8 @@ import 'widgets/in_app_banner.dart';
 ///   banner does;
 /// * while the app is open, shows the in-app banner instead of a system
 ///   notification. Posts and personal notices already get that banner from
-///   Realtime, so only reminders get one here, and nothing shows twice.
+///   Realtime (they have an announcement), so only reminders and messages from
+///   Send a notification get one here, and nothing shows twice.
 ///
 /// Live backend on iOS and Android only. Demo mode, web and tests never touch
 /// Firebase.
@@ -42,6 +43,7 @@ class PushService {
   bool _listening = false;
   bool _signedIn = false;
   String? _savedToken;
+  String? _savedFor;
   RemoteMessage? _pendingTap;
   final _subs = <StreamSubscription<Object?>>[];
 
@@ -97,8 +99,7 @@ class PushService {
         // Even if the call above failed (offline), the old token stops
         // working, and the backend drops it the next time it's used.
         await FirebaseMessaging.instance.deleteToken();
-      }()
-          .timeout(const Duration(seconds: 5));
+      }().timeout(const Duration(seconds: 5));
     } catch (e) {
       if (kDebugMode) debugPrint('Push sign-out failed: $e');
     }
@@ -150,14 +151,18 @@ class PushService {
     return messaging.getToken();
   }
 
+  /// Saved again for each account: a sign-in that expired never ran [stop], so
+  /// the phone would otherwise stay with whoever used it before.
   Future<void> _save(String token) async {
-    if (!_signedIn || token == _savedToken) return;
+    final user = authService.currentUser?.id;
+    if (!_signedIn || (token == _savedToken && user == _savedFor)) return;
     await deviceTokensRepository.register(token, _platform);
     _savedToken = token;
+    _savedFor = user;
   }
 
   void _onForeground(RemoteMessage m) {
-    if (m.data['kind'] != 'reminder') return;
+    if (!needsForegroundBanner(m.data)) return;
     final n = m.notification;
     if (n == null) return;
     inAppBanner.show(
@@ -168,6 +173,11 @@ class PushService {
       ),
     );
   }
+
+  /// Whether Realtime won't banner this push itself.
+  @visibleForTesting
+  static bool needsForegroundBanner(Map<String, dynamic> data) =>
+      data['announcement_id'] == null;
 
   /// A post opens News; anything else (a personal notice, a reminder) opens
   /// the bell's list, which opens the session or post from there.

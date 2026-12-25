@@ -3,10 +3,28 @@
 --
 --  1. The switch in Profile is `profiles.notifications_enabled` (default on).
 --     Off: no pushes to that account's phones. The bell doesn't change.
+--     public.push_audience() is who can get one, for the push itself and the
+--     counts shown before sending.
 --  2. private.fill_name(): {first name} / {name} for one person, used by
 --     broadcasts.sql (Send a notification).
 
--- 1. The push trigger, now skipping switched-off accounts ------------------------
+-- 1. Who can get a push, and the push trigger ------------------------------------
+-- Accounts with the app on a phone and the switch on. The phone's own settings
+-- can still block it; the server can't see those.
+create or replace function public.push_audience()
+returns table (user_id uuid)
+language sql stable security definer
+set search_path = ''
+as $$
+  select p.id
+    from public.profiles p
+   where p.notifications_enabled is distinct from false
+     and exists (select 1 from public.device_tokens t where t.user_id = p.id)
+     and exists (select 1 from private.push_config c where c.enabled);
+$$;
+revoke all on function public.push_audience() from public, anon, authenticated;
+grant execute on function public.push_audience() to service_role;
+
 create or replace function private.push_new_notifications()
 returns trigger
 language plpgsql security definer set search_path = private, public as $$
@@ -31,9 +49,7 @@ begin
            'session_id', n.session_id)), '[]'::jsonb)
     into v_rows
     from new_rows n
-   where exists (select 1 from public.device_tokens t where t.user_id = n.user_id)
-     and not exists (select 1 from public.profiles p
-                      where p.id = n.user_id and p.notifications_enabled = false)
+   where n.user_id in (select a.user_id from public.push_audience() a)
      and not (n.kind = 'notice' and n.title = v_limited and exists (
            select 1 from private.push_cooldowns c
             where c.user_id = n.user_id and c.key = n.title

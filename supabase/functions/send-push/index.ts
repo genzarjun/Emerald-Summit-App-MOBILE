@@ -10,10 +10,12 @@
 //   FCM_SERVICE_ACCOUNT  — the Firebase service account JSON (Project settings
 //                          → Service accounts → Generate new private key)
 //
+// A push Google turns away because it's busy is tried again, up to three times.
 // A token FCM says is gone (app deleted, signed out offline) is removed from
 // device_tokens.
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { pushBody } from "../_shared/text.ts";
 
 type Note = {
   id: string;
@@ -62,7 +64,7 @@ Deno.serve(async (req) => {
     const gone: string[] = [];
     const failures: string[] = [];
     await eachLimited(jobs, CONCURRENCY, async ({ note, token }) => {
-      const res = await fetch(url, {
+      const res = await fetchAgain(url, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
@@ -101,18 +103,21 @@ function message(note: Note, token: string) {
   if (note.session_id) data.session_id = note.session_id;
   return {
     token,
-    notification: { title: note.title, body: firstParagraph(note.body) },
+    notification: { title: note.title, body: pushBody(note.body) },
     data,
     apns: { payload: { aps: { sound: "default" } } },
     android: { priority: "HIGH", notification: { sound: "default" } },
   };
 }
 
-/// Long notices (the Google Sheet one lists every problem) show only their
-/// first paragraph; the full text is in the bell.
-function firstParagraph(body: string): string {
-  const first = body.split(/\n\s*\n/).map((p) => p.trim()).find((p) => p.length > 0) ?? "";
-  return first.length > 200 ? `${first.slice(0, 199).trimEnd()}…` : first;
+/// Busy answers mean nothing was sent, so trying again can't send twice.
+async function fetchAgain(url: string, init: RequestInit): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(url, init);
+    if (attempt === 3 || ![429, 500, 502, 503].includes(res.status)) return res;
+    await res.body?.cancel();
+    await new Promise((r) => setTimeout(r, 1000 * attempt));
+  }
 }
 
 async function tokensFor(supabase: SupabaseClient, userIds: string[]) {
@@ -188,7 +193,7 @@ async function getAccessToken(account: ServiceAccount): Promise<string> {
   const sig = new Uint8Array(
     await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, enc.encode(signingInput)),
   );
-  const res = await fetch("https://oauth2.googleapis.com/token", {
+  const res = await fetchAgain("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({

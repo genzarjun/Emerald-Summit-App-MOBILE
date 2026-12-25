@@ -1,21 +1,23 @@
 // announcement-email: what the review page shows before a Summit announcement
-// is posted. How many people it reaches, the email they'll get, and a test
-// copy of it. It never posts anything or emails anyone but the caller.
+// is posted. How many people it reaches, the email and push they'll get, and a
+// test copy of the email. It never posts anything or emails anyone but the caller.
 //
 // The caller must be signed in and allowed to post to that audience
 // (announcement_reach.sql checks). POST a JSON body:
 //   { "mode": "preview" | "test", "title", "body", "discipline_id": null or id,
 //     "attachments": [{ "name", "url"? }] }
-//   preview -> { people, emails, subject, html }
+//   preview -> { people, phones, emails, subject, html, push_title, push_body }
 //   test    -> { sent_to }: one copy to the caller's own sign-in address
 //
 // The email is written by notification-email/render.ts, the same code as the
-// real one, so deploy this function too when that file changes.
+// real one, so deploy this function too when that file changes. The push reads
+// as notify_from_announcement() (notifications_setup.sql) words it.
 //
 // Secrets: RESEND_API_KEY, BUG_REPORT_FROM and BUG_REPORT_TO, as broadcast.
 // Deploy with --no-verify-jwt; it checks the session itself.
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { pushBody } from "../_shared/text.ts";
 import { renderEmail } from "../notification-email/render.ts";
 
 const CORS = {
@@ -67,18 +69,27 @@ Deno.serve(async (req) => {
       ? await admin.from("disciplines").select("name").eq("id", disciplineId).maybeSingle()
       : { data: null };
     const name = profile?.full_name?.trim() || null;
+    // As announcement_author_from_profile() names the poster.
+    const author = name ?? (profile?.role === "admin" ? "Summit Admin" : "Summit Volunteer");
+    const where = disciplineId && (discipline?.name ?? disciplineId);
     const email = renderEmail([{
       kind: "post",
       title,
       body: text,
-      // As announcement_author_from_profile() names the poster.
-      author: name ?? (profile?.role === "admin" ? "Summit Admin" : "Summit Volunteer"),
-      discipline: disciplineId && (discipline?.name ?? disciplineId),
+      author,
+      discipline: where,
       attachments: files(body.attachments, url),
     }], name);
 
     if (body.mode === "preview") {
-      return json({ ok: true, people: reach.people, emails: reach.emails, subject: email.subject, html: email.html });
+      return json({
+        ok: true,
+        ...reach,
+        subject: email.subject,
+        html: email.html,
+        push_title: `${author} posted to ${where ?? "everyone"}`,
+        push_body: pushBody(title),
+      });
     }
     await refuseTestAccount(admin, user.email);
     await send(user.email, email);

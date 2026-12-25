@@ -786,7 +786,9 @@ permissions, rooms, session assignments, and attendance). Run these in order,
 85. `supabase/push_switch.sql`: **the Push notifications switch, and names in
     messages** (Dec 20, 2026). The push trigger now skips accounts with
     `profiles.notifications_enabled = false` (the Profile switch). Adds
-    `private.fill_name` (`{first name}` / `{name}`), which step 91 uses. Run
+    `private.fill_name` (`{first name}` / `{name}`), which step 91 uses, and
+    `push_audience()`: who can get a push, for the push itself and every count
+    shown before sending (Dec 24, 2026; steps 91 and 96 need it). Run
     after step 84. Safe to re-run. *(Run on the live database Dec 20, 2026 as
     `push_switch_and_sheet.sql`, which also had pushes from a Google Sheet;
     step 94 took those out.)*
@@ -909,7 +911,9 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     `_shared/email.ts` changes, so the preview stays the real email. Safe to
     re-run. *(In an undone transaction on the live database the count matched
     the notes and emails really queued, for Everyone and each discipline, and
-    people who can't post there were refused. Run and deployed Dec 24, 2026.)*
+    people who can't post there were refused. Run and deployed Dec 24, 2026;
+    with steps 85 and 91 again that day for the push counts, checked the same
+    way against the pushes really queued.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',

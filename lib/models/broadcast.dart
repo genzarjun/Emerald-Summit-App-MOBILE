@@ -90,7 +90,8 @@ class BroadcastRecord {
   /// "Emailed 99 people. 2 failed."
   String get summary => [
     if (subject != null) 'Emailed $sent ${sent == 1 ? 'person' : 'people'}.',
-    if (pushTitle != null) 'Push to ${pushCount ?? 0}.',
+    if (pushTitle != null)
+      'Push sent to ${pushCount ?? 0} ${pushCount == 1 ? 'person' : 'people'}.',
     if (waiting > 0) '$waiting still waiting.',
     if (failed > 0) '$failed failed.',
     if (unsure > 0) '$unsure may not have arrived.',
@@ -102,11 +103,17 @@ class BroadcastStatus {
   const BroadcastStatus({
     required this.emailCount,
     required this.pushEnabled,
+    this.pushCount = 0,
+    this.bellCount = 0,
     this.history = const [],
   });
 
   final int emailCount;
   final bool pushEnabled;
+
+  /// Who gets a push on their phone, and who sees it in the bell.
+  final int pushCount;
+  final int bellCount;
   final List<BroadcastRecord> history;
 }
 
@@ -241,22 +248,33 @@ String pushPreviewBody(String body) {
       .split(RegExp(r'\n\s*\n'))
       .map((p) => p.trim())
       .firstWhere((p) => p.isNotEmpty, orElse: () => '');
-  return first.length > 200 ? '${first.substring(0, 199).trimRight()}…' : first;
+  // By whole characters, so an emoji is never cut in half.
+  final chars = first.runes;
+  return chars.length > 200
+      ? '${String.fromCharCodes(chars.take(199)).trimRight()}…'
+      : first;
 }
 
 /// What posting an announcement would do, for the page that comes before it
-/// (the announcement-email function): [people] get it in the app, [emails] of
-/// them by email, which reads as [subject] and [html].
+/// (the announcement-email function): [people] get it in the app, [phones] of
+/// them as a push ([pushTitle], [pushBody]) and [emails] by email ([subject],
+/// [html]).
 class AnnouncementReview {
   const AnnouncementReview({
     required this.people,
     required this.emails,
+    this.phones = 0,
     this.subject = '',
     this.html = '',
+    this.pushTitle = '',
+    this.pushBody = '',
   });
 
   final int people;
   final int emails;
+  final int phones;
   final String subject;
   final String html;
+  final String pushTitle;
+  final String pushBody;
 }

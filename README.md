@@ -384,8 +384,9 @@ stays put on Ask Archie and for screen-reader users.
   live backend. **Review before posting** (Dec 24, 2026,
   [announcement_review_screen.dart](lib/screens/announcement_review_screen.dart);
   same on the website): every new post goes through a page that says how many
-  people it emails and how many see it in the app, and shows the email itself,
-  with **Email me a test** (to yourself only), and the post. It can't be posted
+  people it emails, how many get a push and how many see it in the app, and
+  shows the push and the email as they'll arrive, with **Email me a test** (to
+  yourself only), and the post. It can't be posted
   until the count has loaded, and a post to Everyone also needs its subject
   typed out, like Send a notification. The
   [announcement-email](supabase/functions/announcement-email/index.ts) Edge
@@ -487,7 +488,10 @@ stays put on Ask Archie and for screen-reader users.
     email design. An Unsubscribe line is added at the bottom, unless the HTML
     has its own link to `{unsubscribe}`. Images need a public `https://` address.
   - **Push.** A title and a message, plain text and emoji only: phones don't
-    draw HTML in a push. The preview updates as you type.
+    draw HTML in a push. The preview updates as you type, and the page
+    before sending says how many people get it on their phone and how many only
+    in the bell. **Sent** counts phones too. With the app open it shows as the
+    in-app banner (from the next app build; before that, only in the bell).
     **On since Dec 23, 2026** (no send made yet); the `BROADCAST_PUSH` secret
     is the switch, and anything but `on` stops pushes from this page. A push
     also leaves a note in each person's bell, and only reaches phones that have

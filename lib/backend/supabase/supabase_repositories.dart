@@ -501,8 +501,11 @@ class SupabaseAnnouncementsRepository implements AnnouncementsRepository {
     return AnnouncementReview(
       people: (res['people'] as num).toInt(),
       emails: (res['emails'] as num).toInt(),
+      phones: (res['phones'] as num).toInt(),
       subject: res['subject'] as String,
       html: res['html'] as String,
+      pushTitle: res['push_title'] as String,
+      pushBody: res['push_body'] as String,
     );
   }
 
@@ -1627,6 +1630,8 @@ class SupabaseBroadcastsRepository implements BroadcastsRepository {
     return BroadcastStatus(
       emailCount: (res['email_count'] as num).toInt(),
       pushEnabled: res['push_enabled'] == true,
+      pushCount: (res['push_count'] as num).toInt(),
+      bellCount: (res['bell_count'] as num).toInt(),
       history: [
         for (final r in res['history'] as List)
           BroadcastRecord.fromMap((r as Map).cast<String, dynamic>()),

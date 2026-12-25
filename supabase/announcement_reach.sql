@@ -4,8 +4,9 @@
 -- through the announcement-email function).
 --
 -- The rules must stay the same as the real send:
---   people: who gets a bell note (and a push), notify_from_announcement() in
+--   people: who gets a bell note, notify_from_announcement() in
 --           notifications_setup.sql
+--   phones: those of them who get a push, push_audience() in push_switch.sql
 --   emails: those of them who can be emailed, notification_email_audience()
 --           and the off/test/on switch in notification_emails.sql
 -- Whoever posts gets neither, so they aren't counted. Only people who may post
@@ -44,6 +45,8 @@ begin
   )
   select json_build_object(
            'people', (select count(*) from reached),
+           'phones', (select count(*) from reached r
+                       where r.id in (select a.user_id from public.push_audience() a)),
            'emails', (select count(*)
                         from reached r
                         join public.notification_email_audience() a on a.user_id = r.id

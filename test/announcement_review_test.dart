@@ -15,6 +15,7 @@ class _Fake implements AnnouncementsRepository {
   final asked = <String?>[];
   final tests = <String>[];
   bool failReach = false;
+  int phones = 7;
 
   @override
   Future<AnnouncementReview> review({
@@ -28,6 +29,9 @@ class _Fake implements AnnouncementsRepository {
     return AnnouncementReview(
       people: 118,
       emails: 104,
+      phones: phones,
+      pushTitle: 'Priya Shah posted to everyone',
+      pushBody: title,
       subject: title,
       html: '<p>$body</p>',
     );
@@ -118,12 +122,23 @@ void main() {
       expect(fake.asked, [null]);
       expect(find.text('This will email 104 people'), findsOneWidget);
       expect(find.textContaining('118 people will see it'), findsOneWidget);
+      expect(
+        find.textContaining('7 people will get a phone notification'),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(PushPreview),
+          matching: find.text('Priya Shah posted to everyone'),
+        ),
+        findsOneWidget,
+      );
       expect(find.textContaining('edit or delete'), findsOneWidget);
       await tester.scrollUntilVisible(
-      find.text('Use the main entrance.'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+        find.text('Use the main entrance.'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(fake.posted, isEmpty);
 
       await tester.tap(find.text('Post to everyone'));
@@ -162,6 +177,15 @@ void main() {
     expect(fake.tests, ['Doors open at 9!: Use the main entrance.']);
     expect(find.text('Test sent to me@x.org'), findsOneWidget);
     expect(fake.posted, isEmpty);
+  });
+
+  testWidgets('says so when no phone would get it', (tester) async {
+    fake.phones = 0;
+    await compose(tester, admin());
+    expect(
+      find.textContaining("won't send a phone notification to anyone"),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Keep editing posts nothing and keeps the words', (tester) async {
