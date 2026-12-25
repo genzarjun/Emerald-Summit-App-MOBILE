@@ -559,8 +559,8 @@ stays put on Ask Archie and for screen-reader users.
   no browser push. Uses FCM tokens (`getToken`), deprecated in
   firebase_messaging 17 for Installation IDs; moving needs a native opt-in and
   a different send target.
-- **Emails that go with the bell** (Dec 24, 2026; **in test mode: only
-  Arjun's account gets them** until the switch below is set to `on`). In the
+- **Emails that go with the bell** (Dec 24, 2026; **on for everyone**
+  since that day). In the
   Summit's email design, and never to a test account or an unconfirmed address.
   All of them are essential: they have no Unsubscribe and go out even with
   Email updates off (see **Email design** for the risk with Summit announcements).

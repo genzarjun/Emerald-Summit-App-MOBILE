@@ -897,8 +897,9 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     broadcasts were left out, and the schedule was queued only from 6 to 7 PM
     the night before, for the 48 people with one. Run on the live database and
     deployed Dec 24, 2026, **in test mode for one account**; the version with
-    no Unsubscribe and the foundation's address went live the same day, still in
-    test mode, with a sample of each kind sent to that account for approval.)*
+    no Unsubscribe and the foundation's address went live the same day, and
+    after the organizer approved a sample of each kind it was turned **on for
+    everyone**.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
