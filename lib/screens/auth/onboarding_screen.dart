@@ -124,11 +124,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
+  /// This role's questions, with a parent's details for an 8th grader.
+  List<ProfileField> get _asked =>
+      askedFields(_role.onboardingFields, _fieldControllers['grade']?.text);
+
   /// Ensures there's a controller for each field the current role asks for,
   /// seeded from any previously-entered detail.
   void _syncFieldControllers() {
     final existing = appState.profile?.details ?? const {};
-    for (final field in _role.onboardingFields) {
+    for (final field in [..._role.onboardingFields, ...parentFields]) {
       _fieldControllers.putIfAbsent(
         field.key,
         () => TextEditingController(text: (existing[field.key] ?? '') as String),
@@ -195,10 +199,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _finish() async {
     // Validate required role fields.
-    for (final field in _role.onboardingFields) {
+    for (final field in _asked) {
       if (field.required &&
           (_fieldControllers[field.key]?.text.trim().isEmpty ?? true)) {
         setState(() => _error = '${field.label} is required.');
+        return;
+      }
+      final problem = field.parentProblem(_fieldControllers[field.key]!.text);
+      if (problem != null) {
+        setState(() => _error = problem);
         return;
       }
     }
@@ -210,7 +219,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     final user = authService.currentUser;
     final details = <String, dynamic>{
-      for (final field in _role.onboardingFields)
+      for (final field in _asked)
         if ((_fieldControllers[field.key]?.text.trim() ?? '').isNotEmpty)
           field.key: _fieldControllers[field.key]!.text.trim(),
     };
@@ -475,7 +484,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   // ---- Step 2: role-specific details ---------------------------------------
   Widget _stepTwo(BuildContext context) {
     final theme = Theme.of(context);
-    final fields = _role.onboardingFields;
+    final fields = _asked;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -511,6 +520,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           if (field.gradePicker)
             GradePicker(
               key: ValueKey('grade-${_role.id}'),
+              onPicked: () => setState(() {}),
               field: field,
               controller: _fieldControllers[field.key]!,
               enabled: !_busy,

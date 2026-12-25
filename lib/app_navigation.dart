@@ -14,6 +14,11 @@ const int kDiscoverTabIndex = 2;
 const int kNewsTabIndex = 3;
 const int kArchieTabIndex = 4;
 
+/// Shows the Ask Archie tab and its chat. While false there is no Archie tab
+/// at all. To turn it on, switch the server on too (`ARCHIE_ENABLED`): follow
+/// the README's "Archie chat" steps first.
+const bool kArchieChatEnabled = false;
+
 /// Opens the bell's Notifications list from code outside the widget tree (the
 /// in-app banner for a personal notice). [RootNav] sets it; null before then.
 VoidCallback? openNotifications;

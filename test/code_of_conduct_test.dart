@@ -85,6 +85,7 @@ void main() {
     // The photo question is asked once, as the radio, not again in the window.
     expect(find.text(codeOfConduct.mediaChoice!.grant), findsOneWidget);
     expect(find.textContaining('___'), findsNothing);
+    expect(find.text(ageNote, skipOffstage: false), findsOneWidget);
     final button = find.widgetWithText(FilledButton, 'Agree and continue');
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
 

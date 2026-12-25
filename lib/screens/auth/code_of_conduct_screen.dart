@@ -69,6 +69,7 @@ class _CodeOfConductScreenState extends State<CodeOfConductScreen> {
                   SignUpProgressBar(
                     role: appState.profile?.role ?? SummitRole.participant,
                     stage: SignUpStage.agreement,
+                    grade: appState.profile?.details['grade']?.toString(),
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -137,6 +138,13 @@ class _CodeOfConductScreenState extends State<CodeOfConductScreen> {
                     ),
                   ),
                 ],
+                const SizedBox(height: 12),
+                Text(
+                  ageNote,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: ready && !_busy ? _continue : null,

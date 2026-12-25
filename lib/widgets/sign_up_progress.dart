@@ -7,17 +7,18 @@ enum SignUpStage { questions, agreement, beamentor, tracks }
 
 /// Steps done and steps in all for a new account. [question] is how many of
 /// Archie's questions are answered so far; [askRole] is true when Archie also
-/// asks for the role.
+/// asks for the role. An 8th [grade] adds the parent questions.
 ({int done, int total}) signUpProgress(
   SummitRole role,
   SignUpStage stage, {
   int question = 0,
+  String? grade,
   bool askRole = false,
 }) {
   final expert = role == SummitRole.expert;
   // The name, the role's questions, and an expert's headshot.
   final questions =
-      1 + (askRole ? 1 : 0) + role.onboardingFields.length + (expert ? 1 : 0);
+      1 + (askRole ? 1 : 0) + askedFields(role.onboardingFields, grade).length + (expert ? 1 : 0);
   final after = [
     SignUpStage.agreement,
     if (expert) SignUpStage.beamentor,
@@ -41,17 +42,25 @@ class SignUpProgressBar extends StatelessWidget {
     required this.role,
     required this.stage,
     this.question = 0,
+    this.grade,
     this.askRole = false,
   });
 
   final SummitRole role;
   final SignUpStage stage;
   final int question;
+  final String? grade;
   final bool askRole;
 
   @override
   Widget build(BuildContext context) {
-    final p = signUpProgress(role, stage, question: question, askRole: askRole);
+    final p = signUpProgress(
+      role,
+      stage,
+      question: question,
+      askRole: askRole,
+      grade: grade,
+    );
     return TweenAnimationBuilder<double>(
       tween: Tween(end: p.done / p.total),
       duration: const Duration(milliseconds: 420),

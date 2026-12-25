@@ -56,6 +56,13 @@ class ArchieQuestions {
     'school_spectator':
         "Which school is your student at? If you're a student, pick your own.",
     'grade': 'What grade are you in?',
+    'parent_name':
+        "Since you're in 8th grade, we need a parent or guardian's details. "
+        'What is their full name?',
+    'parent_phone':
+        "What's their mobile number? Organizers use it to reach them about "
+        'you.',
+    'parent_email': "What's their email address?",
     'phone_required':
         "What's your mobile number? Organizers use it on Summit day.",
     'phone_optional': 'Want to add a mobile number? It is optional.',

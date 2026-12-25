@@ -19,11 +19,15 @@ class GradePicker extends StatefulWidget {
     required this.field,
     required this.controller,
     this.enabled = true,
+    this.onPicked,
   });
 
   final ProfileField field;
   final TextEditingController controller;
   final bool enabled;
+
+  /// After a pick: 8th grade adds the parent questions.
+  final VoidCallback? onPicked;
 
   @override
   State<GradePicker> createState() => _GradePickerState();
@@ -53,6 +57,7 @@ class _GradePickerState extends State<GradePicker> {
           ? (v) {
               setState(() => _choice = v);
               widget.controller.text = v ?? '';
+              widget.onPicked?.call();
             }
           : null,
       decoration: InputDecoration(

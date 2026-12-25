@@ -914,6 +914,10 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     people who can't post there were refused. Run and deployed Dec 24, 2026;
     with steps 85 and 91 again that day for the push counts, checked the same
     way against the pushes really queued.)*
+97. `supabase/eighth_grade_parents.sql`: **an 8th grader's parent details stay out
+    of bug reports** (Dec 24, 2026). Run it before the website or an app build
+    asks for them. Then run step 93's `archie_questions.sql` again, which only adds
+    the three new parent questions. Safe to re-run. *(Both run on the live database Dec 24, 2026.)*
 98. `supabase/notification_log.sql`: **every bell note, push and email in one
     table** (Dec 24, 2026), `notification_log`, for debugging; the README's
     **Every message in one table** says what's in it. Adds triggers on
@@ -1259,6 +1263,51 @@ calls fail quietly. To pause every push:
 `update private.push_config set enabled = false;`. The function's logs show
 how many pushes went out, failed, or hit a token FCM no longer knows (those
 rows are deleted). Test on a real iPhone from a TestFlight build.
+
+## 3f. Sign in with Apple (`apple-revoke`)
+
+*Not set up yet.* The app's half is built; the button shows only in a build
+with `"APPLE_SIGN_IN": true`.
+
+1. **Apple Developer → Identifiers → `org.ehsacademics.summit`:** tick **Sign
+   In with Apple** and save.
+2. **Apple Developer → Keys → +:** tick **Sign In with Apple**, choose that app
+   and download the `.p8` file. Apple lets you download it once. Keep it out of
+   git and chat.
+3. **Supabase → Authentication → Sign In / Providers → Apple:** turn it on and
+   put `org.ehsacademics.summit` in **Client IDs**. The secret stays empty; it
+   is only for Apple sign-in on a website.
+4. The function that ends Apple's connection when an account is deleted:
+
+   ```bash
+   supabase secrets set APPLE_KEY_ID=<the key's ID>
+   supabase secrets set APPLE_PRIVATE_KEY="$(cat <AuthKey file>.p8)"
+   supabase functions deploy apple-revoke --no-verify-jwt   # it checks the session itself
+   ```
+
+5. **Apple Developer → Services → Sign in with Apple for Email Communication:**
+   add the domain `ehsacademics.org` and the sender `app@ehsacademics.org`.
+   Without this, sign-in codes and Summit announcements never reach people who
+   hide their email.
+
+Then on a real iPhone: sign in with Hide My Email, get a code on the website
+with the address shown in Profile, and delete the account. The app should be
+gone from Settings → your name → Sign in with Apple.
+
+## 3g. The App Store reviewer's account
+
+Apple's reviewers can't open an emailed code. `app-review@ehsacademics.org`
+(`appReviewEmail` in `supabase_config.dart`) gets a password box in every
+build. It is a plain participant with its own password, through Supabase's
+password sign-in; it is not the shared test-account password and does not use
+`DEV_LOGIN`. It is on `test_accounts`, so metrics, rosters and emails skip it.
+
+```bash
+python3 tool/create_review_account.py
+```
+
+This makes the account, or gives it a new password, and writes that to the
+gitignored `env.review.json`. Run it again before each submission.
 
 ## 4. Verify Realtime
 Dashboard → Database → Replication → ensure `announcements` is in the

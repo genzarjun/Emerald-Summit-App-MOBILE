@@ -23,4 +23,18 @@ void main() {
       }
     });
   }
+
+  test("an 8th grader's parent questions count too", () {
+    const role = SummitRole.participant;
+    final steps = [
+      for (var i = 0; i < 7; i++)
+        signUpProgress(role, SignUpStage.questions, question: i, grade: '8'),
+      signUpProgress(role, SignUpStage.agreement, grade: '8'),
+      signUpProgress(role, SignUpStage.tracks, grade: '8'),
+    ];
+    for (var i = 0; i < steps.length; i++) {
+      expect(steps[i].done, i);
+      expect(steps[i].total, steps.length);
+    }
+  });
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart'
+    show SignInWithAppleButton, SignInWithAppleButtonStyle;
 
 import '../../app_state.dart';
 import '../../backend/backend.dart';
@@ -74,9 +76,37 @@ class _SignInScreenState extends State<SignInScreen> {
 
   bool get _isOrganizer => widget.role == SummitRole.admin;
 
-  /// Google or LinkedIn is on offer here.
+  /// Apple, Google or LinkedIn is on offer here.
   bool get _hasOtherSignIn =>
-      authService.supportsGoogleSignIn || _offerLinkedIn;
+      _offerApple || authService.supportsGoogleSignIn || _offerLinkedIn;
+
+  /// Wherever Google or LinkedIn shows on an iPhone, Apple does too.
+  bool get _offerApple {
+    final auth = authService;
+    return auth is AppleSignIn && auth.supportsAppleSignIn;
+  }
+
+  Future<void> _signInWithApple() async {
+    final auth = authService;
+    if (auth is! AppleSignIn) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await auth.signInWithApple();
+      // Signed in: the auth gate moves on. Dismissed: usable again.
+      if (mounted && !auth.isSignedIn) setState(() => _busy = false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is AuthFailure
+            ? e.message
+            : 'Could not sign in with Apple. Please try again.';
+        _busy = false;
+      });
+    }
+  }
 
   /// The email box (and its code) shows. Organizer sign in and the no-role
   /// screen always keep it, and so does any screen with nothing else to offer.
@@ -294,6 +324,7 @@ class _SignInScreenState extends State<SignInScreen> {
           ? null
           : AppBar(
               backgroundColor: theme.scaffoldBackgroundColor,
+              foregroundColor: theme.colorScheme.onSurface,
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
                 tooltip: 'Back',
@@ -423,18 +454,21 @@ class _SignInScreenState extends State<SignInScreen> {
     }
     if (_isOrganizer) return 'For Summit organizers and test accounts.';
     if (!_showEmailCode) {
-      final services = _offerLinkedIn && authService.supportsGoogleSignIn
-          ? 'LinkedIn or Google'
-          : _offerLinkedIn
-          ? 'LinkedIn'
-          : 'Google';
+      final names = [
+        if (_offerApple) 'Apple',
+        if (_offerLinkedIn) 'LinkedIn',
+        if (authService.supportsGoogleSignIn) 'Google',
+      ];
+      final services = names.length < 2
+          ? names.join()
+          : '${names.sublist(0, names.length - 1).join(', ')} or ${names.last}';
       return _signingUp
           ? 'Continue with $services, then tell us a bit about yourself.'
           : 'Continue with $services, using the email on your account.';
     }
     return _signingUp
-        ? 'Continue with Google or your email, then tell us a bit about '
-              'yourself.'
+        ? 'Continue with ${_offerApple ? 'Apple, ' : ''}Google or your email, '
+              'then tell us a bit about yourself.'
         : 'Use the email on your account. No password needed.';
   }
 
@@ -485,6 +519,29 @@ class _SignInScreenState extends State<SignInScreen> {
               ],
             ),
             const SizedBox(height: 20),
+          ],
+          if (_offerApple) ...[
+            SignInWithAppleButton(
+              text: 'Continue with Apple',
+              onPressed: _busy ? null : _signInWithApple,
+              style: theme.brightness == Brightness.dark
+                  ? SignInWithAppleButtonStyle.white
+                  : SignInWithAppleButtonStyle.black,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            // Their email is checked against the list, so a hidden one fails.
+            if (widget.role?.isGated ?? false) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Choose Share My Email. A hidden email will not match the '
+                'list of ${_isOrganizer ? 'organizers' : 'volunteers'}.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
           ],
           if (_offerLinkedIn) ...[
             FilledButton.icon(

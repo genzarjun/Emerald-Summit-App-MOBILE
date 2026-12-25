@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 // Hide Supabase's own AuthUser so our backend-neutral AuthUser is unambiguous.
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 
@@ -13,7 +14,7 @@ import 'supabase_config.dart';
 /// Supabase implementation of [AuthService] (passwordless email OTP). Maps
 /// Supabase's [AuthException] onto the neutral [AuthFailure] so callers never
 /// see a backend-specific error type.
-class SupabaseAuthService implements LinkedInSignIn {
+class SupabaseAuthService implements LinkedInSignIn, AppleSignIn {
   SupabaseAuthService(this._client);
 
   final SupabaseClient _client;
@@ -40,12 +41,18 @@ class SupabaseAuthService implements LinkedInSignIn {
         : AuthUser(
             id: u.id,
             email: u.email,
-            name: signInName(
-              u.userMetadata,
-              u.identities?.map((i) => i.identityData),
-            ),
+            name:
+                signInName(
+                  u.userMetadata,
+                  u.identities?.map((i) => i.identityData),
+                ) ??
+                _appleName,
           );
   }
+
+  /// The name Apple just gave. Apple sends it only the first time, and not in
+  /// the token, so it is kept here until it's saved on the account.
+  String? _appleName;
 
   /// The person's name from the account's metadata, else from any sign-in
   /// connected to it: someone who first used an emailed code and later
@@ -106,6 +113,7 @@ class SupabaseAuthService implements LinkedInSignIn {
 
   @override
   Future<bool> isTestAccount(String email) async {
+    if (_isAppReview(email)) return true;
     // First guard: only ever ask in a build explicitly flagged for it.
     if (!SupabaseConfig.devLoginEnabled) return false;
     try {
@@ -126,6 +134,17 @@ class SupabaseAuthService implements LinkedInSignIn {
     required String email,
     required String password,
   }) async {
+    if (_isAppReview(email)) {
+      try {
+        await _client.auth.signInWithPassword(
+          email: SupabaseConfig.appReviewEmail,
+          password: password,
+        );
+        return;
+      } on AuthException {
+        throw const AuthFailure('Wrong email or password.');
+      }
+    }
     // First guard: only ever attempt this in a build explicitly flagged for it.
     if (!SupabaseConfig.devLoginEnabled) {
       throw const AuthFailure('Test accounts are off in this build.');
@@ -162,6 +181,80 @@ class SupabaseAuthService implements LinkedInSignIn {
       await _client.auth.verifyOTP(type: type, email: e, token: otp);
     } on AuthException catch (ex) {
       throw AuthFailure(ex.message);
+    }
+  }
+
+  static bool _isAppReview(String email) =>
+      email.trim().toLowerCase() == SupabaseConfig.appReviewEmail;
+
+  @override
+  bool get supportsAppleSignIn =>
+      SupabaseConfig.appleSignInEnabled &&
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.iOS;
+
+  @override
+  Future<void> signInWithApple() async {
+    // Apple puts the hash in its token; Supabase hashes the raw value and
+    // compares, so a stolen token can't be used for another sign-in.
+    final rawNonce = _generateNonce();
+    try {
+      final apple = await SignInWithApple.getAppleIDCredential(
+        scopes: const [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: sha256.convert(utf8.encode(rawNonce)).toString(),
+      );
+      final idToken = apple.identityToken;
+      if (idToken == null) {
+        throw const AuthFailure('Apple sign-in failed. Please try again.');
+      }
+      final name = '${apple.givenName ?? ''} ${apple.familyName ?? ''}'.trim();
+      _appleName = name.isEmpty ? null : name;
+      await _client.auth.signInWithIdToken(
+        provider: OAuthProvider.apple,
+        idToken: idToken,
+        nonce: rawNonce,
+      );
+      if (name.isNotEmpty) {
+        try {
+          await _client.auth.updateUser(
+            UserAttributes(data: {'full_name': name}),
+          );
+        } catch (_) {
+          // Still filled in on this phone; they can type it anywhere else.
+        }
+      }
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) return;
+      throw const AuthFailure('Apple sign-in did not work. Please try again.');
+    } on SignInWithAppleException {
+      throw const AuthFailure('Apple sign-in did not work. Please try again.');
+    } on AuthException catch (e) {
+      throw AuthFailure(e.message);
+    }
+  }
+
+  @override
+  bool get hasAppleSignIn =>
+      _client.auth.currentUser?.identities?.any((i) => i.provider == 'apple') ??
+      false;
+
+  @override
+  Future<void> disconnectApple() async {
+    if (!supportsAppleSignIn || !hasAppleSignIn) return;
+    try {
+      final apple = await SignInWithApple.getAppleIDCredential(
+        scopes: const [],
+      );
+      // apple-revoke swaps this one-time code for a token and revokes it.
+      await _client.functions.invoke(
+        'apple-revoke',
+        body: {'code': apple.authorizationCode},
+      );
+    } catch (_) {
+      // They can also remove it in Settings > Apple Account.
     }
   }
 
@@ -268,5 +361,8 @@ class SupabaseAuthService implements LinkedInSignIn {
   }
 
   @override
-  Future<void> signOut() => _client.auth.signOut();
+  Future<void> signOut() {
+    _appleName = null;
+    return _client.auth.signOut();
+  }
 }

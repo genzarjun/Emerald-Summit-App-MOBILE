@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'metrics.dart' show gradeLabel;
+
 /// The roles a Summit account can hold. Picked during sign-up; drives which
 /// onboarding fields we collect and which management privileges the user gets.
 /// Stored as `profiles.role` (the enum `name`, e.g. "volunteer").
@@ -109,6 +111,19 @@ class ProfileField {
   /// as "8" to "12".
   final bool gradePicker;
 
+  /// Why [value] can't be right for a parent's number or email, or null.
+  String? parentProblem(String value) {
+    final v = value.trim();
+    if (key == 'parent_phone' && v.length != 10) {
+      return "Enter your parent or guardian's 10-digit mobile number.";
+    }
+    if (key == 'parent_email' &&
+        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v)) {
+      return "Enter your parent or guardian's email address.";
+    }
+    return null;
+  }
+
   /// True for a mobile number field.
   bool get isPhone => keyboardType == TextInputType.phone;
 
@@ -130,6 +145,45 @@ class ProfileField {
     LengthLimitingTextInputFormatter(10),
   ];
 }
+
+const _parentNote =
+    'Only Summit organizers and the volunteers running your tracks can see it.';
+
+/// Asked right after the grade when a participant is in 8th grade.
+const parentFields = [
+  ProfileField(
+    key: 'parent_name',
+    label: "Parent or guardian's name",
+    required: true,
+    hint: 'Their full name',
+    helper: _parentNote,
+  ),
+  ProfileField(
+    key: 'parent_phone',
+    label: "Parent or guardian's mobile number",
+    required: true,
+    hint: 'e.g. 9255550100',
+    helper: _parentNote,
+    keyboardType: TextInputType.phone,
+  ),
+  ProfileField(
+    key: 'parent_email',
+    label: "Parent or guardian's email",
+    required: true,
+    hint: 'e.g. parent@example.com',
+    helper: _parentNote,
+    keyboardType: TextInputType.emailAddress,
+  ),
+];
+
+/// [fields], plus [parentFields] after the grade when the [grade] given is
+/// 8th. Website: `askedFields` in `src/models/profileFields.ts`.
+List<ProfileField> askedFields(List<ProfileField> fields, String? grade) => [
+  for (final f in fields) ...[
+    f,
+    if (f.gradePicker && gradeLabel(grade) == '8') ...parentFields,
+  ],
+];
 
 extension SummitRoleX on SummitRole {
   /// Value stored in the database.

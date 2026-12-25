@@ -53,18 +53,18 @@ void main() {
 
   testWidgets('must be accepted, and saves when', (tester) async {
     await pump(tester);
-    expect(find.text('Before you go on'), findsOneWidget);
-    expect(find.text('Sign out'), findsOneWidget);
+    expect(find.text('Our Privacy Policy'), findsOneWidget);
+    expect(find.text('Sign out'), findsNothing);
 
     // Neither a tap outside nor Android's back button closes it.
     await tester.tapAt(const Offset(5, 5));
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Before you go on'), findsOneWidget);
+    expect(find.text('Our Privacy Policy'), findsOneWidget);
 
-    await tester.tap(find.text('I agree'));
+    await tester.tap(find.text('Agree and continue'));
     await tester.pumpAndSettle();
-    expect(find.text('Before you go on'), findsNothing);
+    expect(find.text('Our Privacy Policy'), findsNothing);
     // The website saves the same key.
     expect(privacyAgreementKey, 'privacy_agreed_2026_12_23');
     expect(
@@ -76,19 +76,19 @@ void main() {
   testWidgets('not asked again after agreeing on the website', (tester) async {
     account.server[privacyAgreementKey] = '2026-12-24T00:00:00Z';
     await pump(tester);
-    expect(find.text('Before you go on'), findsNothing);
+    expect(find.text('Our Privacy Policy'), findsNothing);
   });
 
   testWidgets('a bad connection does not lock anyone out', (tester) async {
     account.offline = true;
     await pump(tester);
-    expect(find.text('Before you go on'), findsNothing);
+    expect(find.text('Our Privacy Policy'), findsNothing);
     expect(find.text('The app'), findsOneWidget);
   });
 
   testWidgets('not asked while the policy is a draft', (tester) async {
     await pump(tester, published: false);
-    expect(find.text('Before you go on'), findsNothing);
+    expect(find.text('Our Privacy Policy'), findsNothing);
   });
 
   testWidgets('fits a small phone with large text', (tester) async {
@@ -99,6 +99,6 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pump(tester);
     expect(tester.takeException(), isNull);
-    expect(find.text('I agree'), findsOneWidget);
+    expect(find.text('Agree and continue'), findsOneWidget);
   });
 }

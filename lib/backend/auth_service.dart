@@ -88,6 +88,30 @@ abstract interface class AuthService {
   Future<void> signOut();
 }
 
+/// Sign in with Apple. Optional, like [LinkedInSignIn]: screens check
+/// `authService is AppleSignIn`. Apple asks for it in an app that offers
+/// Google or LinkedIn, because it lets people hide their email.
+abstract interface class AppleSignIn implements AuthService {
+  /// Whether it is set up and this is an iPhone or iPad.
+  bool get supportsAppleSignIn;
+
+  /// Shows Apple's sheet. Dismissing it is a silent no-op, like Google's.
+  /// Throws [AuthFailure] with a user-safe message on failure.
+  Future<void> signInWithApple();
+
+  /// Whether this account has used Apple to sign in.
+  bool get hasAppleSignIn;
+
+  /// Before an account is deleted: ends Apple's record of the connection, as
+  /// Apple requires. Shows Apple's sheet once more. Never throws; deleting
+  /// the account goes on either way.
+  Future<void> disconnectApple();
+}
+
+/// Whether [email] is one Apple made to hide the person's real address.
+bool isAppleRelayEmail(String email) =>
+    email.trim().toLowerCase().endsWith('@privaterelay.appleid.com');
+
 /// Sign-in through LinkedIn in the browser. Optional: only some backends
 /// offer it, so screens check `authService is LinkedInSignIn`.
 abstract interface class LinkedInSignIn implements AuthService {

@@ -1,7 +1,7 @@
 # Emerald Summit '27
 
 The companion app for **Emerald Summit '27** — the Tri-Valley's student-run
-STEAM summit at Emerald High, Dublin CA (Saturday, January 23, 2027). This repo is the
+STEAM+ Summit at Emerald High, Dublin CA (Saturday, January 23, 2027). This repo is the
 production app: Flutter, for iOS and Android.
 
 **Website (separate project, on this backend).** The Emerald Summit website
@@ -60,7 +60,8 @@ that track.
 > [EMAIL_TEMPLATE.html](EMAIL_TEMPLATE.html) and follow **Email design** below.
 
 ## What's implemented
-Five-tab app (**Home · Schedule · Discover · News · Archie**) matching the
+Four-tab app (**Home · Schedule · Discover · News**, plus **Archie** once its
+chat is on) matching the
 spec's core participant features. **Profile is reached from the avatar in the
 Home header** (Uber-style), not a bottom-bar tab.
 
@@ -464,11 +465,14 @@ stays put on Ask Archie and for screen-reader users.
   essential part of the app. The Unsubscribe link in the optional emails turns
   it off too. How the emails are sent:
   [ONE_TIME_EMAILS.md](ONE_TIME_EMAILS.md).
-- **Agreement popup** (app and website; **off until the privacy policy is
-  published**). Once `kPrivacyPolicyPublished` in
-  [people.dart](lib/models/people.dart) is `true`, everyone signed in must press
-  **I agree** (to the policy, and to emails and notifications about their
-  account, tracks and Summit announcements) or sign out before using the app.
+- **Agreement popup** (app and website; on since Dec 24,
+  2026, when EAF approved the privacy policy; the app's needs the next build).
+  While `kPrivacyPolicyPublished` in
+  [people.dart](lib/models/people.dart) is `true`, everyone signed in sees a
+  short, friendly note titled "Our Privacy Policy" with a link to it and one
+  button, **Agree and continue** (to the policy, and to emails and notifications
+  about their account, tracks and Summit announcements). There is no Sign out
+  or X, by the organizer's choice: nothing that scares people into leaving.
   The answer is saved on the account under `privacyAgreementKey`, which is named
   for the policy's date and shared with the website, so people are asked once
   across both. A new date asks everyone again; change it in both places. With no
@@ -1032,6 +1036,25 @@ primary-colored.
   **Android** — package `com.emeraldsummit.emerald_summit` + signing SHA-1),
   and the **Google provider enabled** in Supabase Auth. Client IDs are injected
   from `env.json` (see `env.example.json`), never committed.
+- **Sign in with Apple** (Dec 24, 2026; *setup not done*, see
+  [SUPABASE.md](SUPABASE.md) §3f). iPhone and iPad only, wherever Google or
+  LinkedIn shows, because Apple asks for it in an app that offers those. The
+  website does not need it. `AppleSignIn` in
+  [auth_service.dart](lib/backend/auth_service.dart) is optional, like
+  LinkedIn's. On with `"APPLE_SIGN_IN": true`.
+  - **Name.** Apple sends it only the first time, so it is saved on the account
+    then.
+  - **Hidden emails.** Apple can give us a `privaterelay.appleid.com` address
+    instead. Profile explains how to use it on the website, and Delete account
+    asks for DELETE instead of that long address. It can't match the volunteer
+    or organizer list, so those screens say to choose Share My Email.
+  - **Deleting an account** in the app asks Apple once more and calls
+    `apple-revoke`, which ends the connection as Apple requires. If that fails,
+    the account is still deleted. Deleting on the website does not end it; the
+    person can remove it in their Apple Account settings.
+- **App Store reviewer's account.** One participant account with its own
+  password, in every build ([SUPABASE.md](SUPABASE.md) §3g). The store listing
+  is in [APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md).
 - **Role-based onboarding.** First run collects name + **role**, then asks
   **role-specific** details. The five roles are **participant**, **expert**,
   **parent / spectator** (open to anyone — the last covers non-participating
@@ -1041,6 +1064,14 @@ primary-colored.
   of expertise + a required bio (a full bio, not one line; the placeholder
   cycles through example bios) and an optional mobile; admins give a mobile number (required) and
   an optional grade; parents/spectators give an optional school.
+  **8th graders also give a parent or guardian's name, mobile number and
+  email** (Dec 24, 2026), right after the grade, at sign-up, in Change role and
+  in Edit profile (`parentFields` and `askedFields` in
+  [user_profile.dart](lib/models/user_profile.dart)). All required; saved in
+  `profiles.details` as `parent_name`, `parent_phone` and `parent_email`, shown
+  on the roster to organizers and the volunteers running their tracks, and
+  cleared if the grade changes. Bug reports leave them out
+  ([eighth_grade_parents.sql](supabase/eighth_grade_parents.sql), run Dec 24, 2026).
   **School is a dropdown** ([school_picker.dart](lib/widgets/school_picker.dart))
   of Tri-Valley high schools ([schools.dart](lib/models/schools.dart): Dublin,
   Pleasanton, Livermore, San Ramon, Danville) plus **Other**, which opens a
@@ -1225,20 +1256,22 @@ Times, time display and clash checks are unchanged. Setting the constant to
     descriptions (Dec 22), not the older demo ones. Dev only; the app never opens it. Tests:
     `test/archie_signup_test.dart`.
 - **Archie chat** (`kArchieChatEnabled` in
-  [archie_coming_screen.dart](lib/screens/archie_coming_screen.dart), off):
-  the Archie tab shows "Archie is coming". The chat code is unchanged.
+  [app_navigation.dart](lib/app_navigation.dart), off): there is no Archie tab
+  (Dec 24, 2026; it used to say "Archie is coming", and Apple can reject
+  unfinished screens). The chat code is unchanged. The website still has its
+  Archie page. Archie also still asks the sign-up questions.
   - **Off on the live server too, since Dec 24, 2026.** `archie-chat` answers
     everyone with "Archie is coming soon." (503) before it reads the question,
     unless the secret `ARCHIE_ENABLED` is exactly `true`. An old app build that
     still shows the chat gets that message, so nothing reaches Anthropic. This
-    keeps the privacy policy true: it says the website and app do not send
-    people's information to an AI company.
+    keeps the privacy policy true: it lists every company that gets people's
+    information, and no AI company is on it.
   - **What Archie sends to Anthropic once it's on:** the question and the
     earlier messages in that chat, the person's name and role, and details from
     their profile and schedule.
-  - **To launch Archie, in this order:** (1) update the privacy policy to say
-    what Archie sends and to whom, with EAF's approval; (2) make the app ask
-    for permission before someone's first question, which the policy promises
+  - **To launch Archie, in this order:** (1) add Archie to the privacy policy,
+    saying what it sends and to whom, with EAF's approval; (2) make the app ask
+    for permission before someone's first question, which Apple expects
     and **is not built yet**; (3) set `kArchieChatEnabled = true` and make a new
     build; (4) `supabase secrets set ARCHIE_ENABLED=true`. To turn it off
     again: `supabase secrets unset ARCHIE_ENABLED`.
@@ -2883,6 +2916,10 @@ has it too since Nov 14, 2026; see below.
     questions; the website puts it under the questions on the profile page.
     Existing accounts get it the next time they open either, before
     anything else.
+  - **13 or older (Dec 24, 2026).** Above **Agree and continue**, a note says
+    "By continuing, you confirm that you are 13 or older." (`ageNote`; the
+    website's `AGE_NOTE`). The privacy policy says it too, which covers older
+    accounts. Nobody's age is asked or saved.
   - **No step count (Dec 22, 2026).** The page is titled by the agreement's
     name only. It no longer says "One last step" or how many steps are left,
     in the app or on the website. BeAMentor's button says **Continue**, not
@@ -4085,7 +4122,7 @@ read from a web page) is what keeps strangers out. The screen is
    everyone else uses normal OTP.
 
 **To build for PRODUCTION** (never ship the bypass):
-1. Use your **production** `env.json` — the prod URL + publishable key — with
+1. Use `env.release.json` (gitignored) — the prod URL + publishable key — with
    **`DEV_LOGIN` absent or `false`**. The committed [env.example.json](env.example.json)
    ships `false`; keep it that way for any prod/TestFlight build. With the flag
    off the app never even calls the bypass function.
@@ -4094,7 +4131,7 @@ read from a web page) is what keeps strangers out. The screen is
    `test_accounts_setup.sql`. That is the
    second guard: even a mis-flagged app can't bypass a project that has no
    enabled function.
-3. Sanity check before a release: `grep DEV_LOGIN env.json` should show `false`
+3. Sanity check before a release: `grep DEV_LOGIN env.release.json` should show `false`
    (or nothing). Because `DEV_LOGIN` is a compile-time constant, a release built
    without it has the bypass path dead-stripped.
 
@@ -4193,8 +4230,9 @@ against them.
 - The app screens in `store-assets/source/screens/` were captured Dec 23, 2026
   with the live track list and a made-up attendee. Keep real names and student
   photos out of new ones.
-- Archie's chat isn't shown because it is switched off, in the app (`kArchieChatEnabled`)
-  and on the server (`ARCHIE_ENABLED`).
+- There is no Archie tab in them, since the app has none until its chat is on.
+  The bar was redrawn with four tabs on Dec 24, 2026. If Archie launches,
+  capture the screens again.
 
 ## Milestones
 - ✅ **UI skeleton** — all five tabs and interactions on sample data.

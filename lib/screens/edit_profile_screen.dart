@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 import '../app_state.dart';
+import '../backend/auth_service.dart';
 import '../backend/service_locator.dart';
 import '../models/people.dart';
 import '../models/schools.dart';
@@ -27,12 +28,16 @@ class EditProfileScreen extends StatefulWidget {
 class _EditProfileScreenState extends State<EditProfileScreen> {
   /// This account's fields, including grade for student volunteers and
   /// ambassadors ([UserProfile.formFields]).
-  late final List<ProfileField> _fields = appState.profile!.formFields;
+  late final List<ProfileField> _roleFields = appState.profile!.formFields;
+
+  /// Those, plus a parent's details while the grade picked is 8th.
+  List<ProfileField> get _fields =>
+      askedFields(_roleFields, _fieldControllers['grade']?.text);
   late final _nameController = TextEditingController(
     text: appState.profile!.fullName,
   );
   late final Map<String, TextEditingController> _fieldControllers = {
-    for (final f in _fields)
+    for (final f in [..._roleFields, ...parentFields])
       f.key: TextEditingController(
         text: '${appState.profile!.details[f.key] ?? ''}',
       ),
@@ -113,6 +118,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         setState(() => _error = notASchoolMessage);
         return;
       }
+      final problem = f.parentProblem(_fieldControllers[f.key]!.text);
+      if (problem != null) {
+        setState(() => _error = problem);
+        return;
+      }
     }
     if (_expert) {
       final problem = linkedInProblem(
@@ -133,6 +143,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     // Start from what's saved so answers this role isn't asked (e.g. from a
     // previous role) survive; clearing an optional field removes it.
     final details = {...appState.profile!.details};
+    // A parent's details go once the grade is no longer 8th.
+    for (final f in parentFields) {
+      details.remove(f.key);
+    }
     for (final f in _fields) {
       final value = _fieldControllers[f.key]!.text.trim();
       if (value.isEmpty) {
@@ -245,6 +259,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     if (f.gradePicker)
                       GradePicker(
                         field: f,
+                        onPicked: () => setState(() {}),
                         controller: _fieldControllers[f.key]!,
                         enabled: !_busy,
                       )
@@ -289,6 +304,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     const SizedBox(height: 14),
                   ],
                   _ReadOnlyRow(label: 'Email', value: profile.email),
+                  if (isAppleRelayEmail(profile.email))
+                    Text(
+                      'Apple made this address to hide yours. To sign in on '
+                      'the website, enter it there and the code comes to your '
+                      'real inbox.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   _ReadOnlyRow(
                     label: 'Role',
                     value: [

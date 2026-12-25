@@ -9,12 +9,11 @@ import 'dashboard_screen.dart';
 import 'schedule_screen.dart';
 import 'discover_screen.dart';
 import 'announcements_screen.dart';
-import 'archie_coming_screen.dart';
 import 'archie_screen.dart';
 import 'notifications_screen.dart';
 
-/// Bottom-tab shell hosting the five main sections of the app (Home ·
-/// Schedule · Discover · News · Archie). Profile lives behind the avatar in
+/// Bottom-tab shell hosting the main sections of the app (Home · Schedule ·
+/// Discover · News, and Archie once [kArchieChatEnabled]). Profile lives behind the avatar in
 /// the [DashboardScreen] header (Uber-style), so it isn't a bottom-bar
 /// destination.
 ///
@@ -90,7 +89,7 @@ class _RootNavState extends State<RootNav>
     ScheduleScreen(),
     DiscoverScreen(),
     AnnouncementsScreen(),
-    ArchieTab(),
+    if (kArchieChatEnabled) ArchieScreen(),
   ];
 
   static const _tabs = [
@@ -117,11 +116,12 @@ class _RootNavState extends State<RootNav>
       selectedIcon: Icon(Icons.campaign),
       label: 'News',
     ),
-    FloatingTab(
-      icon: ArchieNavIcon(selected: false),
-      selectedIcon: ArchieNavIcon(selected: true),
-      label: 'Ask Archie',
-    ),
+    if (kArchieChatEnabled)
+      FloatingTab(
+        icon: ArchieNavIcon(selected: false),
+        selectedIcon: ArchieNavIcon(selected: true),
+        label: 'Ask Archie',
+      ),
   ];
 
   @override

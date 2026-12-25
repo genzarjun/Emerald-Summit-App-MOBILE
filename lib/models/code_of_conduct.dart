@@ -379,3 +379,7 @@ const guestExpertPolicy = SummitAgreement(
     ]),
   ],
 );
+
+/// Above the button on the agreement step, sign-up's last required one. The
+/// website says the same (AGE_NOTE in its src/models/codeOfConduct.ts).
+const ageNote = 'By continuing, you confirm that you are 13 or older.';

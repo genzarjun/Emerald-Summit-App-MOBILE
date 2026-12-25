@@ -41,6 +41,15 @@ open ios/Runner.xcworkspace
 ## 4. Archive and upload
 Two options — pick one.
 
+**Build with `env.release.json`**, a copy of `env.json` with `"DEV_LOGIN": false`
+and `"APPLE_SIGN_IN": true` (gitignored). A build without a settings file runs
+on sample data, and one with `DEV_LOGIN` on must not go to the App Store. For
+Option A, run this first so Xcode picks the settings up:
+
+```bash
+flutter build ios --config-only --release --dart-define-from-file=env.release.json
+```
+
 ### Option A: Xcode (recommended for the first time)
 1. In the toolbar, set the run destination to **Any iOS Device (arm64)**.
 2. Menu: **Product → Archive**. Wait for it to build.
@@ -49,7 +58,7 @@ Two options — pick one.
 
 ### Option B: command line
 ```bash
-flutter build ipa
+flutter build ipa --dart-define-from-file=env.release.json
 ```
 Then upload `build/ios/ipa/*.ipa` using **Transporter** (free on the Mac App
 Store) or:
@@ -106,6 +115,11 @@ can do external testing.
 > You only need to pass Beta App Review once for the app. Later builds are
 > usually available to external testers immediately, unless a build adds
 > significant new features (then Apple may re-review).
+
+## 6. Submit to the App Store
+Everything to paste is in
+[APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md), with a short
+checklist at its end.
 
 ## Notes
 - **Individual accounts can do external testing** — no organization required.

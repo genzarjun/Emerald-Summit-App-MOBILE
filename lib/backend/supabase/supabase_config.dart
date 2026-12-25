@@ -49,6 +49,20 @@ class SupabaseConfig {
   /// Whether native Google sign-in is wired up (the Web client ID is present).
   static bool get googleSignInEnabled => googleWebClientId.isNotEmpty;
 
+  /// "Continue with Apple" on iPhone and iPad. Off until Supabase's Apple
+  /// provider is on with the bundle ID as its client ID; then set
+  /// `"APPLE_SIGN_IN": true` in `env.json` (README, **Sign in with Apple**).
+  static const bool appleSignInEnabled = bool.fromEnvironment(
+    'APPLE_SIGN_IN',
+    defaultValue: false,
+  );
+
+  /// The one account Apple's reviewers use, since they can't open an emailed
+  /// code. A plain participant with its own password, not the shared
+  /// test-account one, so it can't reach anyone's information. Works in every
+  /// build. Made by `tool/create_review_account.py`.
+  static const String appReviewEmail = 'app-review@ehsacademics.org';
+
   /// TEST/DEV ONLY. When true, the sign-in screen offers the password-gated
   /// test-account sign-in (the `dev-login` function; see [SUPABASE.md]). Off unless the build passes `--dart-define DEV_LOGIN=true`
   /// (e.g. a `"DEV_LOGIN": true` entry in a dev `env.json`). NEVER enable it in

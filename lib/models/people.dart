@@ -293,11 +293,11 @@ const expertNoTrackBannerText =
 const beamentorBannerDismissedKey = 'beamentor_banner_dismissed';
 const expertNoTrackBannerDismissedKey = 'expert_no_track_banner_dismissed';
 
-/// Set to true once EAF has approved the privacy policy and it is live on the
+/// EAF approved the privacy policy on Dec 24, 2026 and it is live on the
 /// website (its PRIVACY_DRAFT is false). Turns on the agreement popup, the
-/// policy in the sign-in wording, and the link in Profile. Nobody can agree
-/// to a draft, so it stays off until then.
-const kPrivacyPolicyPublished = false;
+/// policy in the sign-in wording, and the link in Profile. Set both back if
+/// it is ever a draft again.
+const kPrivacyPolicyPublished = true;
 const privacyPolicyUrl = '$websiteUrl/privacy';
 
 /// Where an account keeps its agreement to this version of the policy (auth

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../backend/auth_service.dart';
 import '../backend/repositories.dart';
 import '../backend/service_locator.dart';
 
@@ -88,9 +89,20 @@ class _ConfirmByEmailState extends State<_ConfirmByEmail> {
 
   String get _email => (appState.profile?.email ?? '').trim();
 
+  /// What unlocks the button: their email, or DELETE when Apple made up a
+  /// long one to hide it.
+  String get _toType => isAppleRelayEmail(_email) ? 'DELETE' : _email;
+
   bool get _matches =>
-      _email.isNotEmpty &&
-      _typed.text.trim().toLowerCase() == _email.toLowerCase();
+      _toType.isNotEmpty &&
+      _typed.text.trim().toLowerCase() == _toType.toLowerCase();
+
+  bool get _usesApple {
+    final auth = authService;
+    return auth is AppleSignIn &&
+        auth.supportsAppleSignIn &&
+        auth.hasAppleSignIn;
+  }
 
   @override
   void dispose() {
@@ -105,6 +117,8 @@ class _ConfirmByEmailState extends State<_ConfirmByEmail> {
     });
     try {
       final uid = appState.profile?.id;
+      final auth = authService;
+      if (_usesApple && auth is AppleSignIn) await auth.disconnectApple();
       await peopleRepository.deleteMyAccount();
       // The headshot is public, so take it down too, but only once the
       // account is really gone. The session token still works for this
@@ -139,7 +153,19 @@ class _ConfirmByEmailState extends State<_ConfirmByEmail> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('To confirm, type your email: $_email'),
+          Text(
+            _toType == _email
+                ? 'To confirm, type your email: $_email'
+                : 'To confirm, type DELETE.',
+          ),
+          if (_usesApple) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Apple will ask you to sign in once more, to disconnect your '
+              'Apple Account.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             controller: _typed,
@@ -148,9 +174,9 @@ class _ConfirmByEmailState extends State<_ConfirmByEmail> {
             keyboardType: TextInputType.emailAddress,
             autocorrect: false,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              hintText: 'Your email',
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              hintText: _toType == _email ? 'Your email' : 'DELETE',
             ),
           ),
           if (_error != null) ...[

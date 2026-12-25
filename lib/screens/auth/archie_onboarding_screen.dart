@@ -107,7 +107,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
 
   void _syncFields() {
     final saved = appState.profile?.details ?? const {};
-    for (final f in _role.onboardingFields) {
+    for (final f in [..._role.onboardingFields, ...parentFields]) {
       _fields.putIfAbsent(
         f.key,
         () => TextEditingController(text: '${saved[f.key] ?? ''}'),
@@ -115,10 +115,14 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
     }
   }
 
+  /// This role's questions, with a parent's details for an 8th grader.
+  List<ProfileField> get _asked =>
+      askedFields(_role.onboardingFields, _fields['grade']?.text);
+
   List<_Step> get _steps => [
     const _Step.name(),
     if (_askRole) const _Step.role(),
-    for (final f in _role.onboardingFields) _Step.field(f),
+    for (final f in _asked) _Step.field(f),
     if (_role == SummitRole.expert) const _Step.photo(),
   ];
 
@@ -169,7 +173,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
         if (f.schoolPicker && f.required && !isRealSchoolName(v)) {
           return notASchoolMessage;
         }
-        return null;
+        return f.parentProblem(v);
     }
   }
 
@@ -276,7 +280,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
     });
     final user = authService.currentUser;
     final details = <String, dynamic>{
-      for (final f in _role.onboardingFields)
+      for (final f in _asked)
         if ((_fields[f.key]?.text.trim() ?? '').isNotEmpty)
           f.key: _fields[f.key]!.text.trim(),
       if (_role == SummitRole.expert && _photoUrl != null)
@@ -328,6 +332,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
                           role: _role,
                           stage: SignUpStage.questions,
                           question: _index,
+                          grade: _fields['grade']?.text,
                           askRole: _askRole,
                         ),
                       ),
@@ -516,7 +521,12 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
         final f = step.field!;
         final c = _fields[f.key]!;
         if (f.gradePicker) {
-          return GradePicker(field: f, controller: c, enabled: !_busy);
+          return GradePicker(
+            field: f,
+            controller: c,
+            enabled: !_busy,
+            onPicked: () => setState(() {}),
+          );
         }
         if (f.schoolPicker) {
           return SchoolPicker(field: f, controller: c, enabled: !_busy);
@@ -530,7 +540,9 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
           inputFormatters: f.inputFormatters,
           minLines: f.lines,
           maxLines: math.max(f.lines, f.key == 'bio' ? 10 : 1),
-          textCapitalization: f.keyboard == TextInputType.text
+          textCapitalization: f.key == 'parent_name'
+              ? TextCapitalization.words
+              : f.keyboard == TextInputType.text
               ? TextCapitalization.sentences
               : TextCapitalization.none,
           textInputAction: f.lines > 1

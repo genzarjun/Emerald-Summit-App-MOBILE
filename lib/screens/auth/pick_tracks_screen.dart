@@ -417,6 +417,7 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
           SignUpProgressBar(
             role: _role ?? SummitRole.participant,
             stage: SignUpStage.tracks,
+            grade: appState.profile?.details['grade']?.toString(),
           ),
           const SizedBox(height: 12),
           ...children,
