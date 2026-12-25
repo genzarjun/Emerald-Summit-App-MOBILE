@@ -474,7 +474,7 @@ stays put on Ask Archie and for screen-reader users.
   across both. A new date asks everyone again; change it in both places. With no
   connection nobody is locked out: they're asked the next time the app opens.
 - **Send a notification** (admins; server live Dec 22, 2026, SUPABASE.md
-  step 91; the page needs a new app build).
+  step 91; in the app since TestFlight build 1.0.0+13).
   Profile → Settings → **Send a notification**: an email, a push, or both, to
   **everyone** in the app. For general messages, like happy holidays or the app's
   release. The website has the same page (`/admin/send-notification`), easier
@@ -491,7 +491,7 @@ stays put on Ask Archie and for screen-reader users.
     draw HTML in a push. The preview updates as you type, and the page
     before sending says how many people get it on their phone and how many only
     in the bell. **Sent** counts phones too. With the app open it shows as the
-    in-app banner (from the next app build; before that, only in the bell).
+    in-app banner (from build 1.0.0+13; before that, only in the bell).
     **On since Dec 23, 2026** (no send made yet); the `BROADCAST_PUSH` secret
     is the switch, and anything but `on` stops pushes from this page. A push
     also leaves a note in each person's bell, and only reaches phones that have
@@ -4139,6 +4139,9 @@ account to the school's: **Emerald High School Academic Foundation**, Team ID
 `VLP4K2U3Z4`. To Apple it's a new app with a new ID, so it installs beside the
 old one and testers need a new invite.
 
+- **Build 1.0.0+13** (uploaded Dec 24, 2026) adds the announcement review
+  page, the push count and preview, and the phone push fixes. Builds before it
+  post announcements without the review.
 - **Old TestFlight builds (1.0.0+12 and earlier) keep working.** They use the
   same Supabase project and accounts, so database changes still have to be
   additive while anyone has one. They can't get pushes; a failed push to an
