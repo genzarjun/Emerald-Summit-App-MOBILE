@@ -56,7 +56,7 @@ flutter build ios --config-only --release --dart-define-from-file=env.release.js
 3. In the Organizer window that opens: **Distribute App → TestFlight (Internal
    testing) → Upload**. Follow the prompts (keep default signing options).
 
-### Option B: command line (how build 1.0.1+16 was made)
+### Option B: command line (how build 1.0.1+17 was made)
 ```bash
 tool/build_app_store.sh --upload
 ```

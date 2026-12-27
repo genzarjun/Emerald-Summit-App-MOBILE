@@ -2,25 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Archie the dragon with a speech bubble. He hops in and breathes, and his
-/// words type themselves out. Used by the sign-in screen and the sign-up
-/// questions, so the two read as one conversation. The website's version is
-/// `src/components/ArchieSays.tsx`.
+/// words type themselves out. Used by the sign-up questions. The website's
+/// version is `src/components/ArchieSays.tsx`.
 class ArchieSays extends StatefulWidget {
-  const ArchieSays({
-    super.key,
-    required this.text,
-    this.ready = true,
-    this.big = false,
-  });
+  const ArchieSays({super.key, required this.text, this.ready = true});
 
   final String text;
 
   /// False holds the typing back while the words load.
   final bool ready;
-
-  /// Stands him in the middle with the bubble over his head (the first
-  /// sign-in screen). Otherwise he is beside it.
-  final bool big;
 
   @override
   State<ArchieSays> createState() => _ArchieSaysState();
@@ -81,8 +71,8 @@ class _ArchieSaysState extends State<ArchieSays> with TickerProviderStateMixin {
     },
     child: Image.asset(
       'assets/branding/archie.png',
-      width: widget.big ? 168 : 104,
-      height: widget.big ? 168 : 104,
+      width: 104,
+      height: 104,
       semanticLabel: 'Archie',
     ),
   );
@@ -109,7 +99,6 @@ class _ArchieSaysState extends State<ArchieSays> with TickerProviderStateMixin {
             ),
           ],
         ),
-        textAlign: widget.big ? TextAlign.center : TextAlign.start,
         semanticsLabel: widget.text,
       );
     },
@@ -120,23 +109,6 @@ class _ArchieSaysState extends State<ArchieSays> with TickerProviderStateMixin {
     final theme = Theme.of(context);
     final still = MediaQuery.disableAnimationsOf(context);
     final scheme = theme.colorScheme;
-    if (widget.big) {
-      return Column(
-        children: [
-          CustomPaint(
-            painter: _BubblePainter(
-              fill: scheme.surface,
-              line: scheme.outlineVariant,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 12 + _tail),
-              child: _words(theme, still),
-            ),
-          ),
-          _archie(still),
-        ],
-      );
-    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -162,46 +134,6 @@ class _ArchieSaysState extends State<ArchieSays> with TickerProviderStateMixin {
       ],
     );
   }
-}
-
-/// How far the bubble's tail hangs under it.
-const double _tail = 9;
-
-/// A rounded bubble with its tail pointing down at Archie.
-class _BubblePainter extends CustomPainter {
-  const _BubblePainter({required this.fill, required this.line});
-
-  final Color fill;
-  final Color line;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final box = Rect.fromLTRB(1, 1, size.width - 1, size.height - _tail);
-    final x = size.width / 2;
-    final path = Path.combine(
-      PathOperation.union,
-      Path()..addRRect(RRect.fromRectAndRadius(box, const Radius.circular(18))),
-      Path()
-        ..moveTo(x - 10, box.bottom - 1)
-        ..lineTo(x, size.height - 1)
-        ..lineTo(x + 10, box.bottom - 1)
-        ..close(),
-    );
-    canvas
-      ..drawPath(path, Paint()..color = fill)
-      ..drawPath(
-        path,
-        Paint()
-          ..color = line
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..strokeJoin = StrokeJoin.round,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_BubblePainter old) =>
-      old.fill != fill || old.line != line;
 }
 
 /// The clock and battery over Archie's plain background. These screens have no

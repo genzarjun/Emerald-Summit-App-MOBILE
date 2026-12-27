@@ -11,14 +11,15 @@ import '../../models/people.dart';
 import '../../widgets/agreement_popup.dart';
 import '../../widgets/archie_says.dart';
 import '../../widgets/chunky_button.dart';
+import '../../widgets/summit_logo.dart';
 
 /// The one way in, for everyone (Dec 26, 2026): Apple, Google or email. Nobody
 /// says who they are or whether they are new. A new account picks its role in
 /// Archie's first question; a finished one goes straight in. The website's
 /// `src/pages/LoginPage.tsx` is the same.
 ///
-/// One step shows at a time. Email asks for the address, then the code sent to
-/// it. A test account (DEV_LOGIN builds) and the App Store reviewer's account
+/// The three ways are on one screen, with the email box right there. After an
+/// email, the next step asks for the code sent to it. A test account (DEV_LOGIN builds) and the App Store reviewer's account
 /// type a password instead of a code. The auth gate moves on by itself once a
 /// session exists.
 class SignInScreen extends StatefulWidget {
@@ -28,7 +29,11 @@ class SignInScreen extends StatefulWidget {
   State<SignInScreen> createState() => _SignInScreenState();
 }
 
-enum _Step { choose, email, code, password }
+enum _Step { choose, code, password }
+
+/// Scrolls the box up far enough that its button, and a message under it, are
+/// not behind the keyboard.
+const _aboveKeyboard = EdgeInsets.fromLTRB(20, 20, 20, 156);
 
 class _SignInScreenState extends State<SignInScreen> {
   final _emailController = TextEditingController();
@@ -39,6 +44,9 @@ class _SignInScreenState extends State<SignInScreen> {
 
   _Step _step = _Step.choose;
   bool _busy = false;
+
+  /// The wait is for the email button, so the spinner goes there.
+  bool _emailing = false;
   String? _error;
   String? _note;
 
@@ -78,6 +86,7 @@ class _SignInScreenState extends State<SignInScreen> {
     }
     if (!mounted) return;
     setState(() {
+      _emailing = false;
       _error = error;
       // Signed in: the auth gate is about to take over, so keep the spinner.
       _busy = error == null && authService.isSignedIn;
@@ -94,7 +103,7 @@ class _SignInScreenState extends State<SignInScreen> {
     if (_busy) return;
     _codeController.clear();
     _passwordController.clear();
-    _show(_step == _Step.email ? _Step.choose : _Step.email);
+    _show(_Step.choose);
   }
 
   void _apple() => _run(() async {
@@ -110,12 +119,11 @@ class _SignInScreenState extends State<SignInScreen> {
   void _submit() {
     switch (_step) {
       case _Step.choose:
-        break;
-      case _Step.email:
         if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email)) {
           setState(() => _error = 'Enter a valid email address.');
           return;
         }
+        _emailing = true;
         _run(() async {
           if (await authService.isTestAccount(_email)) {
             if (mounted) _show(_Step.password);
@@ -244,10 +252,6 @@ class _SignInScreenState extends State<SignInScreen> {
                               ],
                               const SizedBox(height: 22),
                               _agreement(theme),
-                              if (first) ...[
-                                const SizedBox(height: 22),
-                                _organizer(theme),
-                              ],
                             ],
                           ),
                         ),
@@ -264,8 +268,8 @@ class _SignInScreenState extends State<SignInScreen> {
   }
 
   List<Widget> _choose(ThemeData theme) => [
-    const ArchieSays(big: true, text: 'Hi, I’m Archie!'),
-    const SizedBox(height: 18),
+    _logos(),
+    const SizedBox(height: 24),
     Semantics(
       header: true,
       child: Text(
@@ -317,20 +321,60 @@ class _SignInScreenState extends State<SignInScreen> {
       ),
       const SizedBox(height: 12),
     ],
-    ChunkyButton.plain(
+    if (_offerApple || authService.supportsGoogleSignIn) _or(theme),
+    TextField(
+      controller: _emailController,
+      enabled: !_busy,
+      onChanged: _typed,
+      autocorrect: false,
+      keyboardType: TextInputType.emailAddress,
+      autofillHints: const [AutofillHints.email],
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => _submit(),
+      scrollPadding: _aboveKeyboard,
+      style: theme.textTheme.titleMedium,
+      decoration: _look(theme, 'Your email'),
+    ),
+    const SizedBox(height: 12),
+    ChunkyButton(
       label: 'Continue with email',
-      icon: const Icon(Icons.mail_outline, size: 24),
-      onPressed: _busy ? null : () => _show(_Step.email),
+      busy: _busy && _emailing,
+      onPressed: _busy ? null : _submit,
     ),
   ];
 
-  List<Widget> _form(ThemeData theme) {
+  Widget _or(ThemeData theme) {
+    final line = Expanded(
+      child: Divider(thickness: 2, color: theme.colorScheme.outlineVariant),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 16),
+      child: Row(
+        children: [
+          line,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              'or',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          line,
+        ],
+      ),
+    );
+  }
+
+  InputDecoration _look(ThemeData theme, String label) {
     final scheme = theme.colorScheme;
     OutlineInputBorder border(Color color) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
       borderSide: BorderSide(color: color, width: 2),
     );
-    InputDecoration look(String label) => InputDecoration(
+    return InputDecoration(
       labelText: label,
       filled: true,
       fillColor: scheme.surface,
@@ -340,17 +384,36 @@ class _SignInScreenState extends State<SignInScreen> {
       enabledBorder: border(scheme.outlineVariant),
       focusedBorder: border(scheme.primary),
     );
+  }
+
+  List<Widget> _form(ThemeData theme) {
+    final scheme = theme.colorScheme;
+    final code = _step == _Step.code;
     return [
-      ArchieSays(
-        text: switch (_step) {
-          _Step.code => 'Check your email! Type the code I just sent you.',
-          _Step.password => 'That’s a test account. What’s the password?',
-          _ =>
-            'What’s your email? I’ll send you a code, so there’s no '
-                'password.',
-        },
+      _logos(size: 84),
+      const SizedBox(height: 20),
+      Semantics(
+        header: true,
+        child: Text(
+          code ? 'Check your email' : 'Test account',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            height: 1.1,
+          ),
+        ),
       ),
-      const SizedBox(height: 4),
+      const SizedBox(height: 8),
+      Text(
+        code
+            ? 'Type the code we sent to $_email.'
+            : 'Type the password for $_email.',
+        textAlign: TextAlign.center,
+        style: theme.textTheme.bodyLarge?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 22),
       switch (_step) {
         _Step.code => TextField(
           controller: _codeController,
@@ -364,14 +427,15 @@ class _SignInScreenState extends State<SignInScreen> {
           maxLength: 10,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           onSubmitted: (_) => _submit(),
+          scrollPadding: _aboveKeyboard,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w700,
             letterSpacing: 6,
           ),
           textAlign: TextAlign.center,
-          decoration: look('Sign-in code'),
+          decoration: _look(theme, 'Sign-in code'),
         ),
-        _Step.password => TextField(
+        _ => TextField(
           controller: _passwordController,
           enabled: !_busy,
           onChanged: _typed,
@@ -382,30 +446,21 @@ class _SignInScreenState extends State<SignInScreen> {
           autofillHints: const [AutofillHints.password],
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _submit(),
+          scrollPadding: _aboveKeyboard,
           style: theme.textTheme.titleLarge,
-          decoration: look('Password'),
-        ),
-        _ => TextField(
-          controller: _emailController,
-          enabled: !_busy,
-          onChanged: _typed,
-          autofocus: true,
-          autocorrect: false,
-          keyboardType: TextInputType.emailAddress,
-          autofillHints: const [AutofillHints.email],
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _submit(),
-          style: theme.textTheme.titleLarge,
-          decoration: look('Email').copyWith(hintText: 'you@example.com'),
+          decoration: _look(theme, 'Password'),
         ),
       },
-      if (_step != _Step.email) ...[
+      if (_note != null) ...[
         const SizedBox(height: 10),
-        Text(
-          _step == _Step.code ? _note ?? 'Sent to $_email' : _email,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            _note!,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
         ),
       ],
@@ -421,32 +476,28 @@ class _SignInScreenState extends State<SignInScreen> {
     ];
   }
 
-  Widget _organizer(ThemeData theme) => Row(
+  /// The Summit's logo and the foundation's, side by side.
+  Widget _logos({double size = 104}) => Row(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      Container(
-        width: 30,
-        height: 30,
-        padding: const EdgeInsets.all(1),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-        ),
-        child: ClipOval(
-          child: Image.asset(
-            'assets/branding/eaf_logo.png',
-            fit: BoxFit.cover,
-            excludeFromSemantics: true,
+      SummitLogo(size: size),
+      const SizedBox(width: 20),
+      SizedBox.square(
+        dimension: size,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
           ),
-        ),
-      ),
-      const SizedBox(width: 9),
-      Flexible(
-        child: Text(
-          'Organized by EHS Academic Foundation',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: ClipOval(
+              child: Image.asset(
+                'assets/branding/eaf_logo.png',
+                fit: BoxFit.cover,
+                semanticLabel: 'EHS Academic Foundation logo',
+              ),
+            ),
           ),
         ),
       ),

@@ -106,9 +106,8 @@ Future<void> _tap(WidgetTester tester, String label) async {
 }
 
 Future<void> _email(WidgetTester tester, String email) async {
-  await _tap(tester, 'Continue with email');
   await tester.enterText(find.byType(TextField), email);
-  await _tap(tester, 'Continue');
+  await _tap(tester, 'Continue with email');
 }
 
 void main() {
@@ -117,8 +116,15 @@ void main() {
         'LinkedIn (${brightness.name})', (tester) async {
       final auth = await _open(tester, brightness: brightness);
       expect(find.text('Welcome to the Summit'), findsOneWidget);
+      expect(find.bySemanticsLabel('Emerald Summit logo'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('EHS Academic Foundation logo'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Archie'), findsNothing);
       expect(find.text('Continue with email'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
+      // The email box is right here, not on a step of its own.
+      expect(find.widgetWithText(TextField, 'Your email'), findsOneWidget);
       for (final gone in ['LinkedIn', 'Sign up', 'Sign in', 'Participant']) {
         expect(find.textContaining(gone), findsNothing);
       }
@@ -160,10 +166,13 @@ void main() {
     await tester.enterText(find.byType(TextField), 'maya@example.com');
     await tester.pump();
     expect(find.text('Enter a valid email address.'), findsNothing);
-    await _tap(tester, 'Continue');
+    await _tap(tester, 'Continue with email');
     expect(auth.asked, ['code maya@example.com']);
-    expect(says('Type the code I just sent you'), findsOneWidget);
-    expect(find.text('Sent to maya@example.com'), findsOneWidget);
+    expect(find.text('Check your email'), findsOneWidget);
+    expect(
+      find.text('Type the code we sent to maya@example.com.'),
+      findsOneWidget,
+    );
 
     await _tap(tester, 'Send a new code');
     expect(find.text('Sent. Use the newest code.'), findsOneWidget);
@@ -172,7 +181,21 @@ void main() {
     expect(auth.asked.last, 'verify maya@example.com 123456');
   });
 
-  testWidgets('Back goes one step at a time and keeps the email', (
+  testWidgets('the keyboard does not cover the email button', (tester) async {
+    await _open(tester);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 253 * 2);
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'maya');
+    await settle(tester);
+    await tester.tap(find.text('Continue with email'));
+    await settle(tester);
+    expect(
+      tester.getBottomLeft(find.text('Enter a valid email address.')).dy,
+      lessThan(568 - 253),
+    );
+  });
+
+  testWidgets('Back returns to the first screen and keeps the email', (
     tester,
   ) async {
     await _open(tester);
@@ -181,7 +204,10 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await settle(tester);
     expect(find.text('maya@example.com'), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
     // Android's own back does the same.
+    await _tap(tester, 'Continue with email');
+    expect(find.text('Check your email'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await settle(tester);
     expect(find.text('Continue with Google'), findsOneWidget);
@@ -200,7 +226,7 @@ void main() {
     // Going back clears it.
     await tester.tap(find.byTooltip('Back'));
     await settle(tester);
-    await _tap(tester, 'Continue');
+    await _tap(tester, 'Continue with email');
     expect(find.text('guess'), findsNothing);
   });
 

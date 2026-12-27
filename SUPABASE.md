@@ -1093,14 +1093,14 @@ want to test. Make **one code email per scenario** to cover unique permissions.
    (`flutter run --dart-define-from-file=env.json`). Without this flag the app
    never calls the function, so production builds are unaffected.
 4. **Test:** on the sign-in screen, type a code email in the normal email box
-   and tap **Continue**. Instead of sending a code, the screen asks for the
+   and tap **Continue with email**. Instead of sending a code, the screen asks for the
    test-account password; enter it and you're signed straight in as that
    account. Real emails get the normal emailed code. The website does the same
    behind `VITE_DEV_LOGIN=true` (see the README, "Website sync").
 
    **Request/response** (what both clients send, `POST /functions/v1/dev-login`):
    - `{ "email", "check": true }` → `200 { test: true | false }`. Sent when the
-     person taps **Continue** after their email; `true` means show the password box, `false`
+     person taps **Continue with email**; `true` means show the password box, `false`
      (or any error) means send the normal code.
    - `{ "email", "password" }` → `200 { test: true, otp, type }` (then
      `verifyOtp({ email, token: otp, type })`), `401` wrong email or password,

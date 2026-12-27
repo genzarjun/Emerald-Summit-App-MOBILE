@@ -1011,15 +1011,16 @@ mode; widgets on the app bar (e.g. the session page's tab bar) take
 primary-colored.
 
 **Accounts & sign-in** (live when Supabase is configured):
-- **One login screen (Dec 26, 2026).** Archie, then **Continue with Apple**
-  (iPhone and iPad), **Continue with Google** and **Continue with email**.
-  Nothing asks whether someone is new, or for their role: a new email makes an
-  account and an existing one signs in. The role is Archie's first sign-up
-  question. There is no LinkedIn login; an expert's LinkedIn is used only for
-  their headshot. The website's login page is the same. Code:
+- **One login screen (Dec 26, 2026).** The Emerald Summit and EAF logos, then
+  **Continue with Apple** (iPhone and iPad), **Continue with Google**, and an
+  email box with **Continue with email**, all on one screen. After an email the
+  next step, **Check your email**, asks for the code. Nothing asks whether
+  someone is new, or for their role: a new email makes an account and an
+  existing one signs in. The role is Archie's first sign-up question; Archie is
+  not on the login screen. There is no LinkedIn login; an expert's LinkedIn is
+  used only for their headshot. The website's login page is the same. Code:
   [sign_in_screen.dart](lib/screens/auth/sign_in_screen.dart); the buttons are
-  [chunky_button.dart](lib/widgets/chunky_button.dart), Archie and his bubble
-  [archie_says.dart](lib/widgets/archie_says.dart). It replaced
+  [chunky_button.dart](lib/widgets/chunky_button.dart). It replaced
   `welcome_screen.dart` (the role cards with Sign in and Sign up).
   - Someone who used to log in with LinkedIn gets the same account with Google
     or an emailed code, as long as it's the same email address.
@@ -2120,7 +2121,7 @@ the website-only list at the end. Tick an item off here when it lands.
 
 - [x] **One login screen, and the role is the first sign-up question (Dec 26,
   2026).** Google, Apple or email; no role cards, no Sign in or Sign up, no
-  LinkedIn login. In the app since build 1.0.1+16; see **Accounts & sign-in**
+  LinkedIn login. In the app since build 1.0.1+17; see **Accounts & sign-in**
   and **Archie sign-up** above.
 - [ ] **"Experience EAF" button on the landing page (Dec 26, 2026).** Beside
   Get started and Get the app; it opens the website's EAF over the years page
@@ -4129,7 +4130,7 @@ flag, injected from `env.json` like the Supabase keys. Because it's a login
 backdoor, it is **off by default** and must be enabled in **two** places at once
 — either alone does nothing.
 
-**It's password-gated.** In a `DEV_LOGIN` build, **Continue** after an email first asks
+**It's password-gated.** In a `DEV_LOGIN` build, **Continue with email** first asks
 the `dev-login` function whether the email is a test account. If it is, the
 screen shows a password box instead of sending a code, and the function checks
 that password against its `DEV_LOGIN_PASSWORD` secret. Real emails get the
@@ -4226,14 +4227,14 @@ account to the school's: **Emerald High School Academic Foundation**, Team ID
 `VLP4K2U3Z4`. To Apple it's a new app with a new ID, so it installs beside the
 old one and testers need a new invite.
 
-- **Build 1.0.1+16** (Dec 26, 2026) has the one login screen, the role as the
+- **Build 1.0.1+17** (Dec 26, 2026) has the one login screen, the role as the
   first sign-up question and an expert's LinkedIn photo. iOS's "wants to use
   google.com to sign in" prompt now says Emerald Summit instead of
-  emerald_summit (`CFBundleName`). Build 15 is the same without that last fix;
-  skip it. Made with [tool/build_app_store.sh](tool/build_app_store.sh). People
-  get it once it's submitted as version 1.0.1 and passes App Review, whose notes
-  have new sign-in steps
-  ([APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md)).
+  emerald_summit (`CFBundleName`). Build 15, uploaded the same day, has an
+  earlier login screen: skip it. 16 was never sent. Made with
+  [tool/build_app_store.sh](tool/build_app_store.sh). People get it once it's
+  submitted as version 1.0.1 and passes App Review, whose notes have new
+  sign-in steps ([APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md)).
 - **Build 1.0.0+14** (uploaded Dec 24, 2026) is the first with Sign in with
   Apple, the privacy policy and its agreement popup, parent details for 8th
   graders, and no Archie tab. It was built with `env.release.json`, so the test
