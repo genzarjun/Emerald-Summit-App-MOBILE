@@ -194,7 +194,11 @@ class _TeamProfileScreenState extends State<TeamProfileScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          TeamCard(member: preview, accent: theme.colorScheme.primary),
+          TeamCard(
+            member: preview,
+            accent: theme.colorScheme.primary,
+            isPreview: true,
+          ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: _busy ? null : _pickPhoto,

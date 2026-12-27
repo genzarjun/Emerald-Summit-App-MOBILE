@@ -8,6 +8,9 @@
 //     see exactly what was shared;
 //   * if BUG_REPORT_TO is set, the team gets the same report at that address
 //     (comma-separated for several), with Reply-To set to the sender.
+// A reported profile, project or person (kind 'content',
+// supabase/content_reports_setup.sql) goes to the team only, as content.ts
+// writes it.
 // It only ever emails the caller's own sign-in address and the fixed team
 // address, and only once per report (emailed_at is claimed atomically), so it
 // can't be used to send mail to anyone else or to resend a report.
@@ -33,6 +36,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { emailHtml, esc, GREY, link, PALE_GREEN } from "../_shared/email.ts";
 import { logEmail } from "../_shared/log.ts";
+import { type ContentReport, renderContentReport } from "./content.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -49,7 +53,7 @@ interface Report {
   id: string;
   ticket_no: number;
   user_id: string;
-  kind: "bug" | "feedback";
+  kind: "bug" | "feedback" | "content";
   reporter_name: string;
   description: string;
   screenshots: string[];
@@ -97,7 +101,9 @@ Deno.serve(async (req) => {
       if (data?.signedUrl) links.push({ name: path.split("/").pop() ?? path, url: data.signedUrl });
     }
 
-    const label = report.kind === "feedback" ? "Feedback" : "Bug";
+    // A reported profile, project or person has its own, shorter email.
+    const content = report.kind === "content" ? renderContentReport(report as ContentReport) : null;
+    const label = content ? "Report" : report.kind === "feedback" ? "Feedback" : "Bug";
     const errors: string[] = [];
     let sentCopy = false;
     let sentTeam = false;
@@ -130,9 +136,9 @@ Deno.serve(async (req) => {
       try {
         const resend_id = await sendMail({
           to: team,
-          subject: `[${label} #${report.ticket_no}] ${firstLine(report.description)}`,
-          html: renderHtml(report, links, "team"),
-          text: renderText(report, links, "team"),
+          subject: content?.subject ?? `[${label} #${report.ticket_no}] ${firstLine(report.description)}`,
+          html: content?.html ?? renderHtml(report, links, "team"),
+          text: content?.text ?? renderText(report, links, "team"),
           replyTo: user.email ?? undefined,
         });
         sentTeam = true;

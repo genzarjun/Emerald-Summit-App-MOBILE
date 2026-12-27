@@ -1071,6 +1071,29 @@ primary-colored.
 - **App Store reviewer's account.** One participant account with its own
   password, in every build ([SUPABASE.md](SUPABASE.md) §3g). The store listing
   is in [APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md).
+- **Reporting content and people** (Dec 27, 2026; *the live server doesn't have
+  it yet*, [SUPABASE.md](SUPABASE.md) step 100). Google Play asks for it in an
+  app that shows what people write. **Report** is on every expert card and
+  Summit Team card but your own, and **Report project or teammate** is on a
+  team project with someone else on it. A sheet asks why (five reasons; Something
+  else needs a few words), then shows the ticket, "Report #12".
+  - It is a third kind of ticket in `bug_reports` (`kind = 'content'`), through
+    `submit_content_report()` in
+    [content_reports_setup.sql](supabase/content_reports_setup.sql). The server
+    copies the profile or project as it was, so a later edit doesn't hide it. A
+    person can report only what they can see: approved experts, the Team page,
+    and their own team.
+  - `support@ehsacademics.org` gets an email with the reason, the copy and who
+    sent it ([content.ts](supabase/functions/bug-report-email/content.ts)). The
+    person reported is never told. **Someone has to act on it soon**: Google
+    checks that reports are handled. Organizers can take a person off a track
+    or change an expert's approval.
+  - In the app: [report_content_sheet.dart](lib/widgets/report_content_sheet.dart).
+    On the website: `ReportContent.tsx`, off until `CONTENT_REPORTS` in
+    `src/models/privacy.ts` is true, which also adds two lines to the policy.
+    EAF has to approve those first.
+  - There is no Block, because nobody can message anyone. If the app gets chat
+    between people, Google asks for Block too.
 - **Role-based onboarding.** First run collects name + **role**, then asks
   **role-specific** details. The five roles are **participant**, **expert**,
   **parent / spectator** (open to anyone — the last covers non-participating
@@ -4372,19 +4395,19 @@ against them.
   (EHS)") with its `google-services.json`, and the name under the icon
   ("Emerald Summit"). The Kotlin `namespace` still has the old name; nobody
   sees it and it can stay. Still to do:
-  - an upload key and release signing (Google Play rejects the debug key);
-  - a new Android client in Google Cloud for the new name, with the SHA-1 of
-    both the upload key and Google Play's own signing key, added to the end of
-    Supabase's Google client IDs. Until then Google sign-in doesn't work on
+  - make the upload key: `tool/make_upload_key.sh`, once, with a password you
+    choose. The build reads it from there (see [Android](#android));
+  - Google sign-in for the new name: two Android clients in Google Cloud,
+    [SUPABASE.md](SUPABASE.md) §3h. Until then Google sign-in doesn't work on
     Android; email sign-in does;
+  - a test on a real Android phone, with sign-in and notifications;
+  - the Play Console forms. The answers are in
+    [GOOGLE_PLAY_LISTING.md](store-assets/GOOGLE_PLAY_LISTING.md);
   - lock the Android API key to the new name once nobody uses the old APK, and
     keep the old Android client and Firebase app until then;
-  - a way to report a team project or an expert's profile, and the person, from
-    inside the app. Google's user-generated content policy asks for it even when
-    only a known group sees the content. The bug report form doesn't name what
-    or who is being reported;
-  - A personal Google Play account made after Nov 13, 2023 must first run a
-    closed test with 12 testers for 14 days in a row.
+  - put reporting live (see **Reporting content and people**).
+  - The Google Play account is an organization's, so Google's closed test with
+    12 testers for 14 days doesn't apply.
   - The old APK (`com.emeraldsummit.emerald_summit`) isn't updated by the new
     one. They install side by side, so testers should delete the old one.
 - **Push notifications, later.** Built (see **Push notifications**); still
@@ -4410,7 +4433,8 @@ Builds and runs on Android; a release APK has been verified against live
 Supabase on-device. Build one with:
 
 ```bash
-flutter build apk --release --dart-define-from-file=env.json
+flutter build apk --release --dart-define-from-file=env.json   # for a phone by cable
+tool/build_google_play.sh                                      # the .aab for Google Play
 ```
 
 > **Release builds need the `INTERNET` permission declared explicitly.** Flutter
@@ -4421,5 +4445,11 @@ flutter build apk --release --dart-define-from-file=env.json
 > [android/app/src/main/AndroidManifest.xml](android/app/src/main/AndroidManifest.xml);
 > keep it there.
 
-Release signing isn't configured yet — the APK is currently signed with the
-debug key (fine for sideloading to testers, not for Play Store upload).
+**Signing.** `tool/make_upload_key.sh` makes the upload key once. It asks for a
+password, puts the key in `~/Emerald-Summit-Keys/`, outside the repo, and writes
+the gitignored `android/key.properties`, which
+[build.gradle.kts](android/app/build.gradle.kts) reads. Without that file a
+release build uses the debug key: fine by cable, refused by Google Play, and
+`tool/build_google_play.sh` won't make it. Keep a copy of the key and its
+password in a password manager. *(Tried with a throwaway key on Dec 27, 2026.
+The real one isn't made yet.)*

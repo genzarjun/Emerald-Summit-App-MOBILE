@@ -91,7 +91,7 @@ THINGS YOU MAY LOOK FOR
 - Camera: used only by front-desk volunteers to scan check-in passes, so the review account does not show it.
 - Photos: the app opens only the photos a person chooses.
 - Donate: opens our nonprofit's donation page in the browser. Nothing is sold in the app and no feature depends on donating.
-- What people write: organizers approve experts before their profiles are public. Team projects are seen only by the team and the organizers of that track. There is no chat or messaging between people.
+- What people write: organizers approve experts before their profiles are public. Team projects are seen only by the team and the organizers of that track. There is no chat or messaging between people. From version 1.0.2, Report on an expert's card, a Summit Team card or a team project sends us a report about the content or the person.
 ```
 
 ## Age rating
@@ -116,10 +116,10 @@ the higher rating of 13+.
 | --- | --- | --- |
 | Name | Account name; an 8th grader's parent or guardian | App Functionality, Developer's Advertising or Marketing |
 | Email Address | Account email; an 8th grader's parent or guardian | App Functionality, Developer's Advertising or Marketing |
-| Phone Number | Mobile number; an 8th grader's parent or guardian | App Functionality |
+| Phone Number | Mobile number; an 8th grader's parent or guardian | App Functionality, Developer's Advertising or Marketing |
 | Other User Contact Info | An expert's LinkedIn link | App Functionality |
 | Photos or Videos | Expert headshots, bug report screenshots | App Functionality |
-| Customer Support | Bug reports and feedback | App Functionality |
+| Customer Support | Bug reports, feedback, and reports about a profile, project or person | App Functionality |
 | Other User Content | Track answers, team projects, expert bio | App Functionality |
 | User ID | Account ID | App Functionality |
 | Device ID | Notification address | App Functionality |

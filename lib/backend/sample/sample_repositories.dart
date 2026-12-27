@@ -1399,6 +1399,14 @@ class SampleBugReportsRepository implements BugReportsRepository {
   }
 
   @override
+  Future<int> reportContent({
+    required ReportTarget target,
+    required ContentReportReason reason,
+    String details = '',
+    String? personId,
+  }) async => _next++;
+
+  @override
   Future<List<BugReport>> fetchAll() async => [..._reports];
 
   @override

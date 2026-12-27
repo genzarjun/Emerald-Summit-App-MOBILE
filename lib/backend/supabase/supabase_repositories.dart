@@ -1537,6 +1537,34 @@ class SupabaseBugReportsRepository implements BugReportsRepository {
   }
 
   @override
+  Future<int> reportContent({
+    required ReportTarget target,
+    required ContentReportReason reason,
+    String details = '',
+    String? personId,
+  }) async {
+    if (_client.auth.currentUser == null) throw StateError('not_signed_in');
+    final id = newUuid();
+    final rows = await _client.rpc('submit_content_report', params: {
+      'p_id': id,
+      'p_target': target.kind,
+      'p_target_id': target.id,
+      'p_reason': reason.code,
+      'p_details': details.trim(),
+      'p_person': personId,
+      'p_app': defaultTargetPlatform.name,
+    });
+    final row = rows is List && rows.isNotEmpty ? rows.first : rows;
+    try {
+      await _client.functions
+          .invoke('bug-report-email', body: {'report_id': id});
+    } catch (_) {
+      // Saved either way.
+    }
+    return ((row as Map?)?['ticket_no'] as num?)?.toInt() ?? 0;
+  }
+
+  @override
   Future<List<BugReport>> fetchAll() async {
     final rows = await _client
         .from('bug_reports')

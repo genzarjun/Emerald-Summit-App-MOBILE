@@ -1,15 +1,25 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../backend/repositories.dart';
 import '../models/people.dart';
+import 'report_content_sheet.dart';
 
 /// One Summit Team member: photo, name, role and bio, like the website's
 /// Team cards. Used on the discipline Team tab and the Summit '27 Team tab.
 class TeamCard extends StatefulWidget {
-  const TeamCard({super.key, required this.member, required this.accent});
+  const TeamCard({
+    super.key,
+    required this.member,
+    required this.accent,
+    this.isPreview = false,
+  });
 
   final TeamProfile member;
   final Color accent;
+
+  /// Someone looking at their own card, which has no Report.
+  final bool isPreview;
 
   @override
   State<TeamCard> createState() => _TeamCardState();
@@ -107,6 +117,12 @@ class _TeamCardState extends State<TeamCard> {
                 child: Text(_open ? 'See less' : 'See more'),
               ),
           ],
+          if (!widget.isPreview)
+            ReportButton(
+              name: m.name,
+              title: "Report ${m.name}'s profile",
+              target: ReportTarget.teamMember(m.id),
+            ),
         ],
       ),
     );

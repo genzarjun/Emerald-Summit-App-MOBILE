@@ -1123,6 +1123,35 @@ enum ReportKind {
   String get ticketLabel => this == bug ? 'Bug' : 'Feedback';
 }
 
+/// Why someone reports a profile, a team project or a person. [code] is what
+/// `submit_content_report` takes.
+enum ContentReportReason {
+  inappropriate('inappropriate', 'Inappropriate words or photo'),
+  bullying('bullying', 'Bullying or harassment'),
+  impersonation('impersonation', 'Pretending to be someone else'),
+  falseInfo('false_info', 'False information'),
+  other('other', 'Something else');
+
+  const ContentReportReason(this.code, this.label);
+  final String code;
+  final String label;
+}
+
+/// What is being reported. The server looks it up and keeps its own copy.
+class ReportTarget {
+  /// An expert's public profile, by their profile id.
+  const ReportTarget.expert(this.id) : kind = 'expert';
+
+  /// A Summit Team member's public profile, by `team_members.id`.
+  const ReportTarget.teamMember(this.id) : kind = 'team_member';
+
+  /// The reporter's own team project in a track, by the track's id.
+  const ReportTarget.project(this.id) : kind = 'project';
+
+  final String kind;
+  final String id;
+}
+
 /// One screenshot picked for a report.
 class ReportScreenshot {
   const ReportScreenshot({
@@ -1231,6 +1260,16 @@ abstract interface class BugReportsRepository {
   /// doesn't fail the report.
   Future<ReportSubmitResult> submit(BugReportInput input);
 
+  /// Reports a profile, a team project or, with [personId], a teammate
+  /// (content_reports_setup.sql), then asks for the email to the team. Returns
+  /// the ticket number. A failed email doesn't fail the report.
+  Future<int> reportContent({
+    required ReportTarget target,
+    required ContentReportReason reason,
+    String details = '',
+    String? personId,
+  });
+
   /// Every report, newest first (admins; anyone else gets their own).
   Future<List<BugReport>> fetchAll();
 
@@ -1244,6 +1283,7 @@ abstract interface class BugReportsRepository {
 const maxReportScreenshots = 5;
 const maxScreenshotBytes = 10 * 1024 * 1024;
 const maxReportDescription = 5000;
+const maxContentReportDetails = 2000;
 const maxReporterName = 120;
 const reportScreenshotTypes = {
   'image/jpeg': 'jpg',
@@ -1261,6 +1301,10 @@ String reportErrorMessage(Object error) {
     'not_signed_in': 'Please sign in again, then send the report.',
     'name_required': 'Please add your name.',
     'description_required': 'Please describe the bug or your feedback.',
+    'details_required': 'Please tell us what is wrong.',
+    'target_not_found': "This isn't in the app anymore, so it can't be "
+        'reported.',
+    'own_content': "You can't report your own profile.",
     'too_long': 'That description is too long. Please shorten it.',
     'too_many_reports':
         "You've sent a lot of reports in the last hour. Please try again "

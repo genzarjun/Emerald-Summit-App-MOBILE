@@ -945,6 +945,16 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     database's call reached the function with nothing waiting, and signed-out
     calls are refused. Tested before that in a local Postgres. No account has
     been deleted through it and no real email has been sent yet.)*
+100. `supabase/content_reports_setup.sql`: **Report on a profile, a team
+    project or a person** (Dec 27, 2026). Lets `bug_reports.kind` be `content`
+    and adds `submit_content_report()`, which copies what was reported. Needs
+    step 63. Deploy the email first, so the team gets the right one:
+    `supabase functions deploy bug-report-email --no-verify-jwt --use-api --project-ref dgrskmykbkvphnaasfzl`,
+    then run the file. Safe to re-run, and older apps don't notice.
+    *(**Not run on the live database yet.** Until it is, Report in the app says
+    it couldn't send. Tested in a local Postgres: each kind of report, wrong
+    ids, your own profile, someone who isn't on your team, signed out, and the
+    limit of 10 an hour.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
@@ -1321,6 +1331,27 @@ python3 tool/create_review_account.py
 
 This makes the account, or gives it a new password, and writes that to the
 gitignored `env.review.json`. Run it again before each submission.
+
+## 3h. Google sign-in on Android (`org.ehsacademics.summit`)
+
+*Not done yet.* Google checks an Android app by its package name and the
+fingerprint (SHA-1) of the key that signed it. The new name needs its own
+clients. Email sign-in works without this.
+
+Do it in the Google Cloud project that already has the Web and iPhone clients
+(the TIOA Inspires account), under **APIs & Services → Credentials → Create
+credentials → OAuth client ID → Android**. Make one client for each fingerprint,
+all with the package name `org.ehsacademics.summit`:
+
+| Client | Where the SHA-1 comes from | For |
+| --- | --- | --- |
+| Android (Google Play) | Play Console → your app → **App integrity → App signing**, after the first upload | everyone who installs from Google Play |
+| Android (upload key) | printed by `tool/make_upload_key.sh` and `tool/build_google_play.sh` | a build put on a phone by cable |
+
+Then add both client IDs to the **end** of Supabase → Authentication → Sign In /
+Providers → Google → Client IDs. Leave the ones already there, Web first. The
+app needs no new build for this. Keep the old Android client until nobody uses
+the old APK.
 
 ## 4. Verify Realtime
 Dashboard → Database → Replication → ensure `announcements` is in the

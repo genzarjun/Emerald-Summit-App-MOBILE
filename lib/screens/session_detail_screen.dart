@@ -16,6 +16,7 @@ import '../widgets/eighth_grade_badge.dart';
 import '../widgets/expert_card.dart';
 import '../widgets/expert_linkedin.dart';
 import '../widgets/manager_replace_dialogs.dart';
+import '../widgets/report_content_sheet.dart';
 import '../widgets/session_metrics_view.dart';
 import 'session_editor_screen.dart';
 import 'session_registration_screen.dart';
@@ -1155,6 +1156,7 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                           _project != null)) ...[
                     const SizedBox(height: 12),
                     _ProjectCard(
+                      sessionId: current.id,
                       project: _project,
                       onLeave: () => _leaveTeam(current),
                       onTransfer: () => _transferOwnership(current),
@@ -1693,11 +1695,13 @@ class _RegisteredStatus extends StatelessWidget {
 /// before the team question existed and haven't answered it yet.
 class _ProjectCard extends StatelessWidget {
   const _ProjectCard({
+    required this.sessionId,
     required this.project,
     required this.onLeave,
     required this.onTransfer,
     required this.onRemoveMember,
   });
+  final String sessionId;
   final MyProject? project;
   final VoidCallback onLeave;
   final VoidCallback onTransfer;
@@ -1826,6 +1830,18 @@ class _ProjectCard extends StatelessWidget {
                     ),
                 ],
               ),
+              // Alone on the team, there is nobody else's work to report.
+              if (p.members.any((m) => m.id != appState.profile?.id))
+                ReportButton(
+                  label: 'Report project or teammate',
+                  title: 'Report project or teammate',
+                  target: ReportTarget.project(sessionId),
+                  projectName: p.projectName,
+                  people: [
+                    for (final m in p.members)
+                      if (m.id != appState.profile?.id && m.id.isNotEmpty) m,
+                  ],
+                ),
             ],
             if (!p.isTeam && p.teamsAllowed) ...[
               const SizedBox(height: 6),
