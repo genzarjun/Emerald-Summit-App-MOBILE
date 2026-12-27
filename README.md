@@ -1046,7 +1046,9 @@ primary-colored.
   unaffected. Config it needs: Google Cloud OAuth clients (**Web** — the
   `serverClientId` on both platforms and the value pasted into Supabase's Google
   provider; **iOS** — its reversed client ID is in `ios/Runner/Info.plist`;
-  **Android** — package `com.emeraldsummit.emerald_summit` + signing SHA-1),
+  **Android** — package `org.ehsacademics.summit` + signing SHA-1; *not made
+  yet for this name*, so Google sign-in fails on Android builds made since
+  Dec 26, 2026, see **Put the Android app on Google Play**),
   and the **Google provider enabled** in Supabase Auth. Client IDs are injected
   from `env.json` (see `env.example.json`), never committed.
 - **Sign in with Apple** (Dec 24, 2026; *setup not done*, see
@@ -3741,9 +3743,7 @@ green "The Summit app is here" bar at the top of every page.
 store links are in its `src/lib/appStores.ts`; the App Store one is set, so
 the bar, the card and the `/app` page all link to it. **Still to do when the
 Android app is live:** paste its link there and push. It is
-`https://play.google.com/store/apps/details?id=` plus the package name, which
-changes from `com.emeraldsummit.emerald_summit` if the app moves to the
-school's account first (see **Move the Android app to the school's account**).
+`https://play.google.com/store/apps/details?id=org.ehsacademics.summit`.
 Until then the website says "Coming soon to Google Play".
 
 **Shipping the website.** Every push to the website repo's `main` deploys to
@@ -4341,15 +4341,31 @@ against them.
   and, **before release**, saying we log activity in the privacy policy, the
   App Store privacy label and the Google Play data safety form (many users are
   minors).
-- **Move the Android app to the school's account (later; not started).** Do it
-  before the first Google Play upload, because the package name can't change
-  after that. It's still `com.emeraldsummit.emerald_summit`, signed with the
-  debug key. Needs: the school's Google Play account, a new package name and
-  an upload key; a new Android app in Firebase with its `google-services.json`;
-  a new Android client in Google Cloud for the new name, with the SHA-1 of
-  both the upload key and Google Play's own signing key, added to the end of
-  Supabase's Google client IDs; and the Android API key locked to the new name.
-  Keep the old Android client until nobody uses the old APK.
+- **Put the Android app on Google Play (started Dec 26, 2026).** The package
+  name is now `org.ehsacademics.summit`, the same as the iPhone app. Google Play
+  asks for it on the Create app form and it's permanent. Done: the
+  `applicationId`, a new Android app in Firebase ("Emerald Summit Android
+  (EHS)") with its `google-services.json`, and the name under the icon
+  ("Emerald Summit"). The Kotlin `namespace` still has the old name; nobody
+  sees it and it can stay. Still to do:
+  - an upload key and release signing (Google Play rejects the debug key);
+  - a new Android client in Google Cloud for the new name, with the SHA-1 of
+    both the upload key and Google Play's own signing key, added to the end of
+    Supabase's Google client IDs. Until then Google sign-in doesn't work on
+    Android; email sign-in does;
+  - lock the Android API key to the new name once nobody uses the old APK, and
+    keep the old Android client and Firebase app until then;
+  - a way to report a team project or an expert's profile, and the person, from
+    inside the app. Google's user-generated content policy asks for it even when
+    only a known group sees the content. The bug report form doesn't name what
+    or who is being reported;
+  - EAF to decide on contact details kept for outreach after an account is
+    deleted (the privacy policy says so). Google names security, fraud
+    prevention and legal compliance as reasons to keep data, not outreach.
+  - A personal Google Play account made after Nov 13, 2023 must first run a
+    closed test with 12 testers for 14 days in a row.
+  - The old APK (`com.emeraldsummit.emerald_summit`) isn't updated by the new
+    one. They install side by side, so testers should delete the old one.
 - **Push notifications, later.** Built (see **Push notifications**); still
   to do: a monochrome Android
   notification icon (Android shows the launcher icon as a plain shape); a

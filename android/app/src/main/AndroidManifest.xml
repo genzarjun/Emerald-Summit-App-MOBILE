@@ -13,7 +13,7 @@
          app opens after sign-in; older versions need no prompt. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
-        android:label="emerald_summit"
+        android:label="Emerald Summit"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

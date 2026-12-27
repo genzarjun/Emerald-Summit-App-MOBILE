@@ -51,7 +51,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBSkpsPYXrXGeEF_V82u0FrluPw3k_sGtk',
-    appId: '1:1059568822482:android:29f9aec92a7214eec3a50b',
+    appId: '1:1059568822482:android:0261fa7b42bf3802c3a50b',
     messagingSenderId: '1059568822482',
     projectId: 'emerald-summit',
     storageBucket: 'emerald-summit.firebasestorage.app',
