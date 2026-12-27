@@ -2100,6 +2100,23 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **Past Summits is now "EAF over the years" (Dec 25, 2026).** Same
+  address (`/past-summits`), new name in the nav, and a new page: one 3D
+  flight around the school while it is built, past photos from Summit '25
+  and '26 and what EAF did in between. On a computer the cursor turns the
+  view left and right. The '26 sign-ups number came off the
+  page and out of the FAQ answer (it now says last year's Summit drew
+  students from eight schools). The app has no such page. If it ever links
+  to it, use the new name.
+- [ ] **The 3D campus is the real school now (Dec 25, 2026).** The website's
+  EAF over the years page and the landing page's previous-years panel show a
+  detailed 3D Emerald High (every building, the stadium, the real streets
+  and homes around it) in place of the rough blocks. The app has neither
+  page, so there is nothing to change today; if one is added, show the
+  website's page in a web view rather than rebuilding the model, and keep
+  the "Map data © OpenStreetMap contributors" credit it needs. The picture
+  in shared links (`share.jpg`) was redrawn to match. The lot behind the
+  lockers is bare dirt, kept for a pool; the school has no ball field.
 - [x] **Expert verification lists who stopped at BeAMentor (Dec 22, 2026).**
   Under Not verified, **No BeAMentor yet** lists the experts who finished
   their profile but have not ticked the box (`fetch_expert_requests`, no
