@@ -3707,13 +3707,20 @@ sign-in that gets sent to Sign up, the
 disciplines and the donate and sponsor links (Nov 22, 2026; the app's
 Discover search stays sessions-only, with the disciplines listed under it), the
 browser's 15-minute pause after five wrong test passwords, the "your QR
-pass is also in the mobile app" note, and the "Better in the app" banner
-phones see on the website (Nov 14, 2026). **At launch:** that banner stays
-hidden until the website knows the store links, so when the app goes live,
-paste its App Store and Google Play links into the website's
-`src/lib/appStores.ts` and push. The Play link is
-`https://play.google.com/store/apps/details?id=com.emeraldsummit.emerald_summit`;
-the App Store one has the numeric id from App Store Connect.
+pass is also in the app" note, the "Better in the app" card phones see on
+the website (Nov 14, 2026), and since Dec 26, 2026 the website's page about
+the app (`/app`), its **Get the app** button on the landing hero and the
+green "The Summit app is here" bar at the top of every page.
+
+**The app is on the App Store** (Dec 26, 2026):
+<https://apps.apple.com/us/app/emerald-summit/id6851386344>. The website's
+store links are in its `src/lib/appStores.ts`; the App Store one is set, so
+the bar, the card and the `/app` page all link to it. **Still to do when the
+Android app is live:** paste its link there and push. It is
+`https://play.google.com/store/apps/details?id=` plus the package name, which
+changes from `com.emeraldsummit.emerald_summit` if the app moves to the
+school's account first (see **Move the Android app to the school's account**).
+Until then the website says "Coming soon to Google Play".
 
 **Shipping the website.** Every push to the website repo's `main` deploys to
 production on Vercel (a free plan run by a teammate, Production environment
