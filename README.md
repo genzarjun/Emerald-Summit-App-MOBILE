@@ -1287,9 +1287,18 @@ Times, time display and clash checks are unchanged. Setting the constant to
   - **To launch Archie, in this order:** (1) add Archie to the privacy policy,
     saying what it sends and to whom, with EAF's approval; (2) make the app ask
     for permission before someone's first question, which Apple expects
-    and **is not built yet**; (3) set `kArchieChatEnabled = true` and make a new
-    build; (4) `supabase secrets set ARCHIE_ENABLED=true`. To turn it off
+    and **is not built yet**; (3) add a way to report an answer from inside the
+    chat, **not built yet** either: Google Play's AI-Generated Content policy
+    requires it, and expects the reports to improve what Archie is allowed to
+    say; (4) test that Archie refuses harmful requests, and update the Google
+    Play and App Store forms (data safety, content rating) to include AI;
+    (5) set `kArchieChatEnabled = true` and make a new build;
+    (6) `supabase secrets set ARCHIE_ENABLED=true`. To turn it off
     again: `supabase secrets unset ARCHIE_ENABLED`.
+  - **Google Play goes first without Archie** (Dec 26, 2026). With the chat off
+    in the app and on the server, that policy doesn't apply to the first
+    release. Archie at sign-up isn't AI: its questions are fixed text from the
+    `archie_questions` table.
 - **3D discipline worlds and openings**
   ([discipline_worlds.dart](lib/widgets/discipline_worlds.dart),
   [discipline_intros.dart](lib/widgets/discipline_intros.dart)): each
