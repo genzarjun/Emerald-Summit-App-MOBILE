@@ -8,7 +8,7 @@ void main() {
     test('a new ${role.label} never sees a full bar, and it only moves '
         'forward', () {
       final expert = role == SummitRole.expert;
-      final questions = 1 + role.onboardingFields.length + (expert ? 1 : 0);
+      final questions = 2 + role.onboardingFields.length + (expert ? 1 : 0);
       final steps = [
         for (var i = 0; i < questions; i++)
           signUpProgress(role, SignUpStage.questions, question: i),
@@ -27,7 +27,7 @@ void main() {
   test("an 8th grader's parent questions count too", () {
     const role = SummitRole.participant;
     final steps = [
-      for (var i = 0; i < 7; i++)
+      for (var i = 0; i < 8; i++)
         signUpProgress(role, SignUpStage.questions, question: i, grade: '8'),
       signUpProgress(role, SignUpStage.agreement, grade: '8'),
       signUpProgress(role, SignUpStage.tracks, grade: '8'),

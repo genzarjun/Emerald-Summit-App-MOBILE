@@ -5,11 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app_state.dart';
+import '../../backend/auth_service.dart';
 import '../../backend/service_locator.dart';
 import '../../models/archie_questions.dart';
 import '../../models/schools.dart';
 import '../../models/user_profile.dart';
+import '../../widgets/archie_says.dart';
+import '../../widgets/chunky_button.dart';
 import '../../widgets/grade_picker.dart';
+import '../../widgets/role_choice.dart';
 import '../../widgets/school_picker.dart';
 import '../../widgets/sign_up_progress.dart';
 import '../team_profile_screen.dart' show pickShrunkPhoto;
@@ -20,8 +24,8 @@ const kArchieSignUpEnabled = true;
 
 /// One question on its own screen.
 class _Step {
-  const _Step.name() : kind = _Kind.name, field = null;
   const _Step.role() : kind = _Kind.role, field = null;
+  const _Step.name() : kind = _Kind.name, field = null;
   const _Step.field(ProfileField this.field) : kind = _Kind.field;
   const _Step.photo() : kind = _Kind.photo, field = null;
 
@@ -29,13 +33,14 @@ class _Step {
   final ProfileField? field;
 }
 
-enum _Kind { name, role, field, photo }
+enum _Kind { role, name, field, photo }
 
 /// First-run sign-up with Archie asking one question per screen, like the
 /// step-by-step sign-ups in Duolingo or Amazon: a progress bar up top,
 /// Archie and a speech bubble with the question, one answer, and a big
-/// Continue. Optional questions can be skipped. Same answers and saving as
-/// [OnboardingScreen]; Change role still uses that form.
+/// Continue. The first question is how they are joining (their role), which
+/// decides the rest. Optional questions can be skipped. Same answers and
+/// saving as [OnboardingScreen]; Change role still uses that form.
 class ArchieOnboardingScreen extends StatefulWidget {
   const ArchieOnboardingScreen({super.key});
 
@@ -45,8 +50,13 @@ class ArchieOnboardingScreen extends StatefulWidget {
 
 class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   final _name = TextEditingController();
-  late SummitRole _role;
-  late final bool _askRole;
+
+  /// The role ticked in the first question; null until they pick one.
+  SummitRole? _picked;
+  SummitRole get _role => _picked ?? SummitRole.participant;
+
+  /// Their email is on the organizer list, so Organizer is a choice too.
+  bool _organizer = false;
   final Map<String, TextEditingController> _fields = {};
   Uint8List? _photo;
   String? _photoUrl;
@@ -62,20 +72,45 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   bool _busy = false;
   String? _error;
 
+  /// LinkedIn is open in the browser, for its photo.
+  bool _connecting = false;
+  late final StreamSubscription<void> _auth;
+
   @override
   void initState() {
     super.initState();
-    // A saved name first, else the one Google or LinkedIn gave at sign-in.
+    // A saved name first, else the one Google or Apple gave at sign-in.
     final saved = appState.profile?.fullName.trim() ?? '';
     _name.text = saved.isNotEmpty ? saved : authService.currentUser?.name ?? '';
-    final pending = appState.pendingSignUpRole;
-    _role = pending ?? appState.profile?.role ?? SummitRole.participant;
-    _askRole = pending == null;
+    // Every new account starts out as a participant in the database, so that
+    // one isn't ticked. Any other role was picked before, say on the website.
+    final role = appState.profile?.role;
+    if (role != SummitRole.participant) _picked = role;
     _syncFields();
+    _checkOrganizer();
+    _auth = authService.authStateChanges.listen(
+      (_) => _linkedInBack(),
+      onError: (Object e) {
+        if (!_connecting || !mounted) return;
+        setState(() {
+          _connecting = false;
+          _error = e is AuthFailure ? e.message : "Couldn't connect LinkedIn.";
+        });
+      },
+    );
     _questionsWait = Timer(const Duration(seconds: 1), () {
       setState(() => _questionsReady = true);
     });
     _loadQuestions();
+  }
+
+  Future<void> _checkOrganizer() async {
+    try {
+      final listed = await allowlistRepository.isEligible(SummitRole.admin);
+      if (listed && mounted) setState(() => _organizer = true);
+    } catch (_) {
+      // Offline: an organizer can still sign up and change role later.
+    }
   }
 
   Future<void> _loadQuestions() async {
@@ -98,6 +133,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   @override
   void dispose() {
     _questionsWait.cancel();
+    _auth.cancel();
     _name.dispose();
     for (final c in _fields.values) {
       c.dispose();
@@ -120,8 +156,8 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
       askedFields(_role.onboardingFields, _fields['grade']?.text);
 
   List<_Step> get _steps => [
+    const _Step.role(),
     const _Step.name(),
-    if (_askRole) const _Step.role(),
     for (final f in _asked) _Step.field(f),
     if (_role == SummitRole.expert) const _Step.photo(),
   ];
@@ -135,7 +171,9 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   /// greets the person by the first name they just gave.
   String _question(int index) {
     final ask = _ask(_steps[index]);
-    return index == 1 && _first.isNotEmpty
+    return index > 0 &&
+            _steps[index - 1].kind == _Kind.name &&
+            _first.isNotEmpty
         ? '${_questions.greeting(_first)} $ask'
         : ask;
   }
@@ -164,6 +202,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
       case _Kind.name:
         return _name.text.trim().isEmpty ? 'Please enter your name.' : null;
       case _Kind.role:
+        return _picked == null ? 'Pick the one that fits you best.' : null;
       case _Kind.photo:
         return null;
       case _Kind.field:
@@ -236,6 +275,10 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
       if (ok != true) {
         _error = ok == null
             ? SummitRoleX.allowlistCheckFailedMessage
+            : isAppleRelayEmail(
+                authService.currentUser?.email ?? appState.profile?.email ?? '',
+              )
+            ? _hiddenEmailMessage
             : _role.notAllowedMessage;
       }
     });
@@ -244,10 +287,71 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   }
 
   Future<void> _pickPhoto() async {
-    final uid = authService.currentUser?.id ?? appState.profile?.id;
-    if (uid == null) return;
     final bytes = await pickShrunkPhoto();
-    if (bytes == null || !mounted) return;
+    if (bytes != null) await _upload(bytes);
+  }
+
+  LinkedInPhoto? get _linkedIn {
+    final auth = authService;
+    return auth is LinkedInPhoto && auth.supportsLinkedIn ? auth : null;
+  }
+
+  /// "Use my LinkedIn photo": connects LinkedIn first if it isn't yet.
+  Future<void> _useLinkedIn() async {
+    final linkedIn = _linkedIn!;
+    if (linkedIn.hasLinkedIn) return _copyLinkedInPhoto();
+    setState(() {
+      _connecting = true;
+      _error = null;
+    });
+    try {
+      await linkedIn.connectLinkedIn();
+    } on AuthFailure catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _connecting = false;
+        _error = e.message;
+      });
+    }
+  }
+
+  /// Back from LinkedIn, signed in as before and with LinkedIn connected.
+  void _linkedInBack() {
+    if (!_connecting || !mounted || !(_linkedIn?.hasLinkedIn ?? false)) return;
+    setState(() => _connecting = false);
+    _copyLinkedInPhoto();
+  }
+
+  Future<void> _copyLinkedInPhoto() async {
+    final linkedIn = _linkedIn!;
+    if (!linkedIn.hasLinkedInPhoto) {
+      setState(
+        () => _error = 'Your LinkedIn has no photo to use. Choose one instead.',
+      );
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    Uint8List? bytes;
+    String? error;
+    try {
+      bytes = await linkedIn.fetchLinkedInPhoto();
+    } on AuthFailure catch (e) {
+      error = e.message;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = error;
+    });
+    if (bytes != null) await _upload(bytes);
+  }
+
+  Future<void> _upload(Uint8List bytes) async {
+    final uid = authService.currentUser?.id ?? appState.profile?.id;
+    if (uid == null || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -306,127 +410,126 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
     }
   }
 
+  /// A message about the last try goes away once they fix it.
+  void _typed(String _) {
+    if (_error != null) setState(() => _error = null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final steps = _steps;
     final step = steps[_index];
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 20, 0),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: _index == 0 || _busy ? null : _back,
-                        icon: const Icon(Icons.arrow_back),
-                        tooltip: 'Back',
-                      ),
-                      Expanded(
-                        child: SignUpProgressBar(
-                          role: _role,
-                          stage: SignUpStage.questions,
-                          question: _index,
-                          grade: _fields['grade']?.text,
-                          askRole: _askRole,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: statusBarOver(theme),
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 20, 0),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: _index == 0 || _busy ? null : _back,
+                          icon: const Icon(Icons.arrow_back),
+                          tooltip: 'Back',
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 360),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, animation) {
-                      final incoming =
-                          child.key == ValueKey('step-$_index-${_role.id}');
-                      final dx = (_forward == incoming ? 1 : -1) * .25;
-                      return FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(
-                          position: Tween(
-                            begin: Offset(dx, 0),
-                            end: Offset.zero,
-                          ).animate(animation),
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: KeyedSubtree(
-                      key: ValueKey('step-$_index-${_role.id}'),
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-                        children: [
-                          _ArchieSays(
-                            text: _question(_index),
-                            ready: _questionsReady,
+                        Expanded(
+                          child: SignUpProgressBar(
+                            role: _role,
+                            stage: SignUpStage.questions,
+                            question: _index,
+                            grade: _fields['grade']?.text,
                           ),
-                          const SizedBox(height: 24),
-                          _answer(step, theme),
-                          if (_error != null) ...[
-                            const SizedBox(height: 12),
-                            Text(
-                              _error!,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.error,
-                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 360),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) {
+                        final incoming = child.key == ValueKey('step-$_index');
+                        final dx = (_forward == incoming ? 1 : -1) * .25;
+                        return FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween(
+                              begin: Offset(dx, 0),
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: KeyedSubtree(
+                        key: ValueKey('step-$_index'),
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                          children: [
+                            ArchieSays(
+                              text: _question(_index),
+                              ready: _questionsReady,
                             ),
+                            const SizedBox(height: 24),
+                            _answer(step, theme),
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      FilledButton(
-                        onPressed: _busy ? null : () => _next(),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(54),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          textStyle: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        child: _busy
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.4,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Next to the button, so a long list can't hide it.
+                        if (_error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                _error!,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.error,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                              )
-                            : const Text('Continue'),
-                      ),
-                      if (_optional)
-                        TextButton(
-                          onPressed: _busy ? null : () => _next(skip: true),
-                          child: Text(
-                            step.kind == _Kind.photo ? 'Skip for now' : 'Skip',
+                              ),
+                            ),
                           ),
-                        )
-                      else
-                        TextButton(
-                          onPressed: _busy ? null : appState.signOut,
-                          child: const Text('Sign out'),
+                        ChunkyButton(
+                          label: 'Continue',
+                          busy: _busy,
+                          onPressed: step.kind == _Kind.role && _picked == null
+                              ? null
+                              : _next,
                         ),
-                    ],
+                        if (_optional)
+                          TextButton(
+                            onPressed: _busy ? null : () => _next(skip: true),
+                            child: Text(
+                              step.kind == _Kind.photo
+                                  ? 'Skip for now'
+                                  : 'Skip',
+                            ),
+                          )
+                        else
+                          TextButton(
+                            onPressed: _busy ? null : appState.signOut,
+                            child: const Text('Sign out'),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -439,6 +542,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
       case _Kind.name:
         return TextField(
           controller: _name,
+          onChanged: _typed,
           autofocus: _name.text.isEmpty,
           enabled: !_busy,
           textCapitalization: TextCapitalization.words,
@@ -454,22 +558,22 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
       case _Kind.role:
         return Column(
           children: [
-            for (final r in SummitRole.values)
-              _RoleChoice(
+            for (final r in RoleChoice.offered(organizer: _organizer))
+              RoleChoice(
                 role: r,
-                selected: r == _role,
+                selected: r == _picked,
                 onTap: _busy
                     ? null
                     : () {
                         HapticFeedback.selectionClick();
                         setState(() {
-                          _role = r;
+                          _picked = r;
                           _error = null;
                           _syncFields();
                         });
                       },
               ),
-            if (_role == SummitRole.parentSpectator)
+            if (_picked == SummitRole.parentSpectator)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
@@ -515,6 +619,12 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
               onPressed: _busy ? null : _pickPhoto,
               child: Text(_photo == null ? 'Choose a photo' : 'Change photo'),
             ),
+            if (_linkedIn != null)
+              TextButton.icon(
+                onPressed: _busy ? null : _useLinkedIn,
+                icon: const _LinkedInMark(),
+                label: const Text('Use my LinkedIn photo'),
+              ),
           ],
         );
       case _Kind.field:
@@ -533,6 +643,7 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
         }
         return TextField(
           controller: c,
+          onChanged: _typed,
           autofocus: c.text.isEmpty,
           enabled: !_busy,
           // A Return key that adds a line needs the multiline keyboard.
@@ -563,205 +674,36 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   }
 }
 
-/// Archie with a speech bubble. Archie hops in and breathes; the question
-/// types itself out.
-class _ArchieSays extends StatefulWidget {
-  const _ArchieSays({required this.text, required this.ready});
-  final String text;
+/// Apple's Hide My Email can't be matched to the volunteer or organizer list.
+const _hiddenEmailMessage =
+    "Apple is hiding your email from us, so we can't check the list. Sign "
+    'out, then continue with Google or with the email you gave the Summit '
+    'team.';
 
-  /// False holds the typing back while the words load.
-  final bool ready;
-
-  @override
-  State<_ArchieSays> createState() => _ArchieSaysState();
-}
-
-class _ArchieSaysState extends State<_ArchieSays>
-    with TickerProviderStateMixin {
-  late final AnimationController _hop = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 620),
-  )..forward();
-  late final AnimationController _breathe = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2400),
-  )..repeat(reverse: true);
-  late final AnimationController _type = AnimationController(vsync: this);
+/// LinkedIn's "in", drawn small beside the words.
+class _LinkedInMark extends StatelessWidget {
+  const _LinkedInMark();
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.ready) _startTyping();
-  }
-
-  @override
-  void didUpdateWidget(_ArchieSays old) {
-    super.didUpdateWidget(old);
-    if (widget.ready && !old.ready) _startTyping();
-  }
-
-  void _startTyping() {
-    _type.duration = Duration(milliseconds: 18 * widget.text.length + 200);
-    Future<void>.delayed(const Duration(milliseconds: 180), () {
-      if (mounted) _type.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _hop.dispose();
-    _breathe.dispose();
-    _type.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final still = MediaQuery.disableAnimationsOf(context);
-    final scheme = theme.colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        AnimatedBuilder(
-          animation: Listenable.merge([_hop, _breathe]),
-          builder: (context, child) {
-            if (still) return child!;
-            final h = Curves.elasticOut.transform(_hop.value);
-            final b = Curves.easeInOut.transform(_breathe.value);
-            return Transform.translate(
-              offset: Offset(0, (1 - h) * 24 - b * 3),
-              child: Transform.scale(
-                scale: .85 + .15 * h + b * .02,
-                alignment: Alignment.bottomCenter,
-                child: child,
-              ),
-            );
-          },
-          child: Image.asset(
-            'assets/branding/archie.png',
-            width: 104,
-            height: 104,
-            semanticLabel: 'Archie',
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 30),
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(18),
-                topRight: Radius.circular(18),
-                bottomRight: Radius.circular(18),
-                bottomLeft: Radius.circular(4),
-              ),
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: AnimatedBuilder(
-              animation: _type,
-              builder: (context, _) {
-                final n = still
-                    ? widget.text.length
-                    : (widget.text.length * _type.value).round();
-                // Lay out the whole text so the bubble doesn't grow as it
-                // types; the rest is drawn clear.
-                return Text.rich(
-                  TextSpan(
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      height: 1.35,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    children: [
-                      TextSpan(text: widget.text.substring(0, n)),
-                      TextSpan(
-                        text: widget.text.substring(n),
-                        style: const TextStyle(color: Colors.transparent),
-                      ),
-                    ],
-                  ),
-                  semanticsLabel: widget.text,
-                );
-              },
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _RoleChoice extends StatelessWidget {
-  const _RoleChoice({
-    required this.role,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final SummitRole role;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: AnimatedScale(
-        scale: selected ? 1 : .98,
-        duration: const Duration(milliseconds: 180),
-        child: Material(
-          color: selected
-              ? scheme.primaryContainer.withValues(alpha: .45)
-              : scheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: selected ? scheme.primary : scheme.outlineVariant,
-              width: selected ? 2 : 1.2,
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  Icon(
-                    role.icon,
-                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(role.label, style: theme.textTheme.titleSmall),
-                        const SizedBox(height: 2),
-                        Text(
-                          role.blurb,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  AnimatedOpacity(
-                    opacity: selected ? 1 : 0,
-                    duration: const Duration(milliseconds: 180),
-                    child: Icon(Icons.check_circle, color: scheme.primary),
-                  ),
-                ],
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: 20,
+      height: 20,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A66C2),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: const Text(
+        'in',
+        textScaler: TextScaler.noScaling,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 13,
+          height: 1,
+          fontWeight: FontWeight.w800,
         ),
       ),
-    );
-  }
+    ),
+  );
 }

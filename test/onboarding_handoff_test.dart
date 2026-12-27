@@ -85,6 +85,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
     }
 
+    await tester.tap(find.text('Participant'));
+    await tester.pump();
+    await next(); // role
     await tester.enterText(find.byType(TextField).first, 'Sam Lee');
     await next(); // name
     for (

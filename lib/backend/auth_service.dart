@@ -6,6 +6,8 @@
 /// or app-state code changes.
 library;
 
+import 'dart:typed_data';
+
 /// A signed-in user, stripped of any backend-specific type.
 class AuthUser {
   const AuthUser({required this.id, this.email, this.name});
@@ -13,7 +15,7 @@ class AuthUser {
   final String id;
   final String? email;
 
-  /// The full name Google or LinkedIn sent at sign-in, or null (an emailed
+  /// The full name Google or Apple sent at sign-in, or null (an emailed
   /// code carries no name). Fills in the first sign-up question.
   final String? name;
 }
@@ -88,9 +90,9 @@ abstract interface class AuthService {
   Future<void> signOut();
 }
 
-/// Sign in with Apple. Optional, like [LinkedInSignIn]: screens check
+/// Sign in with Apple. Optional, like [LinkedInPhoto]: screens check
 /// `authService is AppleSignIn`. Apple asks for it in an app that offers
-/// Google or LinkedIn, because it lets people hide their email.
+/// Google, because it lets people hide their email.
 abstract interface class AppleSignIn implements AuthService {
   /// Whether it is set up and this is an iPhone or iPad.
   bool get supportsAppleSignIn;
@@ -112,14 +114,26 @@ abstract interface class AppleSignIn implements AuthService {
 bool isAppleRelayEmail(String email) =>
     email.trim().toLowerCase().endsWith('@privaterelay.appleid.com');
 
-/// Sign-in through LinkedIn in the browser. Optional: only some backends
-/// offer it, so screens check `authService is LinkedInSignIn`.
-abstract interface class LinkedInSignIn implements AuthService {
-  /// Whether LinkedIn sign-in is set up; the button shows only when true.
-  bool get supportsLinkedInSignIn;
+/// An expert's LinkedIn, connected to an account they are already signed in
+/// to, for its photo. It is not a way to sign in (that ended Dec 26, 2026).
+/// Optional: screens check `authService is LinkedInPhoto`.
+abstract interface class LinkedInPhoto implements AuthService {
+  /// Whether connecting LinkedIn is set up.
+  bool get supportsLinkedIn;
 
-  /// Opens LinkedIn's sign-in page. Returns once the page is open; the
-  /// session (if any) arrives later through the auth-state stream when
-  /// LinkedIn sends the user back. Throws [AuthFailure] if it can't start.
-  Future<void> signInWithLinkedIn();
+  /// Whether LinkedIn is connected to this account.
+  bool get hasLinkedIn;
+
+  /// Whether it came with a photo.
+  bool get hasLinkedInPhoto;
+
+  /// Opens LinkedIn in the browser. Returns once the page is open. The answer
+  /// arrives later through the auth-state stream, when LinkedIn sends the
+  /// person back: an event when it worked, an [AuthFailure] error when it
+  /// didn't. Throws [AuthFailure] if it can't start.
+  Future<void> connectLinkedIn();
+
+  /// The photo itself, to keep our own copy: LinkedIn's links expire. Throws
+  /// [AuthFailure] when it can't be fetched.
+  Future<Uint8List> fetchLinkedInPhoto();
 }

@@ -8,10 +8,14 @@
 // catalog is the Summit's real six disciplines, not the older demo ones.
 //
 //   flutter run -t lib/dev_archie_preview.dart
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
+import 'backend/auth_service.dart';
 import 'backend/sample/sample_backend.dart';
+import 'backend/sample/sample_repositories.dart';
 import 'backend/sample/sample_store.dart';
 import 'backend/service_locator.dart';
 import 'models/models.dart';
@@ -29,6 +33,9 @@ Future<void> main() async {
     ..clear()
     ..addAll(_summitDisciplines);
   SampleBackend.register(getIt, store: store);
+  getIt
+    ..unregister<AuthService>()
+    ..registerSingleton<AuthService>(_PreviewAuth());
   await appState.loadCatalog();
   runApp(
     MaterialApp(
@@ -38,6 +45,21 @@ Future<void> main() async {
       home: const _Preview(),
     ),
   );
+}
+
+/// Shows an expert's LinkedIn button; the photo itself needs the live backend.
+class _PreviewAuth extends SampleAuthService implements LinkedInPhoto {
+  @override
+  bool get supportsLinkedIn => true;
+  @override
+  bool get hasLinkedIn => false;
+  @override
+  bool get hasLinkedInPhoto => false;
+  @override
+  Future<void> connectLinkedIn() async =>
+      throw const AuthFailure('LinkedIn needs the live backend.');
+  @override
+  Future<Uint8List> fetchLinkedInPhoto() async => Uint8List(0);
 }
 
 class _Preview extends StatefulWidget {
@@ -50,20 +72,19 @@ class _Preview extends StatefulWidget {
 class _PreviewState extends State<_Preview> {
   int _run = 0;
 
-  /// On: as after Google or LinkedIn, which send the person's name.
+  /// On: as after Google or Apple, which send the person's name.
   /// Off: as after an emailed code, which sends none.
   bool _nameFromSignIn = true;
 
-  /// A brand-new account. [role] null means Archie asks for it, which the
-  /// real app only does when no role was picked before sign-in.
-  Future<void> _start(SummitRole? role) async {
-    appState.pendingSignUpRole = role;
+  /// A brand-new account. Archie asks for the role first; any [role] but
+  /// participant is already ticked, as when it was picked on the website.
+  Future<void> _start(SummitRole role) async {
     appState.trackPickPending = false;
     final fresh = UserProfile(
       id: 'archie-preview-${++_run}',
       email: 'preview@example.com',
       fullName: _nameFromSignIn ? 'Maya Chen' : '',
-      role: role ?? SummitRole.participant,
+      role: role,
       tracksCodeOfConduct: true,
       tracksBeamentor: true,
     );
@@ -165,7 +186,7 @@ class _RolePicker extends StatefulWidget {
     required this.onNameFromSignIn,
   });
 
-  final void Function(SummitRole?) onPick;
+  final void Function(SummitRole) onPick;
   final void Function(String expertise, String title) onJump;
   final void Function(SummitRole role, String grade) onJumpAs;
   final bool nameFromSignIn;
@@ -207,7 +228,7 @@ class _RolePickerState extends State<_RolePicker> {
         padding: const EdgeInsets.all(16),
         children: [
           SwitchListTile(
-            title: const Text('Signed in with Google or LinkedIn'),
+            title: const Text('Signed in with Google or Apple'),
             subtitle: const Text(
               'Fills in the name. Off is an emailed code, which has no name.',
             ),
@@ -223,13 +244,6 @@ class _RolePickerState extends State<_RolePicker> {
                 onTap: () => onPick(r),
               ),
             ),
-          Card(
-            child: ListTile(
-              title: const Text('Let Archie ask for the role'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => onPick(null),
-            ),
-          ),
           const SizedBox(height: 24),
           Text(
             'Jump to Pick your tracks',
@@ -375,9 +389,11 @@ const _descriptions = <String, String>{
   'Computer Science Presentations (Part 2)': 'Students present computer science projects they have been working on and get detailed feedback from experts.',
   'CADathon Workshop': "Students present and reflect on their CAD journey throughout high school, including the techniques they have learned, their favorite projects, and more. CAD experts give advice on which CAD projects or certifications to pursue next based on each student's interests.",
   'AI Playground': 'An interactive workshop alongside experts on prompt engineering, the ethics of using AI, AI tools and what each one specializes in, and new advancements in AI. Students then use what they learned in a scenario task that the experts judge and give feedback on. If time allows, there is a panel discussion where students can ask the experts questions.',
-  'Entrepreneurship Shark Tank (Part 1)': 'Students pitch a business idea to experts, solo or with a team.',
+  'Entrepreneurship Shark Tank (Part 1)':
+      'Students pitch a business idea to experts, solo or with a team.',
   'VentureVerse Fireside Chat': 'A fireside chat with the VentureVerse experts during the morning break, in the Shark Tank room.',
-  'Entrepreneurship Shark Tank (Part 2)': 'Students pitch a business idea to experts, solo or with a team.',
+  'Entrepreneurship Shark Tank (Part 2)':
+      'Students pitch a business idea to experts, solo or with a team.',
   'Marketing': "Students learn basic marketing techniques, management channels, and other business terms used in marketing. They are then given a prompt and come up with a pitch on how they plan to promote and solve the problem they were given. Judges, playing the business's board members, evaluate each proposal to see which best fits the criteria.",
   'Presentations (Part 1)': 'Students present their own finished or unfinished projects on any biomedical topic, get feedback from a panel of experts, and have a chance to network with them.',
   'BioSphere Fireside Chat': 'A fireside chat with the BioSphere experts during the morning break, in the BioSphere Presentations room.',
@@ -394,9 +410,11 @@ const _descriptions = <String, String>{
   'Mock Trial': 'The EHS Mock Trial team hosts a short, easy-to-follow model of a mock trial to teach the audience more about the justice system.',
   'Civic Engagement Panel': 'A panel discussion on ways to get civically involved. It covers things like early voter registration, community service, and other opportunities for high schoolers, and how these translate to civic engagement as an adult.',
   'Civic Deliberative Poll': 'A Deliberative Poll on a civic question. It runs 70 minutes: a 5-minute pre-poll, 15 minutes of questions for the experts, 30 minutes of discussion, 15 minutes to analyze and present the results, and a 5-minute post-poll.',
-  'Art and Literature Gallery (Part 1)': 'Students showcase their work and share their ideas in a gallery.',
+  'Art and Literature Gallery (Part 1)':
+      'Students showcase their work and share their ideas in a gallery.',
   'Arts and Literature Fireside Chat': 'A fireside chat with the arts and literature experts during the morning break, in the Art and Literature Gallery room.',
-  'Art and Literature Gallery (Part 2)': 'Students showcase their work and share their ideas in a gallery.',
+  'Art and Literature Gallery (Part 2)':
+      'Students showcase their work and share their ideas in a gallery.',
   'Drama and Improv Fireside Chat': 'A fireside chat with the drama and improv experts after lunch, before the Drama and Improv Workshop in the same room.',
   'Drama and Improv Workshop': 'The drama club board and members lead an improv workshop or a short performance.',
   'Music Performance': 'Students perform for audiences and experts to get feedback, and promote the different aspects of music and performing arts.',

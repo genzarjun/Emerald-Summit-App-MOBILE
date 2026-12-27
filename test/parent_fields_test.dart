@@ -54,13 +54,8 @@ void main() {
     setUp(() async {
       await getIt.reset();
       await configureBackend();
-      appState.pendingSignUpRole = SummitRole.participant;
     });
-    tearDown(() {
-      appState
-        ..profile = null
-        ..pendingSignUpRole = null;
-    });
+    tearDown(() => appState.profile = null);
 
     Future<void> show(WidgetTester tester, Widget home) async {
       tester.view.physicalSize = const Size(375 * 3, 1600 * 3);
@@ -96,6 +91,9 @@ void main() {
         await settle();
       }
 
+      await tester.tap(find.text('Participant'));
+      await tester.pump();
+      await next();
       await next();
       await next();
       await next();

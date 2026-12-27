@@ -1,438 +1,261 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart'
-    show SignInWithAppleButton, SignInWithAppleButtonStyle;
+    show AppleLogoPainter;
 
 import '../../app_state.dart';
 import '../../backend/backend.dart';
 import '../../backend/service_locator.dart';
 import '../../models/people.dart';
-import '../../models/user_profile.dart';
 import '../../widgets/agreement_popup.dart';
+import '../../widgets/archie_says.dart';
+import '../../widgets/chunky_button.dart';
 
-/// Whether role sign-in and sign-up screens offer the emailed code.
+/// The one way in, for everyone (Dec 26, 2026): Apple, Google or email. Nobody
+/// says who they are or whether they are new. A new account picks its role in
+/// Archie's first question; a finished one goes straight in. The website's
+/// `src/pages/LoginPage.tsx` is the same.
 ///
-/// On since Dec 22, 2026 (it was off for two days while email moved to a new
-/// Resend account). Set to false, those screens show only Google (and
-/// LinkedIn for experts). Organizer sign in keeps the email box either way,
-/// because test accounts sign in through it.
-const bool kEmailCodeSignIn = true;
-
-/// Passwordless email sign-in (email one-time code, via the backend seam).
-///
-/// Opened from the "How are you joining the Summit?" screen for one [role],
-/// in one of two modes, like the website:
-///   * Sign in ([signUp] false) only reaches an account that already exists.
-///     A new email gets "No account found", and Continue switches
-///     to Sign up and emails the code.
-///   * Sign up ([signUp] true) creates the account; the sign-up questions
-///     follow. An existing account that signs up just signs in.
-/// [role] admin is "Organizer sign in" (admins and test accounts), which may
-/// create an allowlisted admin's account. With no [role] the screen signs in
-/// or creates an account as before.
-///
-/// Two phases: enter email → the backend emails a code; enter code →
-/// verification establishes the session, and the auth gate routes onward.
-///
-/// TEST/DEV builds check the email first: a code email (a test account) gets a
-/// password box instead of an emailed code, and the shared test-account
-/// password signs straight in (see the dev-login function).
+/// One step shows at a time. Email asks for the address, then the code sent to
+/// it. A test account (DEV_LOGIN builds) and the App Store reviewer's account
+/// type a password instead of a code. The auth gate moves on by itself once a
+/// session exists.
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({
-    super.key,
-    this.role,
-    this.signUp = false,
-    this.onBack,
-    this.emailCode = kEmailCodeSignIn,
-  });
-
-  final SummitRole? role;
-  final bool signUp;
-
-  /// Offer the emailed code on a role screen (see [kEmailCodeSignIn]).
-  final bool emailCode;
-
-  /// Back to the role list; null hides the back button.
-  final VoidCallback? onBack;
+  const SignInScreen({super.key});
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
 }
 
+enum _Step { choose, email, code, password }
+
 class _SignInScreenState extends State<SignInScreen> {
   final _emailController = TextEditingController();
   final _codeController = TextEditingController();
   final _passwordController = TextEditingController();
+  late final _policyTap = TapGestureRecognizer()
+    ..onTap = () => openPrivacyPolicy(context);
 
-  bool _codeSent = false;
-  bool _testAccountMode = false;
+  _Step _step = _Step.choose;
   bool _busy = false;
   String? _error;
-
-  /// Sign up rather than Sign in. Only the wording differs: either one makes
-  /// the account if it's new, and the gate asks an unfinished account the
-  /// sign-up questions, so nobody has to know which one they need.
-  late bool _signingUp = widget.signUp;
-
-  bool get _isOrganizer => widget.role == SummitRole.admin;
-
-  /// Apple, Google or LinkedIn is on offer here.
-  bool get _hasOtherSignIn =>
-      _offerApple || authService.supportsGoogleSignIn || _offerLinkedIn;
-
-  /// Wherever Google or LinkedIn shows on an iPhone, Apple does too.
-  bool get _offerApple {
-    final auth = authService;
-    return auth is AppleSignIn && auth.supportsAppleSignIn;
-  }
-
-  Future<void> _signInWithApple() async {
-    final auth = authService;
-    if (auth is! AppleSignIn) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await auth.signInWithApple();
-      // Signed in: the auth gate moves on. Dismissed: usable again.
-      if (mounted && !auth.isSignedIn) setState(() => _busy = false);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e is AuthFailure
-            ? e.message
-            : 'Could not sign in with Apple. Please try again.';
-        _busy = false;
-      });
-    }
-  }
-
-  /// The email box (and its code) shows. Organizer sign in and the no-role
-  /// screen always keep it, and so does any screen with nothing else to offer.
-  bool get _showEmailCode =>
-      widget.emailCode ||
-      _isOrganizer ||
-      widget.role == null ||
-      !_hasOtherSignIn;
-
-  @override
-  void initState() {
-    super.initState();
-    // A new account starts sign-up as this role.
-    if (widget.role != null) appState.pendingSignUpRole = widget.role;
-  }
-
-  void _switchMode(bool toSignUp) {
-    setState(() {
-      _signingUp = toSignUp;
-      _codeSent = false;
-      _codeController.clear();
-      _error = null;
-    });
-  }
+  String? _note;
 
   @override
   void dispose() {
     _emailController.dispose();
     _codeController.dispose();
     _passwordController.dispose();
+    _policyTap.dispose();
     super.dispose();
   }
 
   String get _email => _emailController.text.trim();
 
-  bool get _emailLooksValid =>
-      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email);
-
-  Future<void> _sendCode() async {
-    if (!_emailLooksValid) {
-      setState(() => _error = 'Enter a valid email address.');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      // TEST/DEV: a code email asks for the test-account password instead.
-      // Always false in normal builds and for real emails.
-      if (await authService.isTestAccount(_email)) {
-        if (!mounted) return;
-        setState(() {
-          _testAccountMode = true;
-          _busy = false;
-        });
-        return;
-      }
-      await authService.sendEmailOtp(_email);
-      if (!mounted) return;
-      setState(() {
-        _codeSent = true;
-        _busy = false;
-      });
-    } on AuthFailure catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.message;
-        _busy = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'Could not send the code. Please try again.';
-        _busy = false;
-      });
-    }
-  }
-
-  Future<void> _verifyCode() async {
-    final code = _codeController.text.trim();
-    if (code.length < 6) {
-      setState(() => _error = 'Enter the code from your email.');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await authService.verifyEmailOtp(email: _email, code: code);
-      // Success: the auth gate's stream picks up the new session and navigates.
-      // This widget will be disposed, so nothing more to do here.
-    } on AuthFailure catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.message;
-        _busy = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'That code did not work. Check it and try again.';
-        _busy = false;
-      });
-    }
-  }
-
-  Future<void> _signInWithTestAccount() async {
-    if (_passwordController.text.isEmpty) {
-      setState(() => _error = 'Enter the test account password.');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    // Set before the session lands: the gate reads it as soon as it loads the
-    // profile, to assign the role from the allowlist instead of the picker.
-    appState.markTestAccountSignIn();
-    try {
-      await authService.signInWithTestAccount(
-        email: _email,
-        password: _passwordController.text,
-      );
-      // The auth gate reacts to the new session and navigates; this widget is
-      // about to be disposed, so leave the spinner up.
-    } on AuthFailure catch (e) {
-      appState.clearTestAccountSignIn();
-      if (!mounted) return;
-      setState(() {
-        _error = e.message;
-        _busy = false;
-      });
-    }
-  }
-
-  void _leaveTestAccount() {
-    setState(() {
-      _testAccountMode = false;
-      _passwordController.clear();
-      _error = null;
-    });
-  }
-
-  /// Experts can bring their name and photo from LinkedIn (the website's
-  /// button). The browser takes over; the auth gate picks up the session
-  /// when LinkedIn sends them back.
-  bool get _offerLinkedIn {
+  /// Apple shows on an iPhone or iPad only.
+  bool get _offerApple {
     final auth = authService;
-    return widget.role == SummitRole.expert &&
-        auth is LinkedInSignIn &&
-        auth.supportsLinkedInSignIn;
+    return auth is AppleSignIn && auth.supportsAppleSignIn;
   }
 
-  Future<void> _signInWithLinkedIn() async {
+  /// Runs one thing at a time, and says why when it can't. [failed] is for an
+  /// error with no message of its own.
+  Future<void> _run(Future<void> Function() task, String failed) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _note = null;
+    });
+    String? error;
+    try {
+      await task();
+    } on AuthFailure catch (e) {
+      error = e.message;
+    } catch (_) {
+      error = failed;
+    }
+    if (!mounted) return;
+    setState(() {
+      _error = error;
+      // Signed in: the auth gate is about to take over, so keep the spinner.
+      _busy = error == null && authService.isSignedIn;
+    });
+  }
+
+  void _show(_Step step) => setState(() {
+    _step = step;
+    _error = null;
+    _note = null;
+  });
+
+  void _back() {
+    if (_busy) return;
+    _codeController.clear();
+    _passwordController.clear();
+    _show(_step == _Step.email ? _Step.choose : _Step.email);
+  }
+
+  void _apple() => _run(() async {
     final auth = authService;
-    if (auth is! LinkedInSignIn) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await auth.signInWithLinkedIn();
-    } on AuthFailure catch (e) {
-      if (!mounted) return;
-      setState(() => _error = e.message);
+    if (auth is AppleSignIn) await auth.signInWithApple();
+  }, 'Could not sign in with Apple. Please try again.');
+
+  void _google() => _run(
+    () => authService.signInWithGoogle(),
+    'Could not sign in with Google. Please try again.',
+  );
+
+  void _submit() {
+    switch (_step) {
+      case _Step.choose:
+        break;
+      case _Step.email:
+        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email)) {
+          setState(() => _error = 'Enter a valid email address.');
+          return;
+        }
+        _run(() async {
+          if (await authService.isTestAccount(_email)) {
+            if (mounted) _show(_Step.password);
+            return;
+          }
+          await authService.sendEmailOtp(_email);
+          if (mounted) _show(_Step.code);
+        }, 'Could not send the code. Please try again.');
+      case _Step.code:
+        final code = _codeController.text.trim();
+        if (code.length < 6) {
+          setState(() => _error = 'Enter the code from your email.');
+          return;
+        }
+        _run(
+          () => authService.verifyEmailOtp(email: _email, code: code),
+          'That code did not work. Check it and try again.',
+        );
+      case _Step.password:
+        if (_passwordController.text.isEmpty) {
+          setState(() => _error = 'Enter the password.');
+          return;
+        }
+        _run(() async {
+          // Set before the session lands: the gate reads it as soon as it
+          // loads the profile, to give the account its role by itself.
+          appState.markTestAccountSignIn();
+          try {
+            await authService.signInWithTestAccount(
+              email: _email,
+              password: _passwordController.text,
+            );
+          } catch (_) {
+            appState.clearTestAccountSignIn();
+            rethrow;
+          }
+        }, 'Could not sign in. Please try again.');
     }
-    // The browser is open (or failed to open); keep the screen usable in
-    // case they come back without signing in.
-    if (mounted) setState(() => _busy = false);
   }
 
-  Future<void> _signInWithGoogle() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await authService.signInWithGoogle();
-      // Success (or the user cancelled): on a real session the auth gate reacts
-      // and navigates; this widget is disposed. On a silent cancel, drop the
-      // spinner so the screen is usable again.
-      if (!mounted) return;
-      if (!authService.isSignedIn) setState(() => _busy = false);
-    } on AuthFailure catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.message;
-        _busy = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'Could not sign in with Google. Please try again.';
-        _busy = false;
-      });
-    }
-  }
+  void _resend() => _run(() async {
+    await authService.sendEmailOtp(_email);
+    _codeController.clear();
+    if (mounted) setState(() => _note = 'Sent. Use the newest code.');
+  }, 'Could not send the code. Please try again.');
 
-  void _useDifferentEmail() {
-    setState(() {
-      _codeSent = false;
-      _codeController.clear();
-      _error = null;
-    });
+  /// A message about the last try goes away once they fix it.
+  void _typed(String _) {
+    if (_error != null) setState(() => _error = null);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: widget.onBack == null
-          ? null
-          : AppBar(
-              backgroundColor: theme.scaffoldBackgroundColor,
-              foregroundColor: theme.colorScheme.onSurface,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back),
-                tooltip: 'Back',
-                onPressed: _busy ? null : widget.onBack,
-              ),
-            ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // The dragon badge sits on white, so clip it to a disc;
-                  // that keeps it clean on the dark theme too.
-                  Center(
-                    child: ClipOval(
-                      child: Image.asset(
-                        'assets/branding/logo.png',
-                        width: 112,
-                        height: 112,
-                        fit: BoxFit.cover,
-                        semanticLabel: 'Emerald Summit logo',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    _heading,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _testAccountMode
-                        ? '$_email is a test account. Enter the test '
-                              'account password.'
-                        : _codeSent
-                        ? 'Enter the code we emailed to $_email.'
-                        : _subtitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  if (_testAccountMode)
-                    _testAccountPhase()
-                  else if (!_codeSent)
-                    _emailPhase(theme)
-                  else
-                    _codePhase(theme),
-                  if (widget.role != null &&
-                      !_isOrganizer &&
-                      !_testAccountMode) ...[
-                    const SizedBox(height: 12),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          _signingUp
-                              ? 'Already have an account?'
-                              : 'New to the Summit?',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+    final still = MediaQuery.disableAnimationsOf(context);
+    final first = _step == _Step.choose;
+    return PopScope(
+      canPop: first,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: statusBarOver(theme),
+        child: Scaffold(
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 52,
+                  child: first
+                      ? null
+                      : Padding(
+                          padding: const EdgeInsets.only(left: 8, top: 4),
+                          child: IconButton(
+                            icon: const Icon(Icons.arrow_back),
+                            tooltip: 'Back',
+                            onPressed: _busy ? null : _back,
                           ),
                         ),
-                        TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => _switchMode(!_signingUp),
-                          child: Text(_signingUp ? 'Sign in' : 'Sign up'),
+                ),
+                Expanded(
+                  child: Align(
+                    // The first screen sits in the middle; the others start at
+                    // the top, clear of the keyboard.
+                    alignment: first ? Alignment.center : Alignment.topCenter,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 400),
+                        child: AnimatedSwitcher(
+                          duration: Duration(milliseconds: still ? 0 : 320),
+                          switchInCurve: Curves.easeOutCubic,
+                          // The last step goes at once; the new one slides in.
+                          switchOutCurve: const Threshold(1),
+                          layoutBuilder: (child, _) => child!,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween(
+                                    begin: Offset(first ? 0 : .12, 0),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
+                          child: Column(
+                            key: ValueKey(_step),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ...first ? _choose(theme) : _form(theme),
+                              if (_error != null) ...[
+                                const SizedBox(height: 16),
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    _error!,
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: theme.colorScheme.error,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 22),
+                              _agreement(theme),
+                              if (first) ...[
+                                const SizedBox(height: 22),
+                                _organizer(theme),
+                              ],
+                            ],
+                          ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    // Resend only allows email to people who agreed to it.
-                    Text(
-                      kPrivacyPolicyPublished
-                          ? 'By continuing, you agree to our Privacy Policy '
-                                'and $agreementEmails.'
-                          : 'By continuing, you agree $agreementEmails.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    if (kPrivacyPolicyPublished)
-                      TextButton(
-                        onPressed: () => openPrivacyPolicy(context),
-                        child: const Text('Privacy Policy'),
-                      ),
-                  ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      _error!,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -440,219 +263,217 @@ class _SignInScreenState extends State<SignInScreen> {
     );
   }
 
-  String get _heading {
-    final role = widget.role;
-    if (role == null) return 'Emerald Summit ’27';
-    if (_isOrganizer) return 'Organizer sign in';
-    return _signingUp ? 'Sign up as ${role.label}' : 'Sign in as ${role.label}';
-  }
-
-  String get _subtitle {
-    if (widget.role == null) {
-      return 'Sign in or create your account with your email. No password '
-          'needed.';
-    }
-    if (_isOrganizer) return 'For Summit organizers and test accounts.';
-    if (!_showEmailCode) {
-      final names = [
-        if (_offerApple) 'Apple',
-        if (_offerLinkedIn) 'LinkedIn',
-        if (authService.supportsGoogleSignIn) 'Google',
-      ];
-      final services = names.length < 2
-          ? names.join()
-          : '${names.sublist(0, names.length - 1).join(', ')} or ${names.last}';
-      return _signingUp
-          ? 'Continue with $services, then tell us a bit about yourself.'
-          : 'Continue with $services, using the email on your account.';
-    }
-    return _signingUp
-        ? 'Continue with ${_offerApple ? 'Apple, ' : ''}Google or your email, '
-              'then tell us a bit about yourself.'
-        : 'Use the email on your account. No password needed.';
-  }
-
-  Widget _emailPhase(ThemeData theme) {
-    final showEmail = _showEmailCode;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (showEmail) ...[
-          TextField(
-            controller: _emailController,
-            enabled: !_busy,
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _busy ? null : _sendCode(),
-            decoration: const InputDecoration(
-              labelText: 'Email',
-              hintText: 'you@example.com',
-              prefixIcon: Icon(Icons.alternate_email),
-              border: OutlineInputBorder(),
+  List<Widget> _choose(ThemeData theme) => [
+    const ArchieSays(big: true, text: 'Hi, I’m Archie!'),
+    const SizedBox(height: 18),
+    Semantics(
+      header: true,
+      child: Text(
+        'Welcome to the Summit',
+        textAlign: TextAlign.center,
+        style: theme.textTheme.headlineMedium?.copyWith(
+          fontWeight: FontWeight.w800,
+          height: 1.1,
+        ),
+      ),
+    ),
+    const SizedBox(height: 8),
+    Text(
+      'New or coming back?\nPick one and you’re in.',
+      textAlign: TextAlign.center,
+      style: theme.textTheme.bodyLarge?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    ),
+    const SizedBox(height: 26),
+    if (_offerApple) ...[
+      ChunkyButton.apple(
+        label: 'Continue with Apple',
+        icon: SizedBox(
+          width: 18,
+          height: 22,
+          child: CustomPaint(
+            painter: AppleLogoPainter(
+              color: theme.brightness == Brightness.dark
+                  ? Colors.black
+                  : Colors.white,
             ),
           ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _busy ? null : _sendCode,
-            child: _busy
-                ? const _ButtonSpinner()
-                : const Text('Email me a code'),
-          ),
-        ],
-        if (_hasOtherSignIn) ...[
-          if (showEmail) ...[
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                const Expanded(child: Divider()),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'or',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const Expanded(child: Divider()),
-              ],
-            ),
-            const SizedBox(height: 20),
-          ],
-          if (_offerApple) ...[
-            SignInWithAppleButton(
-              text: 'Continue with Apple',
-              onPressed: _busy ? null : _signInWithApple,
-              style: theme.brightness == Brightness.dark
-                  ? SignInWithAppleButtonStyle.white
-                  : SignInWithAppleButtonStyle.black,
-              borderRadius: BorderRadius.circular(22),
-            ),
-            // Their email is checked against the list, so a hidden one fails.
-            if (widget.role?.isGated ?? false) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Choose Share My Email. A hidden email will not match the '
-                'list of ${_isOrganizer ? 'organizers' : 'volunteers'}.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-          ],
-          if (_offerLinkedIn) ...[
-            FilledButton.icon(
-              onPressed: _busy ? null : _signInWithLinkedIn,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF0A66C2),
-                foregroundColor: Colors.white,
-              ),
-              icon: const Icon(Icons.work_outline),
-              label: const Text('Continue with LinkedIn'),
-            ),
-            if (authService.supportsGoogleSignIn) const SizedBox(height: 12),
-          ],
-          if (authService.supportsGoogleSignIn)
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _signInWithGoogle,
-              icon: const Icon(Icons.g_mobiledata, size: 28),
-              label: const Text('Continue with Google'),
-            ),
-        ],
-      ],
+        ),
+        onPressed: _busy ? null : _apple,
+      ),
+      const SizedBox(height: 12),
+    ],
+    if (authService.supportsGoogleSignIn) ...[
+      ChunkyButton.plain(
+        label: 'Continue with Google',
+        icon: Image.asset(
+          'assets/branding/google_g.png',
+          width: 22,
+          height: 22,
+          filterQuality: FilterQuality.medium,
+        ),
+        onPressed: _busy ? null : _google,
+      ),
+      const SizedBox(height: 12),
+    ],
+    ChunkyButton.plain(
+      label: 'Continue with email',
+      icon: const Icon(Icons.mail_outline, size: 24),
+      onPressed: _busy ? null : () => _show(_Step.email),
+    ),
+  ];
+
+  List<Widget> _form(ThemeData theme) {
+    final scheme = theme.colorScheme;
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: color, width: 2),
     );
-  }
-
-  Widget _testAccountPhase() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
+    InputDecoration look(String label) => InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: scheme.surface,
+      counterText: '',
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+      border: border(scheme.outlineVariant),
+      enabledBorder: border(scheme.outlineVariant),
+      focusedBorder: border(scheme.primary),
+    );
+    return [
+      ArchieSays(
+        text: switch (_step) {
+          _Step.code => 'Check your email! Type the code I just sent you.',
+          _Step.password => 'That’s a test account. What’s the password?',
+          _ =>
+            'What’s your email? I’ll send you a code, so there’s no '
+                'password.',
+        },
+      ),
+      const SizedBox(height: 4),
+      switch (_step) {
+        _Step.code => TextField(
+          controller: _codeController,
+          enabled: !_busy,
+          onChanged: _typed,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          autofillHints: const [AutofillHints.oneTimeCode],
+          textInputAction: TextInputAction.done,
+          // The code's length can vary by backend (6 to 10).
+          maxLength: 10,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onSubmitted: (_) => _submit(),
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: 6,
+          ),
+          textAlign: TextAlign.center,
+          decoration: look('Sign-in code'),
+        ),
+        _Step.password => TextField(
           controller: _passwordController,
           enabled: !_busy,
+          onChanged: _typed,
           autofocus: true,
           obscureText: true,
           autocorrect: false,
           enableSuggestions: false,
           autofillHints: const [AutofillHints.password],
           textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _busy ? null : _signInWithTestAccount(),
-          decoration: const InputDecoration(
-            labelText: 'Password',
-            prefixIcon: Icon(Icons.lock_outline),
-            border: OutlineInputBorder(),
-          ),
+          onSubmitted: (_) => _submit(),
+          style: theme.textTheme.titleLarge,
+          decoration: look('Password'),
         ),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: _busy ? null : _signInWithTestAccount,
-          child: _busy ? const _ButtonSpinner() : const Text('Sign in'),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: _busy ? null : _leaveTestAccount,
-          child: const Text('Use a different email'),
-        ),
-      ],
-    );
-  }
-
-  Widget _codePhase(ThemeData theme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _codeController,
+        _ => TextField(
+          controller: _emailController,
           enabled: !_busy,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          // The email OTP length can vary by backend (6–10); cap generously so
-          // a longer-than-expected code is never silently truncated.
-          maxLength: 10,
+          onChanged: _typed,
           autofocus: true,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          onSubmitted: (_) => _busy ? null : _verifyCode(),
-          style: theme.textTheme.headlineSmall,
+          autocorrect: false,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(),
+          style: theme.textTheme.titleLarge,
+          decoration: look('Email').copyWith(hintText: 'you@example.com'),
+        ),
+      },
+      if (_step != _Step.email) ...[
+        const SizedBox(height: 10),
+        Text(
+          _step == _Step.code ? _note ?? 'Sent to $_email' : _email,
           textAlign: TextAlign.center,
-          decoration: const InputDecoration(
-            labelText: 'Verification code',
-            counterText: '',
-            border: OutlineInputBorder(),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 16),
-        FilledButton(
-          onPressed: _busy ? null : _verifyCode,
-          child: _busy
-              ? const _ButtonSpinner()
-              : const Text('Verify & continue'),
-        ),
-        const SizedBox(height: 8),
+      ],
+      const SizedBox(height: 18),
+      ChunkyButton(label: 'Continue', busy: _busy, onPressed: _submit),
+      if (_step == _Step.code) ...[
+        const SizedBox(height: 6),
         TextButton(
-          onPressed: _busy ? null : _sendCode,
-          child: const Text('Resend code'),
-        ),
-        TextButton(
-          onPressed: _busy ? null : _useDifferentEmail,
-          child: const Text('Use a different email'),
+          onPressed: _busy ? null : _resend,
+          child: const Text('Send a new code'),
         ),
       ],
-    );
+    ];
   }
-}
 
-class _ButtonSpinner extends StatelessWidget {
-  const _ButtonSpinner();
+  Widget _organizer(ThemeData theme) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Container(
+        width: 30,
+        height: 30,
+        padding: const EdgeInsets.all(1),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+        ),
+        child: ClipOval(
+          child: Image.asset(
+            'assets/branding/eaf_logo.png',
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+          ),
+        ),
+      ),
+      const SizedBox(width: 9),
+      Flexible(
+        child: Text(
+          'Organized by EHS Academic Foundation',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    ],
+  );
 
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox(
-      height: 20,
-      width: 20,
-      child: CircularProgressIndicator(strokeWidth: 2),
-    );
-  }
+  /// Resend only allows email to people who agreed to it.
+  Widget _agreement(ThemeData theme) => Text.rich(
+    TextSpan(
+      children: [
+        const TextSpan(text: 'By continuing, you agree '),
+        if (kPrivacyPolicyPublished) ...[
+          const TextSpan(text: 'to our '),
+          TextSpan(
+            text: 'Privacy Policy',
+            recognizer: _policyTap,
+            style: const TextStyle(decoration: TextDecoration.underline),
+          ),
+          const TextSpan(text: ' and '),
+        ],
+        const TextSpan(text: '$agreementEmails.'),
+      ],
+    ),
+    textAlign: TextAlign.center,
+    style: theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      height: 1.5,
+    ),
+  );
 }

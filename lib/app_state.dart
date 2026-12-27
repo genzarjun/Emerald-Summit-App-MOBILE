@@ -1406,11 +1406,6 @@ class AppState extends ChangeNotifier {
   /// [consumeTestAccountNotice].
   String? _testAccountNotice;
 
-  /// The role picked on the "How are you joining the Summit?" screen before
-  /// signing in. A new account starts sign-up with it; an existing account
-  /// keeps its role.
-  SummitRole? pendingSignUpRole;
-
   /// Marks that the just-created session came from the dev-login bypass.
   void markTestAccountSignIn() => _isTestAccountSession = true;
 
@@ -1524,7 +1519,6 @@ class AppState extends ChangeNotifier {
     final previousRole = profile?.onboarded == true ? profile?.role : null;
     updated.onboarded = true;
     await profileRepository.save(updated);
-    pendingSignUpRole = null;
     // A new account picks its tracks next; an expert does after BeAMentor.
     if (previousRole == null) {
       trackPickPending = updated.role != SummitRole.expert;
@@ -1597,7 +1591,6 @@ class AppState extends ChangeNotifier {
     rooms = const [];
     _isTestAccountSession = false;
     _testAccountNotice = null;
-    pendingSignUpRole = null;
     trackPickPending = false;
     scheduleLoaded = false;
     _dismissedBanners.clear();

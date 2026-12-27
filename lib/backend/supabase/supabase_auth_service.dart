@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:http/http.dart' as http;
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 // Hide Supabase's own AuthUser so our backend-neutral AuthUser is unambiguous.
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
@@ -14,7 +15,7 @@ import 'supabase_config.dart';
 /// Supabase implementation of [AuthService] (passwordless email OTP). Maps
 /// Supabase's [AuthException] onto the neutral [AuthFailure] so callers never
 /// see a backend-specific error type.
-class SupabaseAuthService implements LinkedInSignIn, AppleSignIn {
+class SupabaseAuthService implements LinkedInPhoto, AppleSignIn {
   SupabaseAuthService(this._client);
 
   final SupabaseClient _client;
@@ -28,7 +29,8 @@ class SupabaseAuthService implements LinkedInSignIn, AppleSignIn {
   // sign-in screen (black over the splash background) until an app resume made
   // Supabase re-emit. A stable instance keeps one live subscription throughout.
   late final Stream<void> _authStateChanges = _client.auth.onAuthStateChange
-      .map((_) {});
+      .map((_) {})
+      .handleError((Object e) => throw linkedInFailure(e));
 
   @override
   Stream<void> get authStateChanges => _authStateChanges;
@@ -259,27 +261,77 @@ class SupabaseAuthService implements LinkedInSignIn, AppleSignIn {
   }
 
   @override
-  bool get supportsLinkedInSignIn => SupabaseConfig.linkedInSignInEnabled;
+  bool get supportsLinkedIn => SupabaseConfig.linkedInPhotoEnabled;
+
+  Map<String, dynamic>? get _linkedIn {
+    for (final i in _client.auth.currentUser?.identities ?? const []) {
+      if (i.provider == 'linkedin_oidc') return i.identityData ?? const {};
+    }
+    return null;
+  }
 
   @override
-  Future<void> signInWithLinkedIn() async {
-    if (!SupabaseConfig.linkedInSignInEnabled) {
-      throw const AuthFailure('LinkedIn sign-in is not set up yet.');
+  bool get hasLinkedIn => _linkedIn != null;
+
+  @override
+  bool get hasLinkedInPhoto => linkedInPhotoUrl(_linkedIn) != null;
+
+  /// The photo's address in what LinkedIn shared, or null.
+  @visibleForTesting
+  static Uri? linkedInPhotoUrl(Map<String, dynamic>? shared) {
+    for (final key in const ['picture', 'avatar_url']) {
+      final url = Uri.tryParse('${shared?[key] ?? ''}'.trim());
+      if (url != null && url.isScheme('https')) return url;
     }
+    return null;
+  }
+
+  /// What to say when LinkedIn sends someone back with an error. Other errors
+  /// on the stream (a token refresh with no network) come through here too and
+  /// are only shown while someone is connecting LinkedIn.
+  @visibleForTesting
+  static AuthFailure linkedInFailure(Object error) {
+    final reason = error is AuthException ? error.message : '$error';
+    return AuthFailure(
+      RegExp('already (linked|exists)', caseSensitive: false).hasMatch(reason)
+          ? 'That LinkedIn account is already used by another Summit account. '
+                'Choose a photo instead.'
+          : "Couldn't connect LinkedIn. Try again, or choose a photo.",
+    );
+  }
+
+  @override
+  Future<void> connectLinkedIn() async {
+    const failed = AuthFailure(
+      "Couldn't open LinkedIn. Try again, or choose a photo.",
+    );
+    final bool opened;
     try {
-      // Same as the website: Supabase joins a LinkedIn identity to an
-      // existing account with the same verified email.
-      final opened = await _client.auth.signInWithOAuth(
+      opened = await _client.auth.linkIdentity(
         OAuthProvider.linkedinOidc,
         redirectTo: SupabaseConfig.linkedInRedirect,
         authScreenLaunchMode: LaunchMode.externalApplication,
       );
-      if (!opened) {
-        throw const AuthFailure("Couldn't open LinkedIn. Try again.");
-      }
-    } on AuthException catch (e) {
-      throw AuthFailure(e.message);
+    } catch (_) {
+      throw failed;
     }
+    if (!opened) throw failed;
+  }
+
+  @override
+  Future<Uint8List> fetchLinkedInPhoto() async {
+    final url = linkedInPhotoUrl(_linkedIn);
+    try {
+      final res = await http.get(url!).timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200 && res.bodyBytes.isNotEmpty) {
+        return res.bodyBytes;
+      }
+    } catch (_) {
+      // Told below.
+    }
+    throw const AuthFailure(
+      "Couldn't get your LinkedIn photo. Choose one instead.",
+    );
   }
 
   @override

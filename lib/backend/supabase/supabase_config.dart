@@ -72,15 +72,15 @@ class SupabaseConfig {
     defaultValue: false,
   );
 
-  /// "Continue with LinkedIn" for experts (the website's button). Off until
-  /// the Supabase dashboard is set up, which only the project owner can do:
+  /// "Use my LinkedIn photo" for an expert's headshot. Needs, in the Supabase
+  /// dashboard (done; the website uses the same):
   ///   1. Authentication > Providers > LinkedIn (OIDC): turned on, with the
-  ///      LinkedIn app's client ID and secret (the website already uses it).
-  ///   2. Authentication > URL Configuration > Redirect URLs: add
+  ///      LinkedIn app's client ID and secret, and Allow manual linking on.
+  ///   2. Authentication > URL Configuration > Redirect URLs: includes
   ///      [linkedInRedirect].
-  /// Then set this to true. The app's URL scheme is already registered in
-  /// ios/Runner/Info.plist and android/app/src/main/AndroidManifest.xml.
-  static const bool linkedInSignInEnabled = true;
+  /// The app's URL scheme is registered in ios/Runner/Info.plist and
+  /// android/app/src/main/AndroidManifest.xml.
+  static const bool linkedInPhotoEnabled = true;
 
   /// Where LinkedIn sends the browser back to; Supabase reads the session
   /// from this link when the app opens it.

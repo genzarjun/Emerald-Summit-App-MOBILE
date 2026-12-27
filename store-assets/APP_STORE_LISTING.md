@@ -72,9 +72,9 @@ Emerald Summit is the companion app for a free, one-day student event at Emerald
 
 HOW TO SIGN IN
 People normally sign in with Apple, Google or a code sent by email. For review, use the account in the Sign-In Information fields:
-1. On the first screen, tap Sign in under Participant.
-2. Type the review email and tap "Email me a code".
-3. A password box appears for this account. Enter the password.
+1. On the first screen, tap "Continue with email".
+2. Type the review email and tap "Continue".
+3. A password box appears for this account. Type the password and tap "Continue".
 You land on Home as a participant.
 
 WHY AN ACCOUNT IS NEEDED

@@ -56,10 +56,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   /// True when an existing account is switching to a different role.
   bool get _changingRole => _editing && _role != appState.profile?.role;
 
-  /// False when the role was picked before signing in: step one then just
-  /// says "Signing up as …" with a Change link that shows the list.
-  late bool _showRoleList;
-
   /// Advances every few seconds so fields with several example [ProfileField.hints]
   /// cycle through them.
   int _hintTick = 0;
@@ -86,13 +82,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _askName = savedName.isEmpty;
     _nameController.text =
         _askName ? authService.currentUser?.name ?? '' : savedName;
-    // A first sign-up starts as the role picked before signing in.
-    final pending = _editing ? null : appState.pendingSignUpRole;
     _role = widget.initialRole ??
-        pending ??
         appState.profile?.role ??
         SummitRole.participant;
-    _showRoleList = _editing || pending == null;
     _syncFieldControllers();
     if (widget.startOnDetails) {
       _step = 1;
@@ -327,26 +319,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           const SizedBox(height: 24),
         ],
-        if (_showRoleList) ...[
-          Text('I am a…', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 12),
-          ...SummitRole.values.map(_roleCard),
-        ] else
-          Row(
-            children: [
-              Icon(_role.icon, color: theme.colorScheme.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text('Signing up as ${_role.label}',
-                    style: theme.textTheme.titleMedium),
-              ),
-              TextButton(
-                onPressed:
-                    _busy ? null : () => setState(() => _showRoleList = true),
-                child: const Text('Change'),
-              ),
-            ],
-          ),
+        Text('I am a…', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 12),
+        ...SummitRole.values.map(_roleCard),
         if (_error != null) ...[
           const SizedBox(height: 12),
           Text(_error!,

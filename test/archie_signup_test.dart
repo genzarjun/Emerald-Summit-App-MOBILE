@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,7 @@ import 'package:emerald_summit/app_state.dart';
 import 'package:emerald_summit/backend/auth_service.dart';
 import 'package:emerald_summit/backend/repositories.dart';
 import 'package:emerald_summit/backend/sample/sample_backend.dart';
+import 'package:emerald_summit/backend/sample/sample_people_repository.dart';
 import 'package:emerald_summit/backend/sample/sample_repositories.dart';
 import 'package:emerald_summit/backend/sample/sample_store.dart';
 import 'package:emerald_summit/backend/service_locator.dart';
@@ -22,9 +25,55 @@ import 'package:emerald_summit/widgets/school_picker.dart';
 
 /// Signed in with Google: the provider sent a name.
 class _GoogleAuth extends SampleAuthService {
+  String email = 'maya@example.com';
+
   @override
   AuthUser? get currentUser =>
-      const AuthUser(id: 'u1', email: 'maya@example.com', name: 'Maya Chen');
+      AuthUser(id: 'u1', email: email, name: 'Maya Chen');
+}
+
+/// [_GoogleAuth] that can connect LinkedIn for its photo.
+class _LinkedInAuth extends _GoogleAuth implements LinkedInPhoto {
+  final events = StreamController<void>.broadcast();
+  int opened = 0;
+  int fetched = 0;
+
+  @override
+  Stream<void> get authStateChanges => events.stream;
+  @override
+  bool supportsLinkedIn = true;
+  @override
+  bool hasLinkedIn = false;
+  @override
+  bool hasLinkedInPhoto = true;
+  @override
+  Future<void> connectLinkedIn() async => opened++;
+  @override
+  Future<Uint8List> fetchLinkedInPhoto() async {
+    fetched++;
+    return base64Decode(
+      'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+    );
+  }
+}
+
+/// Photo storage that keeps nothing.
+class _Photos extends SamplePeopleRepository {
+  @override
+  Future<String> uploadPhoto(
+    String bucket,
+    String folder,
+    Uint8List bytes,
+  ) async => 'https://example.com/$bucket/$folder/photo.jpg';
+}
+
+/// The volunteer and organizer lists: the roles this email is on.
+class _Listed implements AllowlistRepository {
+  _Listed(this.roles);
+  final Set<SummitRole> roles;
+
+  @override
+  Future<bool> isEligible(SummitRole role) async => roles.contains(role);
 }
 
 /// The shared `archie_questions` table, answering with [rows].
@@ -71,6 +120,22 @@ void main() {
       expect(read({'name': 'Dana Ruiz'}), 'Dana Ruiz');
       expect(read({'given_name': 'Dana', 'family_name': 'Ruiz'}), 'Dana Ruiz');
     });
+    test('a LinkedIn photo, only over https', () {
+      final photo = SupabaseAuthService.linkedInPhotoUrl;
+      expect(photo({'picture': 'https://media.licdn.com/a'})?.path, '/a');
+      expect(photo({'avatar_url': 'https://media.licdn.com/b'})?.path, '/b');
+      expect(photo({'picture': 'http://media.licdn.com/a'}), isNull);
+      expect(photo({'picture': ''}), isNull);
+      expect(photo(null), isNull);
+    });
+    test('a LinkedIn already on another account says so', () {
+      final said = SupabaseAuthService.linkedInFailure;
+      expect(
+        said(Exception('Identity is already linked to another user')).message,
+        contains('already used by another Summit account'),
+      );
+      expect(said(Exception('x')).message, contains("Couldn't connect"));
+    });
     test('none after an emailed code', () {
       expect(read(null), isNull);
       expect(read({'email': 'a@b.c'}), isNull);
@@ -88,7 +153,15 @@ void main() {
         ),
         'Maya Chen',
       );
-      expect(name({'name': 'Dana Ruiz'}, [{'name': 'D'}]), 'Dana Ruiz');
+      expect(
+        name(
+          {'name': 'Dana Ruiz'},
+          [
+            {'name': 'D'},
+          ],
+        ),
+        'Dana Ruiz',
+      );
       expect(name(null, null), isNull);
       expect(name({'email': 'a@b.c'}, [null]), isNull);
     });
@@ -101,11 +174,16 @@ void main() {
       getIt
         ..unregister<AuthService>()
         ..registerSingleton<AuthService>(_GoogleAuth());
-      appState.pendingSignUpRole = null;
       appState.profile = UserProfile(id: 'u1', email: 'maya@example.com');
     });
 
-    Future<void> pump(WidgetTester tester) async {
+    Future<void> pump(
+      WidgetTester tester, {
+      Size phone = const Size(402, 874),
+    }) async {
+      tester.view.physicalSize = phone * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
           theme: EmeraldTheme.light(),
@@ -115,10 +193,174 @@ void main() {
       await settle(tester);
     }
 
+    void lists(Set<SummitRole> roles) => getIt
+      ..unregister<AllowlistRepository>()
+      ..registerSingleton<AllowlistRepository>(_Listed(roles));
+
+    Finder says(String words) => find.textContaining(words, findRichText: true);
+
+    Future<void> next(WidgetTester tester) async {
+      await tester.tap(find.text('Continue'));
+      await settle(tester);
+    }
+
+    /// Answers the first question.
+    Future<void> pick(WidgetTester tester, SummitRole role) async {
+      final card = find.text(role.label);
+      await tester.ensureVisible(card);
+      await tester.pump();
+      await tester.tap(card);
+      await settle(tester);
+      await next(tester);
+    }
+
+    testWidgets('the first question is how they are joining, with nothing '
+        'ticked', (tester) async {
+      await pump(tester);
+      expect(says('How are you joining the Summit?'), findsOneWidget);
+      expect(find.text('Organizer'), findsNothing);
+      // Continue waits for a pick.
+      await next(tester);
+      expect(says('How are you joining the Summit?'), findsOneWidget);
+      await pick(tester, SummitRole.expert);
+      expect(
+        says('Thank you for choosing to serve as an expert'),
+        findsOneWidget,
+      );
+      // Back changes it.
+      await tester.tap(find.byTooltip('Back'));
+      await settle(tester);
+      await pick(tester, SummitRole.participant);
+      expect(says("Let's get your experience for the Emerald"), findsOneWidget);
+    });
+
+    testWidgets('a role picked on the website is ticked; Organizer shows only '
+        'to someone on the list', (tester) async {
+      lists({SummitRole.admin});
+      appState.profile!.role = SummitRole.expert;
+      await pump(tester);
+      expect(find.text('Organizer'), findsOneWidget);
+      await next(tester);
+      expect(
+        says('Thank you for choosing to serve as an expert'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a volunteer who is not on the list is told why and stays', (
+      tester,
+    ) async {
+      lists({});
+      // An iPhone SE: the message has to fit above Continue.
+      await pump(tester, phone: const Size(320, 568));
+      await pick(tester, SummitRole.volunteer);
+      expect(
+        find.textContaining('Your email is not on the list'),
+        findsOneWidget,
+      );
+      expect(says('What is your full name?'), findsNothing);
+      // Apple's Hide My Email can't be on any list, so say that instead.
+      (authService as _GoogleAuth).email = 'x7@privaterelay.appleid.com';
+      await next(tester);
+      expect(find.textContaining('Apple is hiding your email'), findsOneWidget);
+      lists({SummitRole.volunteer});
+      await next(tester);
+      expect(says('What is your full name?'), findsOneWidget);
+    });
+
+    group('LinkedIn photo', () {
+      late _LinkedInAuth auth;
+      late UserProfile me;
+
+      Future<void> toHeadshot(WidgetTester tester) async {
+        // Every answer already there, so Continue gets to the last question.
+        appState.profile = me;
+        await pump(tester);
+        for (var i = 0; i < 12; i++) {
+          if (find.text('Skip for now').evaluate().isNotEmpty) return;
+          await next(tester);
+        }
+        fail('never reached the headshot');
+      }
+
+      setUp(() {
+        auth = _LinkedInAuth();
+        getIt
+          ..unregister<AuthService>()
+          ..registerSingleton<AuthService>(auth)
+          ..unregister<PeopleRepository>()
+          ..registerSingleton<PeopleRepository>(_Photos());
+        me = UserProfile(
+          id: 'u1',
+          email: 'maya@example.com',
+          role: SummitRole.expert,
+          details: {
+            'title': 'Engineer',
+            'company': 'Acme',
+            'expertise': 'Robotics',
+            'bio': 'I build robots.',
+          },
+        );
+      });
+
+      testWidgets('connects LinkedIn, then copies its photo', (tester) async {
+        await toHeadshot(tester);
+        await tester.tap(find.text('Use my LinkedIn photo'));
+        await settle(tester);
+        expect(auth.opened, 1);
+        // Something else on the stream (a token refresh) is not an answer.
+        auth.events.add(null);
+        await settle(tester);
+        expect(auth.fetched, 0);
+        auth.hasLinkedIn = true;
+        auth.events.add(null);
+        await settle(tester);
+        expect(auth.fetched, 1);
+        expect(find.text('Change photo'), findsOneWidget);
+        // Connected now, so the next tap doesn't leave the app.
+        await tester.tap(find.text('Use my LinkedIn photo'));
+        await settle(tester);
+        expect((auth.opened, auth.fetched), (1, 2));
+        await next(tester);
+        expect(
+          appState.profile!.details['photo_url'],
+          'https://example.com/expert_photos/u1/photo.jpg',
+        );
+      });
+
+      testWidgets('says why when it does not work', (tester) async {
+        await toHeadshot(tester);
+        // Not connecting: a dropped connection is not about LinkedIn.
+        auth.events.addError(const AuthFailure('Used by another account.'));
+        await settle(tester);
+        expect(find.text('Used by another account.'), findsNothing);
+        await tester.tap(find.text('Use my LinkedIn photo'));
+        await settle(tester);
+        auth.events.addError(const AuthFailure('Used by another account.'));
+        await settle(tester);
+        expect(find.text('Used by another account.'), findsOneWidget);
+        auth
+          ..hasLinkedIn = true
+          ..hasLinkedInPhoto = false;
+        await tester.tap(find.text('Use my LinkedIn photo'));
+        await settle(tester);
+        expect(find.textContaining('has no photo to use'), findsOneWidget);
+        expect(find.text('Used by another account.'), findsNothing);
+      });
+
+      testWidgets('is not offered when it is not set up', (tester) async {
+        auth.supportsLinkedIn = false;
+        await toHeadshot(tester);
+        expect(find.text('Choose a photo'), findsOneWidget);
+        expect(find.text('Use my LinkedIn photo'), findsNothing);
+      });
+    });
+
     testWidgets('fills in the name and greets by first name next', (
       tester,
     ) async {
       await pump(tester);
+      await pick(tester, SummitRole.participant);
       expect(
         find.textContaining(
           "Let's get your experience for the Emerald "
@@ -133,7 +375,7 @@ void main() {
       await settle(tester);
       expect(
         find.textContaining(
-          'Hi Maya! How are you joining the Summit?',
+          'Hi Maya! Which school do you go to?',
           findRichText: true,
         ),
         findsOneWidget,
@@ -152,10 +394,8 @@ void main() {
             'company': ' ',
           }),
         );
-      appState.pendingSignUpRole = SummitRole.expert;
       await pump(tester);
-      Finder says(String words) =>
-          find.textContaining(words, findRichText: true);
+      await pick(tester, SummitRole.expert);
       expect(says('Welcome, expert. Your full name?'), findsOneWidget);
       await tester.tap(find.text('Continue'));
       await settle(tester);
@@ -184,7 +424,10 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         await settle(tester);
         expect(
-          find.textContaining('What is your full name?', findRichText: true),
+          find.textContaining(
+            'How are you joining the Summit?',
+            findRichText: true,
+          ),
           findsOneWidget,
         );
       }
@@ -193,12 +436,10 @@ void main() {
     for (final role in SummitRole.values) {
       testWidgets('the name is filled in for a new ${role.name}, and the '
           'agreement step does not ask for it again', (tester) async {
+        lists({role});
         // Tall enough for the whole agreement step, whose list is lazy.
-        tester.view.physicalSize = const Size(402 * 3, 2000 * 3);
-        tester.view.devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-        appState.pendingSignUpRole = role;
-        await pump(tester);
+        await pump(tester, phone: const Size(402, 2000));
+        await pick(tester, role);
         expect(find.widgetWithText(TextField, 'Maya Chen'), findsOneWidget);
         // Experts are thanked for signing up; everyone else gets the usual hello.
         expect(
@@ -222,30 +463,12 @@ void main() {
           onboarded: true,
           tracksCodeOfConduct: true,
         );
-        await tester.pumpWidget(
-          const MaterialApp(home: CodeOfConductScreen()),
-        );
+        await tester.pumpWidget(const MaterialApp(home: CodeOfConductScreen()));
         await tester.pump();
         expect(find.text('Agree and continue'), findsOneWidget);
         expect(find.byType(TextField), findsNothing);
       });
     }
-
-    testWidgets('a role picked before sign-in greets on its first question', (
-      tester,
-    ) async {
-      appState.pendingSignUpRole = SummitRole.participant;
-      await pump(tester);
-      await tester.tap(find.text('Continue'));
-      await settle(tester);
-      expect(
-        find.textContaining(
-          'Hi Maya! Which school do you go to?',
-          findRichText: true,
-        ),
-        findsOneWidget,
-      );
-    });
   });
 
   testWidgets('the school list starts with Emerald High School', (

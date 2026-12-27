@@ -1011,6 +1011,18 @@ mode; widgets on the app bar (e.g. the session page's tab bar) take
 primary-colored.
 
 **Accounts & sign-in** (live when Supabase is configured):
+- **One login screen (Dec 26, 2026).** Archie, then **Continue with Apple**
+  (iPhone and iPad), **Continue with Google** and **Continue with email**.
+  Nothing asks whether someone is new, or for their role: a new email makes an
+  account and an existing one signs in. The role is Archie's first sign-up
+  question. There is no LinkedIn login; an expert's LinkedIn is used only for
+  their headshot. The website's login page is the same. Code:
+  [sign_in_screen.dart](lib/screens/auth/sign_in_screen.dart); the buttons are
+  [chunky_button.dart](lib/widgets/chunky_button.dart), Archie and his bubble
+  [archie_says.dart](lib/widgets/archie_says.dart). It replaced
+  `welcome_screen.dart` (the role cards with Sign in and Sign up).
+  - Someone who used to log in with LinkedIn gets the same account with Google
+    or an emailed code, as long as it's the same email address.
 - **Passwordless email OTP.** A user enters their email, gets a numeric code,
   and types it in — no password is ever created or stored. First-time sign-in
   creates the account. In sample mode (no backend) the app skips auth and opens
@@ -1037,17 +1049,18 @@ primary-colored.
   and the **Google provider enabled** in Supabase Auth. Client IDs are injected
   from `env.json` (see `env.example.json`), never committed.
 - **Sign in with Apple** (Dec 24, 2026; *setup not done*, see
-  [SUPABASE.md](SUPABASE.md) §3f). iPhone and iPad only, wherever Google or
-  LinkedIn shows, because Apple asks for it in an app that offers those. The
-  website does not need it. `AppleSignIn` in
-  [auth_service.dart](lib/backend/auth_service.dart) is optional, like
-  LinkedIn's. On with `"APPLE_SIGN_IN": true`.
+  [SUPABASE.md](SUPABASE.md) §3f). iPhone and iPad only, first on the login
+  screen, because Apple asks for it in an app that offers Google. The website
+  has its own button, hidden until its Services ID is set up (website README). `AppleSignIn` in
+  [auth_service.dart](lib/backend/auth_service.dart) is optional.
+  On with `"APPLE_SIGN_IN": true`.
   - **Name.** Apple sends it only the first time, so it is saved on the account
     then.
   - **Hidden emails.** Apple can give us a `privaterelay.appleid.com` address
     instead. Profile explains how to use it on the website, and Delete account
     asks for DELETE instead of that long address. It can't match the volunteer
-    or organizer list, so those screens say to choose Share My Email.
+    or organizer list, so Archie says to sign out and continue with Google or
+    with the email they gave the Summit team.
   - **Deleting an account** in the app asks Apple once more and calls
     `apple-revoke`, which ends the connection as Apple requires. If that fails,
     the account is still deleted. Deleting on the website does not end it; the
@@ -1176,17 +1189,9 @@ Times, time display and clash checks are unchanged. Setting the constant to
 
 ## Switches added in the Dec 19, 2026 website sync
 
-- **Email code sign-in** (`kEmailCodeSignIn` in
-  [sign_in_screen.dart](lib/screens/auth/sign_in_screen.dart), on since
-  Dec 22, 2026; the website's matching switch is `isEmailCodeSignInEnabled`
-  in `src/lib/emailCodeSignIn.ts`): off, every role's sign-in and sign-up
-  screen shows only Google (and LinkedIn for experts), with no email box.
-  The code flow is all still there. Organizer sign in keeps the email box
-  either way, because test accounts sign in through it, and a screen with
-  no Google or LinkedIn falls back to it. It was off from
-  Dec 20 while email moved to a new Resend account
-  ([SUPABASE.md §3d](SUPABASE.md)). Builds made in between still hide the
-  code. Change it here and on the website together.
+- **Email code sign-in** has no switch in the app any more (`kEmailCodeSignIn`
+  was removed Dec 26, 2026): the code is the only way in for someone without
+  Google or Apple. The website still has one (`isEmailCodeSignInEnabled`).
 - **Archie sign-up** (`kArchieSignUpEnabled` in
   [archie_onboarding_screen.dart](lib/screens/auth/archie_onboarding_screen.dart),
   on): Archie asks the sign-up questions one per screen with a progress bar.
@@ -1213,12 +1218,19 @@ Times, time display and clash checks are unchanged. Setting the constant to
     still code: `SummitRoleX.onboardingFields`. App builds from before Dec 23
     keep their old words, and the sign-up preview below always shows the
     built-in ones. Setup: [SUPABASE.md](SUPABASE.md) step 93.
-  - The first screen says "Hi there! Let's get your experience for the
+  - **The first question is the role (Dec 26, 2026):** "How are you joining the
+    Summit?" with Participant, Spectator, Expert and Volunteer. Nothing is
+    ticked, and **Continue** waits for a pick. **Organizer** is there only for
+    someone whose email is on the organizer list (`isEligible`). A volunteer or
+    organizer who is not on the list is told why, right above Continue. A role
+    already picked on the website is ticked. The cards are `RoleChoice` in
+    [role_choice.dart](lib/widgets/role_choice.dart).
+  - The name screen comes next. It says "Hi there! Let's get your experience for the
     Emerald Summit '27 started. What is your full name?" An expert's says "Hi
     there. Thank you for choosing to serve as an expert for the Emerald
     Summit '27. Let's get your experience started. What is your full name?"
     (Dec 23, 2026; the website says the same). The name box is
-    already filled in with the name Google or LinkedIn sent at sign-in
+    already filled in with the name Google or Apple sent at sign-in
     (`AuthUser.name`, read from the auth metadata by
     `SupabaseAuthService.signInName`, which also looks at any Google or
     LinkedIn sign-in connected to the account). An emailed code carries no
@@ -1227,13 +1239,13 @@ Times, time display and clash checks are unchanged. Setting the constant to
     Dec 22, 2026 the Change role form skips it when one is saved. The
     website works the same way.
   - The next screen greets them by the first name they typed: "Hi Maya!
-    Which school do you go to?" (or "Hi Maya! How are you joining the
-    Summit?" when Archie asks the role). Later screens ask the question alone.
+    Which school do you go to?" Later screens ask the question alone.
   - The school list starts with Emerald High School (`hostSchool` in
     [schools.dart](lib/models/schools.dart)), then the rest A to Z. This is
     the shared `SchoolPicker`, so Edit profile and the one-page form match.
   - The expert headshot screen says they can skip it "and add one later in
-    the 'Edit profile' section."
+    the 'Edit profile' section." It has **Choose a photo** and **Use my LinkedIn
+    photo** (see **LinkedIn photo** below).
   - The bio screen asks "Tell students about yourself. Please enter your
     bio." It's a full bio, not a one-liner: the field is called **Bio**
     (was "Short bio") and its box is 4 lines tall, growing to 10.
@@ -1241,11 +1253,11 @@ Times, time display and clash checks are unchanged. Setting the constant to
     this, debug builds showed a red error screen on the bio step.
   - The website has the same sign-up since Dec 20, 2026
     (`src/components/ArchieSignUp.tsx` there), with the same questions word
-    for word. There the role is always picked before sign-in, so Archie never
-    asks it.
+    for word and in the same order.
   - **Try it without an account:** `flutter run -t lib/dev_archie_preview.dart`
-    runs only the sign-up on demo data (no Supabase). Pick a role, or let
-    Archie ask; a switch fills in the name as Google or LinkedIn would. After
+    runs only the sign-up on demo data (no Supabase). Pick a role
+    (any but Participant is then already ticked); a switch fills in the name as
+    Google or Apple would. After
     the questions it shows the Code of Conduct, then a summary with "Try
     another role". Experts go on to BeAMentor and Pick your tracks, everyone
     else to Pick your tracks, as in the real app. **Jump to Pick your
@@ -1286,9 +1298,15 @@ Times, time display and clash checks are unchanged. Setting the constant to
 - **Loading screen** ([summit_loading.dart](lib/widgets/summit_loading.dart)):
   the account load shows the logo, the six discipline colors and a Summit
   fact that changes every 5 seconds, with Try again after 15 seconds.
-- **LinkedIn sign-in** (`linkedInSignInEnabled` in
-  [supabase_config.dart](lib/backend/supabase/supabase_config.dart), off):
-  see the LinkedIn item in the website backlog for the dashboard step.
+- **LinkedIn photo** (`linkedInPhotoEnabled` in
+  [supabase_config.dart](lib/backend/supabase/supabase_config.dart), on since
+  Dec 26, 2026): **Use my LinkedIn photo** on an expert's headshot step. It
+  connects LinkedIn to the account they are already in (`linkIdentity`, in the
+  browser), then downloads the photo and uploads our own copy to
+  `expert_photos`, because LinkedIn's links expire. LinkedIn comes back on
+  `com.emeraldsummit.app://login-callback`, which Supabase accepts (checked Dec
+  26, 2026). It is not a way to log in. *(Not yet tried with a real LinkedIn
+  account in the app.)*
 - **Announcement file check**
   ([announcement_attachment_check.sql](supabase/announcement_attachment_check.sql),
   not run yet): a database check that a post's files are the poster's own
@@ -2100,6 +2118,14 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [x] **One login screen, and the role is the first sign-up question (Dec 26,
+  2026).** Google, Apple or email; no role cards, no Sign in or Sign up, no
+  LinkedIn login. In the app since build 1.0.1+16; see **Accounts & sign-in**
+  and **Archie sign-up** above.
+- [ ] **"Experience EAF" button on the landing page (Dec 26, 2026).** Beside
+  Get started and Get the app; it opens the website's EAF over the years page
+  (next item). The app has no such page, so there's nothing to add unless it
+  links to it.
 - [ ] **Past Summits is now "EAF over the years" (Dec 25, 2026).** Same
   address (`/past-summits`), new name in the nav, and a new page: one 3D
   flight around the school while it is built, past photos from Summit '25
@@ -2861,7 +2887,8 @@ has it too since Nov 14, 2026; see below.
   like `gallery_photos`.
   Done in the app; see **Home** near the top of this README.
 - [x] **New "How are you joining the Summit?" sign-in screen** (website,
-  Nov 14, 2026). One screen replaces the role list: the Summit logo in a
+  Nov 14, 2026; *replaced Dec 26, 2026 by the one login screen, first in this
+  list*). One screen replaces the role list: the Summit logo in a
   large white circle, "Organized by EHS Academic Foundation" with the EAF
   seal (website `public/brand/eaf-logo.png`), and role cards grouped under
   **Attending the Summit** (Participant "Build your schedule and follow your
@@ -2872,9 +2899,8 @@ has it too since Nov 14, 2026; see below.
   **Sign in** and **Sign up** (see the next item). Admin has no card: **Organizer sign in** at the
   bottom is for admins and test accounts, and **Not sure? Contact the EAF
   team** emails contact@ehsacademics.org. No backend change.
-  Done in the app: lib/screens/auth/welcome_screen.dart, which opens the
-  sign-in screen in place for the picked role.
 - [x] **Sign in works for new people too** (app and website, Dec 23, 2026;
+  *still true of the one login screen, which has no Sign in or Sign up*;
   replaces the next item and **Sign in only reaches finished accounts**).
   Tapping the wrong one costs nothing: with Google, LinkedIn or an emailed
   code, Sign in makes the account if it's new, and an account that never
@@ -2895,11 +2921,6 @@ has it too since Nov 14, 2026; see below.
   that taps Sign up just signs in and skips the steps it has done. The
   screens link to each other ("New to the Summit? Sign up" / "Already have
   an account? Sign in").
-  Done in the app: `sendEmailOtp(createAccount:)` throws `NoAccountFailure`
-  for a new email on Sign in; the picked role is
-  `appState.pendingSignUpRole`, which onboarding starts on ("Signing up as
-  …" with a Change link). Google sign-in from either mode makes the account
-  if it's new and onboarding runs, as on the website.
 - [x] **Code of Conduct and Guest Expert Policy** (app and website, Nov
   14-15, 2026; live on dev since Nov 15, 2026). Every account agrees once by
   ticking a box; no signatures. **Experts agree to the Guest Expert
@@ -3384,32 +3405,17 @@ has it too since Nov 14, 2026; see below.
     `src/pages/ExpertApprovalsPage.tsx`, `src/models/beamentor.ts`). Until
     then, `fetch_expert_requests()` misses experts who ticked BeAMentor,
     because their status is already `approved`.
-- [ ] **LinkedIn for experts** (website, Nov 21, 2026). The expert sign-in
-  has **Continue with LinkedIn** first, above Google and email (Supabase
-  provider `linkedin_oidc`, turned on Nov 21, 2026, with manual linking on).
-  Supabase joins a LinkedIn sign-in to an existing account with the same
-  verified email. The expert photo field has **Connect LinkedIn**
-  (`linkIdentity`) for someone who signed up another way, and **Use LinkedIn
-  photo** once it's connected; on sign-up the LinkedIn photo is brought in by
-  itself. The photo is downloaded from LinkedIn and uploaded to
-  `expert_photos`, because LinkedIn's links expire. The name is filled in
-  from LinkedIn too. LinkedIn does not share title, company or bio.
-  - Backend: none (provider settings only). For the app's own LinkedIn
-    sign-in, add its deep-link redirect to the Supabase redirect URLs if it
-    isn't there already.
-  - App: a LinkedIn button on the expert sign-in
-    (`signInWithOAuth(OAuthProvider.linkedinOidc)`), Connect LinkedIn and the
-    photo copy in onboarding and Edit profile (website:
-    `src/components/LinkedInSignInButton.tsx`,
-    `src/components/ExpertPhotoInput.tsx`, `linkedInDetails` and
-    `importLinkedInPhoto` in `src/services/auth.ts`).
-  - **App, Dec 19, 2026:** the sign-in button is built and off. Experts see
-    **Continue with LinkedIn** above Google once
-    `SupabaseConfig.linkedInSignInEnabled` is true. It opens LinkedIn in the
-    browser and comes back on `com.emeraldsummit.app://login-callback` (URL
-    scheme registered for iOS and Android). Before turning it on, add that
-    redirect under Authentication > URL Configuration in the Supabase
-    dashboard. Still to do: Connect LinkedIn and the LinkedIn photo copy.
+- [ ] **LinkedIn for experts** (website, Nov 21, 2026; no longer a way to log
+  in since Dec 26, 2026, on both). The expert photo field has **Connect
+  LinkedIn** (`linkIdentity`) and **Use LinkedIn photo** once it's connected.
+  The photo is downloaded from LinkedIn and uploaded to `expert_photos`,
+  because LinkedIn's links expire. LinkedIn does not share title, company or
+  bio.
+  - Backend: none (provider settings only, with manual linking on).
+  - App: done for the sign-up headshot (Dec 26, 2026; see **LinkedIn photo**
+    above). Still to do: the same button in Edit profile (website:
+    `src/components/ExpertPhotoInput.tsx` and `importLinkedInPhoto` in
+    `src/services/auth.ts`).
 - [x] **Tracks in each discipline's description order** (website, Nov 20,
   2026, from Akhil's branch). A discipline's tracks are no longer listed
   purely by start time: they're grouped the way the discipline's description
@@ -3907,7 +3913,7 @@ PR so they aren't missed):**
 2. Load `profiles` for `auth.uid()`. **If the read fails, show "Try again",
    never onboarding**: onboarding saves the profile and would wipe the
    person's answers.
-3. Not `onboarded` → onboarding (role picker, then that role's questions from
+3. Not `onboarded` → onboarding (the role, then that role's questions from
    `RoleQuestion`), saved the way `SupabaseProfileRepository.save` does it,
    then re-read. Roles that need a phone get the phone step
    ([phone_required_screen.dart](lib/screens/auth/phone_required_screen.dart)).
@@ -4123,7 +4129,7 @@ flag, injected from `env.json` like the Supabase keys. Because it's a login
 backdoor, it is **off by default** and must be enabled in **two** places at once
 — either alone does nothing.
 
-**It's password-gated.** In a `DEV_LOGIN` build, *Email me a code* first asks
+**It's password-gated.** In a `DEV_LOGIN` build, **Continue** after an email first asks
 the `dev-login` function whether the email is a test account. If it is, the
 screen shows a password box instead of sending a code, and the function checks
 that password against its `DEV_LOGIN_PASSWORD` secret. Real emails get the
@@ -4220,6 +4226,14 @@ account to the school's: **Emerald High School Academic Foundation**, Team ID
 `VLP4K2U3Z4`. To Apple it's a new app with a new ID, so it installs beside the
 old one and testers need a new invite.
 
+- **Build 1.0.1+16** (Dec 26, 2026) has the one login screen, the role as the
+  first sign-up question and an expert's LinkedIn photo. iOS's "wants to use
+  google.com to sign in" prompt now says Emerald Summit instead of
+  emerald_summit (`CFBundleName`). Build 15 is the same without that last fix;
+  skip it. Made with [tool/build_app_store.sh](tool/build_app_store.sh). People
+  get it once it's submitted as version 1.0.1 and passes App Review, whose notes
+  have new sign-in steps
+  ([APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md)).
 - **Build 1.0.0+14** (uploaded Dec 24, 2026) is the first with Sign in with
   Apple, the privacy policy and its agreement popup, parent details for 8th
   graders, and no Archie tab. It was built with `env.release.json`, so the test
@@ -4232,7 +4246,7 @@ old one and testers need a new invite.
   additive while anyone has one. They can't get pushes; a failed push to an
   old build doesn't stop anyone else's.
 - **Testers should delete the old app** once they have the new one. Both answer
-  to `com.emeraldsummit.app://`, so with both installed, LinkedIn sign-in can
+  to `com.emeraldsummit.app://`, so with both installed, LinkedIn can
   come back to the wrong one.
 - **When nobody uses the old app**, remove its leftovers in this order: expire
   its builds in the old App Store Connect account, take the `khls…` client ID

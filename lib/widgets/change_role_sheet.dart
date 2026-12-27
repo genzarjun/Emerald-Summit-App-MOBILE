@@ -5,7 +5,7 @@ import '../backend/repositories.dart';
 import '../backend/service_locator.dart';
 import '../models/user_profile.dart';
 import '../screens/auth/onboarding_screen.dart';
-import '../screens/auth/welcome_screen.dart' show roleColor;
+import 'role_choice.dart' show roleColor;
 
 /// Change role for a signed-in person, in a sheet, like the website's popup:
 /// the four roles with the current one marked; picking one checks what the

@@ -1093,14 +1093,14 @@ want to test. Make **one code email per scenario** to cover unique permissions.
    (`flutter run --dart-define-from-file=env.json`). Without this flag the app
    never calls the function, so production builds are unaffected.
 4. **Test:** on the sign-in screen, type a code email in the normal email box
-   and tap *Email me a code*. Instead of sending a code, the screen asks for the
+   and tap **Continue**. Instead of sending a code, the screen asks for the
    test-account password; enter it and you're signed straight in as that
    account. Real emails get the normal emailed code. The website does the same
    behind `VITE_DEV_LOGIN=true` (see the README, "Website sync").
 
    **Request/response** (what both clients send, `POST /functions/v1/dev-login`):
    - `{ "email", "check": true }` → `200 { test: true | false }`. Sent when the
-     person taps *Email me a code*; `true` means show the password box, `false`
+     person taps **Continue** after their email; `true` means show the password box, `false`
      (or any error) means send the normal code.
    - `{ "email", "password" }` → `200 { test: true, otp, type }` (then
      `verifyOtp({ email, token: otp, type })`), `401` wrong email or password,
@@ -1180,8 +1180,8 @@ codes. Only the keys changed, no code. What was done, and what is left:
 - [x] The `RESEND_API_KEY` secret holds the new account's key (part 2).
 - [x] The Auth SMTP password holds the new account's key (part 3). A sign-in
   code to a real organizer email arrived.
-- [x] The email code is back on: `isEmailCodeSignInEnabled` (website) and
-  `kEmailCodeSignIn` (app; needs a new build).
+- [x] The email code is back on: `isEmailCodeSignInEnabled` (website). The app
+  has no switch for it since Dec 26, 2026.
 - [x] Bug reports #8 and #9 (2026-12-22, from a real account): the sender's
   copy arrived, and Resend accepted the team copy too (`email_error` null).
 - [x] **Authentication → Rate Limits → emails per hour** raised. Supabase sets

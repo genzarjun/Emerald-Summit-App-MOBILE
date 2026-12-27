@@ -8,7 +8,6 @@ import 'package:emerald_summit/backend/service_locator.dart';
 import 'package:emerald_summit/backend/supabase/supabase_auth_service.dart';
 import 'package:emerald_summit/backend/supabase/supabase_config.dart';
 import 'package:emerald_summit/models/user_profile.dart';
-import 'package:emerald_summit/screens/auth/sign_in_screen.dart';
 import 'package:emerald_summit/widgets/delete_account_dialog.dart';
 
 class _Auth implements AppleSignIn {
@@ -16,15 +15,10 @@ class _Auth implements AppleSignIn {
 
   @override
   final bool supportsAppleSignIn;
-  int starts = 0;
   int disconnects = 0;
-  AuthFailure? failure;
 
   @override
-  Future<void> signInWithApple() async {
-    starts++;
-    if (failure != null) throw failure!;
-  }
+  Future<void> signInWithApple() async {}
 
   @override
   bool get hasAppleSignIn => true;
@@ -69,54 +63,7 @@ Future<_Auth> _setUp({required bool on}) async {
 }
 
 void main() {
-  tearDown(() {
-    appState
-      ..profile = null
-      ..pendingSignUpRole = null;
-  });
-
-  final apple = find.text('Continue with Apple');
-
-  for (final role in SummitRole.values) {
-    testWidgets('a ${role.label} sees Apple wherever Google shows', (
-      tester,
-    ) async {
-      final auth = await _setUp(on: true);
-      await tester.pumpWidget(MaterialApp(home: SignInScreen(role: role)));
-      expect(find.text('Continue with Google'), findsOneWidget);
-      // A hidden email can't match the volunteer or organizer list.
-      expect(
-        find.textContaining('Choose Share My Email'),
-        role.isGated ? findsOneWidget : findsNothing,
-      );
-      await tester.ensureVisible(apple);
-      await tester.tap(apple);
-      await tester.pumpAndSettle();
-      expect(auth.starts, 1);
-      // Dismissed: the button works again.
-      await tester.tap(apple);
-      expect(auth.starts, 2);
-    });
-  }
-
-  testWidgets('hidden when it is not set up or not an iPhone', (tester) async {
-    await _setUp(on: false);
-    await tester.pumpWidget(
-      const MaterialApp(home: SignInScreen(role: SummitRole.participant)),
-    );
-    expect(apple, findsNothing);
-  });
-
-  testWidgets('a failure is shown', (tester) async {
-    final auth = await _setUp(on: true);
-    auth.failure = const AuthFailure('Apple sign-in did not work.');
-    await tester.pumpWidget(
-      const MaterialApp(home: SignInScreen(role: SummitRole.participant)),
-    );
-    await tester.tap(apple);
-    await tester.pumpAndSettle();
-    expect(find.text('Apple sign-in did not work.'), findsOneWidget);
-  });
+  tearDown(() => appState.profile = null);
 
   test('only the App Store reviewer gets a password box in a normal '
       'build', () async {

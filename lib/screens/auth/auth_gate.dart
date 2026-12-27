@@ -13,13 +13,13 @@ import 'onboarding_screen.dart';
 import 'phone_required_screen.dart';
 import 'pick_tracks_screen.dart';
 import 'school_required_screen.dart';
-import 'welcome_screen.dart';
+import 'sign_in_screen.dart';
 import '../../widgets/agreement_popup.dart';
 import '../../widgets/summit_loading.dart';
 
 /// Decides what the user sees based on auth + profile state:
 ///
-///   no session          → [WelcomeScreen] (pick a role, then sign in)
+///   no session          → [SignInScreen]
 ///   session, no profile → [OnboardingScreen]
 ///   Code of Conduct not agreed yet → [CodeOfConductScreen]
 ///   expert with BeAMentor still to tick → [BeAMentorScreen]
@@ -58,7 +58,7 @@ class _AuthGateState extends State<AuthGate> {
     return StreamBuilder<void>(
       stream: _authStateChanges,
       builder: (context, _) {
-        if (!authService.isSignedIn) return const WelcomeScreen();
+        if (!authService.isSignedIn) return const SignInScreen();
         return const _ProfileLoader();
       },
     );

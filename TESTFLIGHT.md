@@ -56,14 +56,20 @@ flutter build ios --config-only --release --dart-define-from-file=env.release.js
 3. In the Organizer window that opens: **Distribute App → TestFlight (Internal
    testing) → Upload**. Follow the prompts (keep default signing options).
 
-### Option B: command line
+### Option B: command line (how build 1.0.1+16 was made)
 ```bash
-flutter build ipa --dart-define-from-file=env.release.json
+tool/build_app_store.sh --upload
 ```
-Then upload `build/ios/ipa/*.ipa` using **Transporter** (free on the Mac App
+It builds with `env.release.json`, signs for the school's team and uploads
+through the Apple account Xcode is signed in to, with no API key. Leave off
+`--upload` to only build. `flutter build ipa` fails for this team with "Your
+team has no devices"; the script's comments say why.
+
+Or upload the file yourself:
+send `build/ios/ipa/*.ipa` with **Transporter** (free on the Mac App
 Store) or:
 ```bash
-xcrun altool --upload-app -f build/ios/ipa/emerald_summit.ipa -t ios \
+xcrun altool --upload-app -f "build/ios/ipa/Emerald Summit.ipa" -t ios \
   --apiKey <KEY_ID> --apiIssuer <ISSUER_ID>
 ```
 (command-line upload needs an App Store Connect API key configured first).
