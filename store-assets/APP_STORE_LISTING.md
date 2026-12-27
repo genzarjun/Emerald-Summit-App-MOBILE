@@ -18,6 +18,7 @@ Keep the privacy answers in step with the policy
 | Support URL | https://emerald-summit.vercel.app |
 | Marketing URL | https://emeraldsummit.ehsacademics.org |
 | Made for Kids | No |
+| Content rights | Yes, it has third-party content, and we have the rights to it (experts send us their own bios and headshots) |
 
 ## Promotional text
 
@@ -116,6 +117,7 @@ the higher rating of 13+.
 | Name | Account name; an 8th grader's parent or guardian | App Functionality, Developer's Advertising or Marketing |
 | Email Address | Account email; an 8th grader's parent or guardian | App Functionality, Developer's Advertising or Marketing |
 | Phone Number | Mobile number; an 8th grader's parent or guardian | App Functionality |
+| Other User Contact Info | An expert's LinkedIn link | App Functionality |
 | Photos or Videos | Expert headshots, bug report screenshots | App Functionality |
 | Customer Support | Bug reports and feedback | App Functionality |
 | Other User Content | Track answers, team projects, expert bio | App Functionality |
@@ -137,4 +139,5 @@ or search history, purchases. Donations happen on Zeffy's page, not in the app.
 2. The build used `env.release.json` (see [TESTFLIGHT.md](../TESTFLIGHT.md)).
 3. Sign in with Apple works in the TestFlight build, and so does the review
    account.
-4. The screenshots match the build.
+4. The screenshots match the build. Upload all three sets in `apple/`: Apple
+   requires the medium iPhone (1206x2622) and the 13-inch iPad (2064x2752).
