@@ -3181,14 +3181,14 @@ has it too since Nov 14, 2026; see below.
   deleted." If the function is missing: "Deleting accounts isn't turned on
   yet. Contact the Summit team to delete your account."; any other failure:
   "Couldn't delete your account. Nothing was changed."
-  - **Backend: live since Nov 2026.** `supabase/delete_my_account.sql` (the
+  - **Backend: live.** `supabase/delete_my_account.sql` (the
     website keeps a copy in `scripts/`). It deletes only the caller's
     `auth.users` row; the foreign keys decide what goes with it, and any
-    reference with no `ON DELETE` rule makes the whole delete fail. The file
-    now has the next version, which isn't live yet (see the next point).
+    reference with no `ON DELETE` rule makes the whole delete fail.
   - The App Store and Google Play both require apps that create accounts to
     let people delete them.
-  - **Future programs checkbox (built Dec 26, 2026; off, nothing is live).**
+  - **Future programs checkbox** (Dec 26, 2026; EAF approved the wording. Live
+    on the server and website; the app shows it from the next build).
     EAF keeps student and expert contact details in Google Workspace for
     outreach. Google Play expects those to go when the account does, unless the
     person agreed. So step one asks students and experts (anyone with a grade
@@ -3201,13 +3201,10 @@ has it too since Nov 14, 2026; see below.
       they count as not ticked.
     - An account deleted by email request or from the Supabase dashboard sends
       no email. Take that person off the list by hand.
-    - **To turn it on, in this order:** (1) EAF approves the new policy wording
-      (`FUTURE_PROGRAMS_CHOICE` in the website's `src/models/privacy.ts`);
-      (2) SUPABASE.md step 99; (3) on the website set `FUTURE_PROGRAMS_CHOICE`
-      to `true`, change `PRIVACY_UPDATED` to that day, and push; (4) in the app
-      set `kFutureProgramsChoice` in [people.dart](lib/models/people.dart) to
-      `true` and make a new build. Do (2) first: a tick sent to the old
-      function fails and the account isn't deleted.
+    - The switches are `kFutureProgramsChoice` in
+      [people.dart](lib/models/people.dart) and `FUTURE_PROGRAMS_CHOICE` in the
+      website's `src/models/privacy.ts`, which also changes the policy. The
+      server side is SUPABASE.md step 99.
 - [x] **No sponsors on Home** (website, Nov 17, Nov 20 and Nov 22, 2026;
   live on the website). The organizers don't want unpaid sponsors getting
   free advertising, so there's no "past sponsors" list, and sponsors are off
@@ -4377,10 +4374,6 @@ against them.
     inside the app. Google's user-generated content policy asks for it even when
     only a known group sees the content. The bug report form doesn't name what
     or who is being reported;
-  - turn on the **Future programs checkbox** (see **Delete account**). Until
-    then the privacy policy says EAF keeps contact details for outreach after
-    an account is deleted, and Google names security, fraud prevention and
-    legal compliance as reasons to keep data, not outreach.
   - A personal Google Play account made after Nov 13, 2023 must first run a
     closed test with 12 testers for 14 days in a row.
   - The old APK (`com.emeraldsummit.emerald_summit`) isn't updated by the new

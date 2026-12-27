@@ -307,10 +307,10 @@ const privacyPolicyUrl = '$websiteUrl/privacy';
 const privacyAgreementKey = 'privacy_agreed_2026_12_23';
 
 /// Whether Delete account asks students and experts if EAF may keep their
-/// contact details for future programs. Off until EAF approves the privacy
-/// policy's new wording and supabase/delete_my_account.sql is live. Turn it on
-/// with the website's FUTURE_PROGRAMS_CHOICE, which also changes the policy.
-const kFutureProgramsChoice = false;
+/// contact details for future programs. On since EAF approved the privacy
+/// policy's wording (Dec 26, 2026). The website's switch is
+/// FUTURE_PROGRAMS_CHOICE, which also changes the policy; change them together.
+const kFutureProgramsChoice = true;
 const futureProgramsLabel =
     "I'm interested in future EAF programs. Keep my name and contact details "
     'so EAF can reach me.';

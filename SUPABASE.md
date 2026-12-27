@@ -941,9 +941,10 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     and a cron job every 5 minutes. Needs step 84. Deploy the function first:
     `supabase functions deploy deleted-account-email --no-verify-jwt --use-api --project-ref dgrskmykbkvphnaasfzl`,
     then run the file. It uses secrets that are already set. Safe to re-run.
-    *(Not run on the live database yet. Tested Dec 26, 2026 in a local Postgres,
-    and the function with Supabase and Resend faked: no real email has been
-    sent.)*
+    *(Function deployed, then run on the live database, Dec 26, 2026. The
+    database's call reached the function with nothing waiting, and signed-out
+    calls are refused. Tested before that in a local Postgres. No account has
+    been deleted through it and no real email has been sent yet.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',

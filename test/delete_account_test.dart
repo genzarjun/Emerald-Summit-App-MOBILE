@@ -116,7 +116,7 @@ void main() {
     expect(find.byType(CheckboxListTile), findsOneWidget);
   });
 
-  testWidgets('nobody is asked until it is turned on', (tester) async {
+  testWidgets('Profile asks when the switch is on', (tester) async {
     await open(tester, ask: null);
     expect(
       find.byType(CheckboxListTile),
