@@ -154,9 +154,13 @@ class SupabasePeopleRepository implements PeopleRepository {
   }
 
   @override
-  Future<void> deleteMyAccount() async {
+  Future<void> deleteMyAccount({bool futurePrograms = false}) async {
     try {
-      await _client.rpc('delete_my_account');
+      await _client.rpc(
+        'delete_my_account',
+        // Left out means no.
+        params: futurePrograms ? {'p_future_programs': true} : null,
+      );
     } on PostgrestException catch (e) {
       if (e.code == 'PGRST202' || e.code == '42883') {
         throw const AccountDeleteException(

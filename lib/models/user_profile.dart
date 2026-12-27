@@ -421,6 +421,13 @@ class UserProfile {
   SummitRole role;
   bool onboarded;
 
+  /// Whose contact details EAF keeps for future programs, by the privacy
+  /// policy. A spectator or volunteer who gave a grade is a student too.
+  bool get isStudentOrExpert =>
+      role == SummitRole.participant ||
+      role == SummitRole.expert ||
+      (details['grade']?.toString().trim() ?? '').isNotEmpty;
+
   /// Per-user app state, stored on the profile row so it follows the account
   /// across devices (was in-memory in AppState before Phase 1).
   double volunteerHours;

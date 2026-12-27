@@ -84,10 +84,11 @@ class SamplePeopleRepository implements PeopleRepository {
   ) async {}
 
   @override
-  Future<void> deleteMyAccount() async => throw const AccountDeleteException(
-    "Deleting accounts isn't turned on yet. Contact the Summit team to "
-    'delete your account.',
-  );
+  Future<void> deleteMyAccount({bool futurePrograms = false}) async =>
+      throw const AccountDeleteException(
+        "Deleting accounts isn't turned on yet. Contact the Summit team to "
+        'delete your account.',
+      );
 
   @override
   Future<void> markBeamentorSubmitted() async {

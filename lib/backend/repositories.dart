@@ -1373,8 +1373,9 @@ abstract interface class PeopleRepository {
   Future<void> removeOtherPhotos(String bucket, String folder, String? keepUrl);
 
   /// Deletes the signed-in account for good. Throws [AccountDeleteException]
-  /// with the message to show.
-  Future<void> deleteMyAccount();
+  /// with the message to show. [futurePrograms]: they asked EAF to keep their
+  /// contact details; otherwise EAF is told to take them off its list.
+  Future<void> deleteMyAccount({bool futurePrograms = false});
 
   /// The expert ticked "I have submitted my BeAMentor application".
   Future<void> markBeamentorSubmitted();

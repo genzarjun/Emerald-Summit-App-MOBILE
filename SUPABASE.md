@@ -933,6 +933,17 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     messages were copied in, and a push to a made-up phone was logged with
     Google's refusal. No real push or test email has gone through the new
     versions yet.)*
+99. `supabase/delete_my_account.sql`: **EAF hears about deleted accounts**
+    (Dec 26, 2026), and whether the person ticked "I'm interested in future EAF
+    programs". Replaces `delete_my_account()` with one that takes
+    `p_future_programs`; calls without it still work and mean no. Adds
+    `deleted_account_emails`, where a row waits only until its email is sent,
+    and a cron job every 5 minutes. Needs step 84. Deploy the function first:
+    `supabase functions deploy deleted-account-email --no-verify-jwt --use-api --project-ref dgrskmykbkvphnaasfzl`,
+    then run the file. It uses secrets that are already set. Safe to re-run.
+    *(Not run on the live database yet. Tested Dec 26, 2026 in a local Postgres,
+    and the function with Supabase and Resend faked: no real email has been
+    sent.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',

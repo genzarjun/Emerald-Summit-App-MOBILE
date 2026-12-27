@@ -4,13 +4,23 @@ import '../app_state.dart';
 import '../backend/auth_service.dart';
 import '../backend/repositories.dart';
 import '../backend/service_locator.dart';
+import '../models/people.dart';
 
 /// Delete account, in two steps like the website: what goes, then typing the
 /// account's email to unlock the button. Calls `delete_my_account()`, signs
 /// out and says "Your account was deleted."
-Future<void> confirmDeleteAccount(BuildContext context) async {
+///
+/// With [askFuturePrograms], students and experts also choose whether EAF
+/// keeps their contact details. Not ticked means EAF takes them off its list.
+Future<void> confirmDeleteAccount(
+  BuildContext context, {
+  bool askFuturePrograms = kFutureProgramsChoice,
+}) async {
   final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.of(context);
+  final asks =
+      askFuturePrograms && (appState.profile?.isStudentOrExpert ?? false);
+  var futurePrograms = false;
   final first = await showDialog<bool>(
     context: context,
     builder: (ctx) {
@@ -26,6 +36,7 @@ Future<void> confirmDeleteAccount(BuildContext context) async {
         ),
       );
       return AlertDialog(
+        scrollable: true,
         title: const Text('Delete your account?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -42,6 +53,22 @@ Future<void> confirmDeleteAccount(BuildContext context) async {
               'you are on.',
             ),
             point('To come back, you sign up again.'),
+            if (asks) ...[
+              const SizedBox(height: 12),
+              StatefulBuilder(
+                builder: (_, setState) => CheckboxListTile(
+                  value: futurePrograms,
+                  onChanged: (v) => setState(() => futurePrograms = v ?? false),
+                  contentPadding: EdgeInsets.zero,
+                  horizontalTitleGap: 4,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(
+                    futureProgramsLabel,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
         actions: [
@@ -65,7 +92,7 @@ Future<void> confirmDeleteAccount(BuildContext context) async {
   final deleted = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const _ConfirmByEmail(),
+    builder: (_) => _ConfirmByEmail(futurePrograms: futurePrograms),
   );
   if (deleted != true) return;
   await appState.signOut();
@@ -76,7 +103,9 @@ Future<void> confirmDeleteAccount(BuildContext context) async {
 }
 
 class _ConfirmByEmail extends StatefulWidget {
-  const _ConfirmByEmail();
+  const _ConfirmByEmail({required this.futurePrograms});
+
+  final bool futurePrograms;
 
   @override
   State<_ConfirmByEmail> createState() => _ConfirmByEmailState();
@@ -119,7 +148,9 @@ class _ConfirmByEmailState extends State<_ConfirmByEmail> {
       final uid = appState.profile?.id;
       final auth = authService;
       if (_usesApple && auth is AppleSignIn) await auth.disconnectApple();
-      await peopleRepository.deleteMyAccount();
+      await peopleRepository.deleteMyAccount(
+        futurePrograms: widget.futurePrograms,
+      );
       // The headshot is public, so take it down too, but only once the
       // account is really gone. The session token still works for this
       // call. Team photos stay, since the Team page is the organizers'.
