@@ -4232,9 +4232,10 @@ old one and testers need a new invite.
   google.com to sign in" prompt now says Emerald Summit instead of
   emerald_summit (`CFBundleName`). Build 15, uploaded the same day, has an
   earlier login screen: skip it. 16 was never sent. Made with
-  [tool/build_app_store.sh](tool/build_app_store.sh). People get it once it's
-  submitted as version 1.0.1 and passes App Review, whose notes have new
-  sign-in steps ([APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md)).
+  [tool/build_app_store.sh](tool/build_app_store.sh). Submitted as
+  version 1.0.1 on Dec 26, 2026 and waiting for review; people get it once
+  Apple approves it. The review notes have new sign-in steps
+  ([APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md)).
 - **Build 1.0.0+14** (uploaded Dec 24, 2026) is the first with Sign in with
   Apple, the privacy policy and its agreement popup, parent details for 8th
   graders, and no Archie tab. It was built with `env.release.json`, so the test

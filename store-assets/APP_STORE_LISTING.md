@@ -59,6 +59,12 @@ Emerald Summit is presented by Emerald High School Academic Foundation (EAF), a 
 student,STEM,schedule,high school,Dublin,science,technology,business,law,arts,conference,expert
 ```
 
+## What's new in 1.0.1
+
+```text
+Signing in is simpler. Continue with Apple, Google or your email, all on one screen. New here? Archie asks for your role first, then helps you set up the rest. Experts can use their LinkedIn photo as their headshot.
+```
+
 ## App Review information
 
 **Sign-in required:** yes. Email and password: `env.review.json`, made by
