@@ -2226,6 +2226,8 @@ the website-only list at the end. Tick an item off here when it lands.
     same to My Day and Home here.
   - It is not a track: no seat, nothing saved, and the track count, booked time
     and participating limit leave it out.
+  - Home's countdown runs to the keynote (9:30) on the website, not to the
+    first track (10:30). Do the same in `_SummitCountdown`.
   - It says "Speaker to be announced" (website: `keynoteOnMyDay` in
     `src/models/summitDay.ts`).
   - Backend: none.
