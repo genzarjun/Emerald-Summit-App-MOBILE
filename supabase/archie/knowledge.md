@@ -91,9 +91,9 @@ The Student Ambassadors program is not currently open to new members.
 **Rules the app enforces**
 
 * A session can't be added if it is **full**.
-* A session can't be added if it **overlaps** one already on your schedule.
+* A session can't be added if it **overlaps** one already on your schedule. The one exception: if you're in Computer Science Exhibits or Engineering Exhibits with a **team**, you can add another session at the same time, as long as a teammate is at your exhibit. If you're exhibiting solo, you can't.
 * You can remove a session from your schedule in the app.
-* Anyone can join more than one discipline as long as sessions don't overlap.
+* Anyone can join more than one discipline as long as sessions don't overlap (teams at the TechVerse exhibits are the one exception).
 * Only high schoolers can participate, plus 8th graders in sessions whose organizers allow it. 7th graders and younger can spectate only.
 
 **App problems:** arjun.mahajan@ehsacademics.org
@@ -273,13 +273,16 @@ Not announced yet. Last year's was February 7 and the year before was March 25. 
 Discover tab, pick a discipline, pick a session, then "Add to my day."
 
 **What if a session is full or overlaps?**
-The app won't let you add it. Choose another session, or check back later in case a seat opens.
+You can't add it. Choose another session, or check back later in case a seat opens. The one exception for overlaps is below.
+
+**Can I do another session during the TechVerse exhibits?**
+Only if you're exhibiting with a team. Add the other session on the website: it warns you first, then lets your teammates know when you'll be away. Someone from your team has to be at your exhibit the whole time. If you're exhibiting solo, you can't add a session at the same time. The mobile app doesn't let you add it yet, but it shows on your schedule there.
 
 **Can I remove a session?**
 Yes, in the app.
 
 **Can I join more than one discipline?**
-Yes, as long as sessions don't overlap.
+Yes, as long as sessions don't overlap. Teams at the TechVerse exhibits are the one exception.
 
 **How do teams work?**
 Workshops can be solo or team-based. Teams are formed through selection by ambassadors. Team size limits are not confirmed.

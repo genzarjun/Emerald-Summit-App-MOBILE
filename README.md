@@ -1484,6 +1484,55 @@ as well as its registrants, skip blank times, and judge overlaps like the
 resolver. Moving a track is safe again: the editor is warned and each person
 it clashes for gets a **Schedule change** note.
 
+## Exhibiting as a team: the one overlap allowed
+
+**Status (Dec 27, 2026): live on the database and the website; not in the app
+yet.**
+SQL: [team_exhibit_overlap.sql](supabase/team_exhibit_overlap.sql) (SUPABASE.md
+step 101).
+
+TechVerse's two exhibits, Computer Science Exhibits and Engineering Exhibits,
+run 9:30 to 12:00. Someone participating in one **with a team** may also add a
+track that overlaps it, because a teammate can stay at the exhibit. This is the
+only time conflict a person can override.
+
+| Situation | What happens |
+| --- | --- |
+| Exhibiting with a team, adding an overlapping track | A warning, then they can add it |
+| Joining the exhibit with a team, overlapping track already on their day | The same warning |
+| Exhibiting solo | The conflict stands |
+| Two other tracks at the same time | The conflict stands |
+| Anything they manage at that time | The conflict stands |
+| Changing to solo while a track overlaps the exhibit | Refused until they remove the track |
+
+A team of one counts as a team, and its warning says nobody would be at the
+exhibit and gives the team code to share.
+
+- `sessions.team_exhibit` marks the two tracks (also the last column of
+  `sessions_with_counts`). Nothing in either editor changes it; use the SQL
+  editor to mark another track.
+- `register_for_session` has a new `p_confirm_overlap` (default false). An
+  overlap the rule allows returns `conflict` with `conflict_kind`
+  `exhibit_team` until it is sent again as true. Other new kinds:
+  `exhibiting_solo` and `exhibit_needs_team`. A build that doesn't send it
+  keeps refusing, with the usual conflict message.
+- `update_my_registration` returns the outcome `exhibit_overlap`, with
+  `conflicting_title`, when someone goes solo while a track overlaps.
+- `my_exhibit_teams()` returns the caller's own exhibit teams: who is away and
+  when, and any time with nobody there.
+- **Notes to the team.** Personal bell notes, so each is also a push and an
+  email. They give the person's name, the time and any gap, never which track:
+  schedules are private.
+  - **A teammate will be away**: to everyone else on the team when someone adds
+    an overlapping track, or joins the team with one.
+  - **A teammate is free again**: when that track comes off their day.
+  - **Schedule change**: to a person whose track an organizer moved onto their
+    exhibit.
+  - **Teammate left** and **Removed from a team** also say what it means for the
+    exhibit.
+  - Undoing it within 5 minutes takes the first note back before its email goes.
+- `resolve_schedule_conflicts` and `session_time_conflicts` skip these overlaps.
+
 ## Registration lock and hidden session times
 
 **Status (Nov 20, 2026): registration closed, times hidden. Registration is
@@ -1758,7 +1807,7 @@ test/widget_test.dart       Widget tests
   - `registrations` — the personal schedule (RLS: each user only their own).
     Adds/removes go through the **`register_for_session` RPC**, the single
     server-side enforcer of capacity + no-time-overlap (clients have no
-    INSERT grant). It locks the session row while it counts seats, and takes
+    INSERT grant; the one overlap allowed is under **Exhibiting as a team**). It locks the session row while it counts seats, and takes
     `p_intent` (`add` / `remove`): the app sends what the button said, so a
     stale screen can't flip a registration the other way. It also records the
     `participation_type` (`participant`/`spectator`/`expert`) and the
@@ -2152,6 +2201,24 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **Teams at an exhibit can add an overlapping track (Dec 27, 2026).** The
+  rule and the server side are under **Exhibiting as a team: the one overlap
+  allowed**. Until the app has this it refuses these overlaps as before, but
+  its users still get the bell notes and pushes, and tracks added on the
+  website show on their My Day. To do in the app:
+  - Read `team_exhibit` in `Session`. The greyed-out check in `app_state.dart`
+    must let a track through when its only clash is an exhibit the person is in
+    with a team, and the other way round.
+  - Add `exhibit_team`, `exhibiting_solo` and `exhibit_needs_team` to
+    `ConflictKind`. Today they fall back to `registered`.
+  - On `exhibit_team`, show **You'll be away from your exhibit** (**Go back** /
+    **Add it anyway**), then call `register_for_session` again with
+    `p_confirm_overlap: true`. Copy the words from the website's
+    `src/models/exhibitTeams.ts`.
+  - My Day and the track page: **Away from your exhibit** (each teammate's
+    times, and any time with nobody there) on the exhibit, and "This is during
+    ..." on the overlapping track, from `my_exhibit_teams()`.
+  - Edit my registration: a message for the outcome `exhibit_overlap`.
 - [x] **One login screen, and the role is the first sign-up question (Dec 26,
   2026).** Google, Apple or email; no role cards, no Sign in or Sign up, no
   LinkedIn login. In the app since build 1.0.1+17; see **Accounts & sign-in**

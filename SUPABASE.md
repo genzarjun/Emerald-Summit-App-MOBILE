@@ -956,6 +956,20 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     Tested before that in a local Postgres: each kind of report, wrong ids,
     your own profile, someone who isn't on your team, and the limit of 10 an
     hour. No real report or email has been sent yet.)*
+101. `supabase/team_exhibit_overlap.sql`: **people exhibiting as a team can add
+    a track at the same time** (Dec 27, 2026). Adds `sessions.team_exhibit` (on
+    for TechVerse's two exhibits), `register_for_session`'s
+    `p_confirm_overlap`, `my_exhibit_teams()` and the notes to teammates. See
+    the README's **Exhibiting as a team: the one overlap allowed**. It replaces
+    live functions, so run it before the website that uses it, and run it again
+    if an older file that defines `register_for_session` is ever re-run. Safe to
+    re-run. *(Run on the live database Dec 27, 2026, after 47 checks there in an
+    undone transaction: solo and team, both orders, managing, gaps, joining,
+    leaving, going solo, moved tracks, the resolver, account deletion and who
+    can call it. Then tried for real with two test accounts, since removed: the
+    warning, the confirmed sign-up, the refusals, the bell notes and a push to
+    one phone worked. Emails were queued, and undoing took the first one back;
+    none was delivered, because test accounts are never emailed.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
