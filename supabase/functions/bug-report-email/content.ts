@@ -37,11 +37,7 @@ export function renderContentReport(r: ContentReport): { subject: string; html: 
     ["Team code", text(it.team_code)],
     ["Team members", members.join("\n")],
     ["Role", text(it.role)],
-    ["Title", text(it.title)],
-    ["Company", text(it.company)],
-    ["Expertise", text(it.expertise)],
     ["About", text(it.bio)],
-    ["LinkedIn", text(it.linkedin_url)],
     ["Reported by", [r.reporter_name, email && `(${email})`].filter(Boolean).join(" ")],
   ] as [string, string][]).filter(([, v]) => v);
   const photo = /^https:\/\//.test(text(it.photo_url)) ? text(it.photo_url) : "";

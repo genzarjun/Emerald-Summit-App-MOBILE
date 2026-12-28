@@ -1,12 +1,13 @@
 -- Emerald Summit — reporting a profile, a team project or a person
--- Run AFTER bug_reports_setup.sql, teams_ownership_setup.sql,
--- team_accounts.sql and public_experts_verified_only.sql. Safe to re-run.
+-- Run AFTER bug_reports_setup.sql, teams_ownership_setup.sql and
+-- team_accounts.sql. Safe to re-run.
 --
 -- Google Play asks apps that show what people write to let anyone report the
--- content and the person who wrote it. Report sits on expert cards, Summit
--- Team cards and a participant's own team project. A report is one more kind
--- of ticket in bug_reports ('content'), so it shares the ticket numbers, the
--- email to the team (bug-report-email) and open / resolved.
+-- content and the person who wrote it. Report sits on Summit Team cards and a
+-- participant's own team project. Expert cards don't have it: organizers
+-- approve every expert first. A report is one more kind of ticket in
+-- bug_reports ('content'), so it shares the ticket numbers, the email to the
+-- team (bug-report-email) and open / resolved.
 --
 -- The server copies what was reported at that moment (`snapshot.reported`),
 -- so the client can't make it up and later edits don't hide it. None of the
@@ -21,7 +22,6 @@ alter table public.bug_reports add constraint bug_reports_kind_check
   check (kind in ('bug', 'feedback', 'content'));
 
 -- p_target / p_target_id:
---   'expert'       an approved expert's profile id
 --   'team_member'  a Summit Team member's id (team_members.id)
 --   'project'      a track's id: the caller's own team project there.
 --                  p_person picks one teammate; empty means the project.
@@ -80,22 +80,7 @@ begin
     v_uuid := p_target_id::uuid;
   end if;
 
-  if p_target = 'expert' then
-    select jsonb_build_object(
-             'type', 'Expert profile', 'user_id', p.id, 'name', btrim(p.full_name),
-             'title', p.details->>'title', 'company', p.details->>'company',
-             'expertise', p.details->>'expertise', 'bio', p.details->>'bio',
-             'photo_url', case when p.details->>'photo_url'
-                                 like '%/storage/v1/object/public/expert_photos/' || p.id::text || '/%'
-                               then p.details->>'photo_url' end,
-             'linkedin_url', case when p.details->>'linkedin_visible' = 'yes'
-                                  then p.details->>'linkedin_url' end),
-           p.id
-      into v_reported, v_owner
-      from public.profiles p
-     where p.id = v_uuid and p.role = 'expert' and p.expert_status = 'approved';
-
-  elsif p_target = 'team_member' then
+  if p_target = 'team_member' then
     select jsonb_build_object(
              'type', 'Summit Team profile', 'team_member_id', t.id,
              'name', t.name, 'role', t.role, 'bio', t.bio, 'photo_url', t.photo_url),

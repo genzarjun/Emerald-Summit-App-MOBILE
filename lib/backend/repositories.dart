@@ -1139,9 +1139,6 @@ enum ContentReportReason {
 
 /// What is being reported. The server looks it up and keeps its own copy.
 class ReportTarget {
-  /// An expert's public profile, by their profile id.
-  const ReportTarget.expert(this.id) : kind = 'expert';
-
   /// A Summit Team member's public profile, by `team_members.id`.
   const ReportTarget.teamMember(this.id) : kind = 'team_member';
 

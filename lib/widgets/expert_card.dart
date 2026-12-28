@@ -3,12 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
-import '../backend/repositories.dart';
 import '../models/people.dart';
 import '../screens/session_detail_screen.dart';
 import 'discipline_vibe.dart';
 import 'discipline_effects.dart';
-import 'report_content_sheet.dart';
 
 /// One expert card, the same everywhere (Experts page, a discipline's Experts
 /// tab, track pages), like the website's `ExpertCard`: photo, name, title,
@@ -16,7 +14,6 @@ import 'report_content_sheet.dart';
 /// place), and "Serving as an expert in" with each track as a tile. A small
 /// LinkedIn icon in the top right corner opens their LinkedIn when they
 /// attached it. There is no profile popup: the card is the whole profile.
-/// Report is at the bottom of everyone's card but your own.
 class ExpertCard extends StatelessWidget {
   const ExpertCard({super.key, required this.expert, required this.accent});
 
@@ -113,12 +110,6 @@ class ExpertCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   for (final t in e.tracks) ExpertTrackTile(track: t),
                 ],
-                if (e.id != appState.profile?.id)
-                  ReportButton(
-                    name: e.name,
-                    title: "Report ${e.name}'s profile",
-                    target: ReportTarget.expert(e.id),
-                  ),
               ],
             ),
           ),

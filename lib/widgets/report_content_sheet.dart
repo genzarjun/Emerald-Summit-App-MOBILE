@@ -4,8 +4,8 @@ import '../backend/repositories.dart';
 import '../backend/service_locator.dart';
 import '../models/models.dart';
 
-/// Report on an expert's card, a Summit Team card and a team project. Google
-/// Play asks for it on anything other people wrote. Opens a sheet asking why;
+/// Report on a Summit Team card and a team project. Google Play asks for it on
+/// what people write. Opens a sheet asking why;
 /// the report goes to the Summit team as a ticket (content_reports_setup.sql).
 class ReportButton extends StatelessWidget {
   const ReportButton({

@@ -951,10 +951,11 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     step 63. Deploy the email first, so the team gets the right one:
     `supabase functions deploy bug-report-email --no-verify-jwt --use-api --project-ref dgrskmykbkvphnaasfzl`,
     then run the file. Safe to re-run, and older apps don't notice.
-    *(**Not run on the live database yet.** Until it is, Report in the app says
-    it couldn't send. Tested in a local Postgres: each kind of report, wrong
-    ids, your own profile, someone who isn't on your team, signed out, and the
-    limit of 10 an hour.)*
+    *(Function deployed, then run on the live database, Dec 27, 2026. A report
+    there in an undone transaction worked, and signed-out calls are refused.
+    Tested before that in a local Postgres: each kind of report, wrong ids,
+    your own profile, someone who isn't on your team, and the limit of 10 an
+    hour. No real report or email has been sent yet.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',
@@ -1346,7 +1347,7 @@ all with the package name `org.ehsacademics.summit`:
 | Client | Where the SHA-1 comes from | For |
 | --- | --- | --- |
 | Android (Google Play) | Play Console → your app → **App integrity → App signing**, after the first upload | everyone who installs from Google Play |
-| Android (upload key) | printed by `tool/make_upload_key.sh` and `tool/build_google_play.sh` | a build put on a phone by cable |
+| Android (upload key) | `43:4C:7B:48:75:3D:47:04:1C:38:38:A1:19:F9:92:66:81:41:F6:D6` (not secret; `tool/build_google_play.sh` prints it) | a build put on a phone by cable |
 
 Then add both client IDs to the **end** of Supabase → Authentication → Sign In /
 Providers → Google → Client IDs. Leave the ones already there, Web first. The

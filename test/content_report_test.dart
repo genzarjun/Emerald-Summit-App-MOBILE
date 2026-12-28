@@ -61,13 +61,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets("an expert's card can be reported", (tester) async {
+  testWidgets("an expert's card has no Report", (tester) async {
     await pump(
       tester,
       const ExpertCard(expert: _expert, accent: Colors.green),
     );
+    expect(find.text('Report'), findsNothing);
+  });
+
+  testWidgets('a Team card can be reported', (tester) async {
+    await pump(tester, const TeamCard(member: _member, accent: Colors.green));
     await tapText(tester, 'Report');
-    expect(find.text("Report Jane Doe's profile"), findsOneWidget);
+    expect(find.text("Report Lee Park's profile"), findsOneWidget);
     expect(find.text('What are you reporting?'), findsNothing);
 
     await tapText(tester, 'Send report');
@@ -76,7 +81,7 @@ void main() {
 
     await tapText(tester, 'Inappropriate words or photo');
     await tapText(tester, 'Send report');
-    expect(reports.sent, [('expert', 'e1', 'inappropriate', '', null)]);
+    expect(reports.sent, [('team_member', 'lee', 'inappropriate', '', null)]);
     expect(find.textContaining('Report #41'), findsOneWidget);
     await tapText(tester, 'Done');
     expect(find.text('Report sent'), findsNothing);
@@ -120,10 +125,7 @@ void main() {
   });
 
   testWidgets('a refusal is shown in words and can be retried', (tester) async {
-    await pump(
-      tester,
-      const ExpertCard(expert: _expert, accent: Colors.green),
-    );
+    await pump(tester, const TeamCard(member: _member, accent: Colors.green));
     reports.refuse = Exception('too_many_reports');
     await tapText(tester, 'Report');
     await tapText(tester, 'False information');

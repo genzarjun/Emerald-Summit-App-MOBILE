@@ -91,7 +91,7 @@ THINGS YOU MAY LOOK FOR
 - Camera: used only by front-desk volunteers to scan check-in passes, so the review account does not show it.
 - Photos: the app opens only the photos a person chooses.
 - Donate: opens our nonprofit's donation page in the browser. Nothing is sold in the app and no feature depends on donating.
-- What people write: organizers approve experts before their profiles are public. Team projects are seen only by the team and the organizers of that track. There is no chat or messaging between people. From version 1.0.2, Report on an expert's card, a Summit Team card or a team project sends us a report about the content or the person.
+- What people write: organizers approve experts before their profiles are public. Team projects are seen only by the team and the organizers of that track. There is no chat or messaging between people. From version 1.0.2, Report on a Summit Team card or a team project sends us a report about the content or the person.
 ```
 
 ## Age rating

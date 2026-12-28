@@ -65,7 +65,7 @@ Some of the app is restricted. Add one set of instructions:
 ```text
 On the first screen, type the email under "or" and tap "Continue with email". A password box appears for this account. Type the password and tap "Continue". You land on Home as a participant. Other people sign in with Google or a code sent by email.
 
-To report an expert: Explore, open a discipline, Experts, then Report on the card. To delete the account: tap the picture at the top of Home, then Delete account.
+To report someone: open a discipline, tap Team, then Report on a card. To delete the account: tap the picture at the top of Home, then Delete account.
 ```
 
 ### Target audience
@@ -83,8 +83,9 @@ Accounts are for people 13 and older. The policy and the agreement popup say so.
   crude humor: no.
 - **Can people see or share content other people made?** Yes: expert profiles
   with a photo, and a project name shared with teammates. There is no chat.
-- If it then asks: people can report content and other people in the app;
-  organizers approve expert profiles before they are public. There is no way
+- If it then asks: people can report a team project, a teammate or a Summit
+  Team profile in the app; organizers approve expert profiles before they are
+  public. There is no way
   to block someone, because nobody can message anyone.
 - Shares a person's location with others: no.
 - Buying digital goods, cash rewards, crypto: no.
@@ -132,8 +133,9 @@ logs. Donations happen on Zeffy's page in the browser.
 
 ## 4. Release
 
-1. `tool/make_upload_key.sh`, once. It asks for a password you choose.
-2. `tool/build_google_play.sh`. It makes `app-release.aab`, signed.
+1. The upload key is made (Dec 27, 2026; README, **Android**).
+2. `tool/build_google_play.sh`. It makes
+   `build/app/outputs/bundle/release/app-release.aab`, signed.
 3. Play Console → **Testing → Internal testing → Create release**. Keep Google
    Play's app signing on, and upload the file.
 4. Set up Google sign-in for the new name ([SUPABASE.md](../SUPABASE.md) §3h).
