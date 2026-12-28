@@ -2212,6 +2212,23 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **The day is one hour later, and the keynote is on everyone's day (Dec 28,
+  2026). Do this one first: the app shows wrong times until it ships.** The
+  keynote is confirmed for 9:30. Track times moved in the shared database, so
+  the app already has those, but the calendar's bands are written into the app:
+  `summitDayBlocks` in `lib/widgets/track_calendar.dart` still says check-in
+  7:30, keynote 8:30, lunch 12:00 and closing 3:00, so lunch is drawn over the
+  12:00 tracks. Set them to 8:30 to 9:30, 9:30 to 10:15, 1:00 to 1:45 and 4:00
+  to 4:30.
+  - The website's My Schedule and Home now show **Welcome and keynote** for
+    every role as a **Required** card with no way to remove it, even on an
+    empty day. Home shows it in Up next and at the top of Your day. Add the
+    same to My Day and Home here.
+  - It is not a track: no seat, nothing saved, and the track count, booked time
+    and participating limit leave it out.
+  - It says "Speaker to be announced" (website: `keynoteOnMyDay` in
+    `src/models/summitDay.ts`).
+  - Backend: none.
 - [x] **Teams at an exhibit can add an overlapping track (Dec 27, 2026).** Built
   in the app the same day, with the website's words; see **Exhibiting as a
   team: the one overlap allowed**. It goes out in version 1.0.2. Once that
