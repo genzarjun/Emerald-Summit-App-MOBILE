@@ -4338,14 +4338,19 @@ account to the school's: **Emerald High School Academic Foundation**, Team ID
 `VLP4K2U3Z4`. To Apple it's a new app with a new ID, so it installs beside the
 old one and testers need a new invite.
 
+- **Build 1.0.2+18** (uploaded Dec 27, 2026) lets a team at a TechVerse exhibit
+  add a track at the same time, puts Report on Team cards and team projects,
+  and shows the future programs checkbox when someone deletes their account. Not
+  submitted for review yet. The "What's new" text is in
+  [APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md).
 - **Build 1.0.1+17** (Dec 26, 2026) has the one login screen, the role as the
   first sign-up question and an expert's LinkedIn photo. iOS's "wants to use
   google.com to sign in" prompt now says Emerald Summit instead of
   emerald_summit (`CFBundleName`). Build 15, uploaded the same day, has an
   earlier login screen: skip it. 16 was never sent. Made with
   [tool/build_app_store.sh](tool/build_app_store.sh). Submitted as
-  version 1.0.1 on Dec 26, 2026 and waiting for review; people get it once
-  Apple approves it. The review notes have new sign-in steps
+  version 1.0.1 on Dec 26, 2026 and in the App Store since Dec 27, 2026. The
+  review notes have new sign-in steps
   ([APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md)).
 - **Build 1.0.0+14** (uploaded Dec 24, 2026) is the first with Sign in with
   Apple, the privacy policy and its agreement popup, parent details for 8th
