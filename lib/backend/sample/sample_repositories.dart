@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../../models/broadcast.dart';
+import '../../models/exhibit_teams.dart';
 import '../../models/metrics.dart';
 import '../../models/models.dart';
 import '../../models/user_profile.dart';
@@ -69,6 +70,7 @@ class SampleScheduleRepository implements ScheduleRepository {
     ProjectChoice? project,
     String? newOwnerId,
     bool? add,
+    bool confirmOverlap = false,
   }) async {
     if (_store.myRegistrations.containsKey(sessionId)) {
       if (add == true) return const RegistrationResult.added();
@@ -106,11 +108,10 @@ class SampleScheduleRepository implements ScheduleRepository {
     if (session.isFull) {
       return const RegistrationResult(RegistrationOutcome.full);
     }
-    for (final id in _store.myRegistrations.keys) {
-      final other = _store.sessionById(id);
-      if (other != null && other.overlaps(session)) {
-        return RegistrationResult(RegistrationOutcome.conflict, other.title);
-      }
+    final clash = _clash(session, type, project);
+    if (clash != null &&
+        !(clash.conflictKind == ConflictKind.exhibitTeam && confirmOverlap)) {
+      return clash;
     }
     final RosterEntry entry;
     try {
@@ -131,6 +132,91 @@ class SampleScheduleRepository implements ScheduleRepository {
           ? entry.teamCode
           : null,
     );
+  }
+
+  /// The overlap rule of register_for_session: two tracks at the same time are
+  /// a conflict, unless one is an exhibit the user is at with a team
+  /// ([ConflictKind.exhibitTeam], which they can confirm).
+  RegistrationResult? _clash(
+    Session session,
+    ParticipationType type,
+    ProjectChoice? project,
+  ) {
+    final exhibiting =
+        session.teamExhibit && type == ParticipationType.participant;
+    final withTeam =
+        exhibiting &&
+        (project?.action == ProjectAction.createTeam ||
+            project?.action == ProjectAction.joinTeam);
+    RegistrationResult? allowed;
+    for (final MapEntry(key: id, value: how) in _store.myRegistrations.entries) {
+      final other = _store.sessionById(id);
+      if (other == null || !other.overlaps(session)) continue;
+      final otherExhibit =
+          other.teamExhibit && how == ParticipationType.participant;
+      final otherTeam = otherExhibit && _myEntry(id)?.teamId != null;
+      final kind = otherExhibit && !otherTeam
+          ? ConflictKind.exhibitingSolo
+          : exhibiting && !withTeam
+          ? ConflictKind.exhibitNeedsTeam
+          : withTeam || otherTeam
+          ? ConflictKind.exhibitTeam
+          : ConflictKind.registered;
+      final result = RegistrationResult(
+        RegistrationOutcome.conflict,
+        other.title,
+        kind,
+      );
+      if (kind != ConflictKind.exhibitTeam) return result;
+      allowed ??= result;
+    }
+    return allowed;
+  }
+
+  @override
+  Future<List<ExhibitTeam>> fetchMyExhibitTeams() async {
+    final out = <ExhibitTeam>[];
+    for (final MapEntry(key: id, value: how) in _store.myRegistrations.entries) {
+      final exhibit = _store.sessionById(id);
+      final team = _teamById(_myEntry(id)?.teamId);
+      if (exhibit == null ||
+          !exhibit.teamExhibit ||
+          how != ParticipationType.participant ||
+          team == null) {
+        continue;
+      }
+      final members = [
+        ExhibitMember(
+          name: team.members[_demoUserId] ?? 'You',
+          isMe: true,
+          away: [
+            for (final other in _store.mySessionIds.map(_store.sessionById))
+              if (other != null && other.id != id && other.overlaps(exhibit))
+                awaySpan(exhibit, other),
+          ],
+        ),
+        for (final m in team.members.entries)
+          if (m.key != _demoUserId)
+            ExhibitMember(
+              name: m.value,
+              away: _store.awayByUser[m.key] ?? const [],
+            ),
+      ];
+      out.add(
+        ExhibitTeam(
+          sessionId: id,
+          title: exhibit.title,
+          projectName: team.projectName,
+          teamCode: team.code,
+          members: members,
+          gaps: gapsIn(
+            (start: exhibit.startMinutes, end: exhibit.endMinutes),
+            [for (final m in members) m.away],
+          ),
+        ),
+      );
+    }
+    return out;
   }
 
   @override
@@ -211,6 +297,17 @@ class SampleScheduleRepository implements ScheduleRepository {
       throw StateError("You're not registered as a participant here.");
     }
     final current = roster[i];
+    if (project.action == ProjectAction.solo && session.teamExhibit) {
+      final during = [
+        for (final other in _store.mySessionIds.map(_store.sessionById))
+          if (other != null &&
+              other.id != sessionId &&
+              other.overlaps(session))
+            other.title,
+      ];
+      final reason = soloBlockedReason(during);
+      if (reason != null) throw TeamCodeException(reason);
+    }
     final rejoining =
         project.action == ProjectAction.joinTeam &&
         normalizeTeamCode(project.teamCode ?? '') == current.teamCode;

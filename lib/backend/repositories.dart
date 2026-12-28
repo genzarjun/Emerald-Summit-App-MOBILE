@@ -18,6 +18,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import '../models/broadcast.dart';
+import '../models/exhibit_teams.dart';
 import '../models/metrics.dart';
 import '../models/models.dart';
 import '../models/people.dart';
@@ -164,12 +165,27 @@ enum ConflictKind {
 
   /// This same session: they're signed up for it, so they can't manage it.
   registeredThis,
+
+  // About TechVerse's exhibits (models/exhibit_teams.dart).
+
+  /// It can be added, once the person confirms they'll be away from their
+  /// team's exhibit.
+  exhibitTeam,
+
+  /// They're at that exhibit alone, so they need to be there.
+  exhibitingSolo,
+
+  /// They'd be at this exhibit alone while another track is on their day.
+  exhibitNeedsTeam,
 }
 
 ConflictKind conflictKindFrom(Object? raw) => switch (raw) {
   'managing' => ConflictKind.managing,
   'managing_this' => ConflictKind.managingThis,
   'registered_this' => ConflictKind.registeredThis,
+  'exhibit_team' => ConflictKind.exhibitTeam,
+  'exhibiting_solo' => ConflictKind.exhibitingSolo,
+  'exhibit_needs_team' => ConflictKind.exhibitNeedsTeam,
   _ => ConflictKind.registered,
 };
 
@@ -266,6 +282,8 @@ abstract interface class ScheduleRepository {
   /// teammates unregisters, [newOwnerId] names the teammate taking over.
   /// [add] pins the direction: true only adds (already in → `added`, nothing
   /// changes), false only removes (already out → `removed`). Null toggles.
+  /// [confirmOverlap] says they've agreed to be away from their team's exhibit;
+  /// without it that comes back as a [ConflictKind.exhibitTeam] conflict.
   Future<RegistrationResult> toggle(
     String sessionId, {
     ParticipationType type = ParticipationType.participant,
@@ -273,7 +291,12 @@ abstract interface class ScheduleRepository {
     ProjectChoice? project,
     String? newOwnerId,
     bool? add,
+    bool confirmOverlap = false,
   });
+
+  /// The current user's teams at TechVerse's exhibits, with who is away when.
+  /// Empty when it can't be read: an overlap then stays a time conflict.
+  Future<List<ExhibitTeam>> fetchMyExhibitTeams();
 
   /// The current user's saved answers to [sessionId]'s questions (question id →
   /// answer). Empty if they aren't registered or answered nothing.

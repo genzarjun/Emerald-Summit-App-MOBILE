@@ -28,6 +28,7 @@ class _SlowSchedule extends SampleScheduleRepository {
     ProjectChoice? project,
     String? newOwnerId,
     bool? add,
+    bool confirmOverlap = false,
   }) async {
     calls++;
     if (fail) throw Exception('offline');
@@ -37,7 +38,8 @@ class _SlowSchedule extends SampleScheduleRepository {
         answers: answers,
         project: project,
         newOwnerId: newOwnerId,
-        add: add);
+        add: add,
+        confirmOverlap: confirmOverlap);
   }
 }
 

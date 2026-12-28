@@ -29,6 +29,7 @@ class SessionRegistrationScreen extends StatefulWidget {
     this.initialProject,
     this.initialAnswers = const {},
     this.progress,
+    this.soloBlocked,
     this.onSpectate,
   });
 
@@ -39,6 +40,9 @@ class SessionRegistrationScreen extends StatefulWidget {
 
   /// "1 of 2", when sign-up asks several tracks in a row.
   final String? progress;
+
+  /// Why Solo can't be picked: another track at the same time as an exhibit.
+  final String? soloBlocked;
 
   /// Offers spectating instead, for someone with no project yet (sign-up).
   /// Called before the screen closes with no result.
@@ -104,7 +108,13 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
   void initState() {
     super.initState();
     final p = widget.initialProject;
-    _isTeam = p?.isTeam ?? (_soloOnly ? false : null);
+    _isTeam =
+        p?.isTeam ??
+        (_soloOnly
+            ? false
+            : widget.soloBlocked != null
+            ? true
+            : null);
     if (_onTeamNow) _teamAction = ProjectAction.stayOnTeam;
     _soloName = TextEditingController(
       text: p != null && !p.isTeam ? p.projectName : '',
@@ -316,13 +326,14 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
                 child: SegmentedButton<bool>(
                   emptySelectionAllowed: true,
                   showSelectedIcon: false,
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: false,
-                      icon: Icon(Icons.person_outline),
-                      label: Text('Solo'),
+                      enabled: widget.soloBlocked == null,
+                      icon: const Icon(Icons.person_outline),
+                      label: const Text('Solo'),
                     ),
-                    ButtonSegment(
+                    const ButtonSegment(
                       value: true,
                       icon: Icon(Icons.groups_outlined),
                       label: Text('Team'),
@@ -340,7 +351,7 @@ class _SessionRegistrationScreenState extends State<SessionRegistrationScreen> {
                 text: _soloOnly
                     ? 'This track is now solo only. You can stay on your '
                           "team or go solo, but teams can't be created or joined."
-                    : DefaultQuestions.unsureNote,
+                    : widget.soloBlocked ?? DefaultQuestions.unsureNote,
               ),
               const SizedBox(height: 20),
             ],

@@ -6,12 +6,12 @@ import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../backend/repositories.dart';
 import '../backend/service_locator.dart';
-import '../models/metrics.dart';
+import '../models/exhibit_teams.dart';
 import '../models/models.dart';
 import '../models/people.dart';
-import '../models/user_profile.dart';
 import '../widgets/discipline_effects.dart';
 import '../widgets/discipline_vibe.dart';
+import '../widgets/exhibit_overlap.dart';
 import '../widgets/eighth_grade_badge.dart';
 import '../widgets/expert_card.dart';
 import '../widgets/expert_linkedin.dart';
@@ -307,6 +307,10 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     _loadPhotos();
     _loadProject();
     _loadExperts();
+    // Teammates may have changed plans since the schedule loaded.
+    if (appState.exhibitTeams.isNotEmpty || widget.session.teamExhibit) {
+      appState.loadExhibitTeams();
+    }
   }
 
   /// Best-effort: without it the page just leaves out the Experts section.
@@ -370,15 +374,34 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
   /// Entry point for the "Add to my day" button and the suggested-session Add.
   /// Routes by role: the Parent/Spectator role auto-spectates; everyone else
   /// picks a mode, and participating collects the session's questions first.
+  ///
+  /// Someone on a team at a TechVerse exhibit can add a track that overlaps
+  /// it, after a warning (models/exhibit_teams.dart).
   Future<void> _addToDay(Session s) async {
+    final overlap = appState.overlapFor(s);
+    final (during, alongside) = switch (overlap) {
+      ExhibitOverlap(:final during, :final alongside) => (during, alongside),
+      _ => (const <({ExhibitTeam team, Session exhibit})>[], const <Session>[]),
+    };
+    var confirmed = false;
+    if (during.isNotEmpty) {
+      confirmed = await showAwayWarning(context, [
+        for (final d in during) awayWarning(s, d.team, d.exhibit),
+      ]);
+      if (!confirmed || !mounted) return;
+    }
     if (appState.autoSpectates) {
-      await _register(s, ParticipationType.spectator);
+      await _register(
+        s,
+        ParticipationType.spectator,
+        confirmOverlap: confirmed,
+      );
       return;
     }
     final modes = appState.myAddModes;
     // A single non-manage option (shouldn't happen for these roles, but be safe)
     // still deserves the chooser so the user knows what they're agreeing to.
-    final mode = await _pickAddMode(s, modes);
+    final mode = await _pickAddMode(s, modes, teamOnly: alongside.isNotEmpty);
     if (mode == null || !mounted) return;
 
     if (mode == AddMode.manage) {
@@ -398,44 +421,71 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     }
     if (type == ParticipationType.participant && !s.registrationAsksAnything) {
       // Workshops and the like ask nothing: register straight away.
-      await _register(s, type);
+      await _register(s, type, confirmOverlap: confirmed);
     } else if (type == ParticipationType.participant) {
       // Every participant answers the built-in solo/team question, plus any
       // questions the session's editors added.
       final form = await Navigator.of(context).push(
         MaterialPageRoute<RegistrationFormResult>(
           fullscreenDialog: true,
-          builder: (_) => SessionRegistrationScreen(session: s),
+          builder: (_) => SessionRegistrationScreen(
+            session: s,
+            soloBlocked: _soloBlocked(s),
+          ),
         ),
       );
       if (form == null || !mounted) return; // cancelled
-      await _register(s, type, answers: form.answers, project: form.project);
+      // Joining an exhibit with a team over a track already on their day.
+      if (alongside.isNotEmpty && form.project.action != ProjectAction.solo) {
+        confirmed = await showAwayWarning(context, [
+          joinExhibitWarning(
+            s,
+            alongside,
+            joining: form.project.action == ProjectAction.joinTeam,
+          ),
+        ]);
+        if (!confirmed || !mounted) return;
+      }
+      await _register(
+        s,
+        type,
+        answers: form.answers,
+        project: form.project,
+        confirmOverlap: confirmed,
+      );
     } else if (type == ParticipationType.expert) {
       // Where their card will show, and the LinkedIn question, first.
       final go = await showServeAsExpertSheet(context, trackTitle: s.title);
       if (go != true || !mounted) return;
-      await _register(s, type);
+      await _register(s, type, confirmOverlap: confirmed);
     } else {
-      await _register(s, type);
+      await _register(s, type, confirmOverlap: confirmed);
     }
   }
 
+  /// Why the user can't be at exhibit [s] solo, or null.
+  String? _soloBlocked(Session s) => soloBlockedReason([
+    for (final t in appState.tracksDuringExhibit(s)) t.title,
+  ]);
+
   /// Shows the role-appropriate mode chooser. Returns the chosen [AddMode], or
   /// null if dismissed. Past [s]'s participant deadline, Participate is shown
-  /// but disabled, so people see why they can only spectate.
-  Future<AddMode?> _pickAddMode(Session s, List<AddMode> modes) {
+  /// but disabled, so people see why they can only spectate. [teamOnly] at an
+  /// exhibit over a track they already have, where only a team works.
+  Future<AddMode?> _pickAddMode(
+    Session s,
+    List<AddMode> modes, {
+    bool teamOnly = false,
+  }) {
     final theme = Theme.of(context);
     final isVolunteer = appState.isVolunteer;
     final deadline = s.participantDeadline;
-    // Participants only: 8th graders where the session allows it, high
-    // schoolers everywhere. Spectating is open to every grade.
-    final profile = appState.profile;
-    final gradeBlock = profile?.role == SummitRole.participant
-        ? participationGradeBlock(
-            profile?.details['grade']?.toString(),
-            s.allowEighthGraders,
-          )
-        : null;
+    // Spectating is open to every grade.
+    final gradeBlock = appState.gradeBlockFor(s);
+    String blurb(AddMode m) => m == AddMode.participate && teamOnly
+        ? 'You already have another track at this time, so you can only join '
+              'this exhibit with a team.'
+        : m.blurb;
     return showModalBottomSheet<AddMode>(
       context: context,
       showDragHandle: true,
@@ -476,14 +526,24 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                     '${formatDeadline(deadline!)}.',
                   ),
                 )
+              else if (teamOnly &&
+                  (m == AddMode.spectate || m == AddMode.expert))
+                ListTile(
+                  enabled: false,
+                  leading: Icon(m.icon),
+                  title: Text(m.title),
+                  subtitle: const Text(
+                    'You already have another track at this time.',
+                  ),
+                )
               else
                 ListTile(
                   leading: Icon(m.icon, color: theme.colorScheme.primary),
                   title: Text(m.title),
                   subtitle: Text(
                     m == AddMode.participate && deadline != null
-                        ? '${m.blurb} Closes ${formatDeadline(deadline)}.'
-                        : m.blurb,
+                        ? '${blurb(m)} Closes ${formatDeadline(deadline)}.'
+                        : blurb(m),
                   ),
                   onTap: () => Navigator.of(ctx).pop(m),
                 ),
@@ -537,6 +597,7 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
           editing: true,
           initialProject: _project,
           initialAnswers: answers,
+          soloBlocked: _soloBlocked(s),
         ),
       ),
     );
@@ -667,6 +728,11 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
   /// Leaves the user's team and keeps them registered as a solo participant.
   Future<void> _leaveTeam(Session s) async {
     final messenger = ScaffoldMessenger.of(context);
+    final blocked = _soloBlocked(s);
+    if (blocked != null) {
+      _showBlockedDialog("You can't go solo yet", blocked);
+      return;
+    }
     final name = await showDialog<String>(
       context: context,
       builder: (_) => _LeaveTeamDialog(
@@ -821,15 +887,23 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
   }
 
   /// Registers [s] under [type], surfacing full/conflict blocks.
+  /// [confirmOverlap] once they've agreed to be away from their exhibit.
   Future<void> _register(
     Session s,
     ParticipationType type, {
     Map<String, String> answers = const {},
     ProjectChoice? project,
+    bool confirmOverlap = false,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
     final result = await _guarded(
-      () => appState.toggle(s, type: type, answers: answers, project: project),
+      () => appState.toggle(
+        s,
+        type: type,
+        answers: answers,
+        project: project,
+        confirmOverlap: confirmOverlap,
+      ),
     );
     if (result == null || !mounted) return;
     messenger.hideCurrentSnackBar();
@@ -870,6 +944,33 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
               'You can still join the waitlist on the day.',
         );
       case AddOutcome.conflict:
+        // Their day changed since this page loaded: warn now, as adding would
+        // have.
+        if (result.conflictKind == ConflictKind.exhibitTeam &&
+            !confirmOverlap) {
+          await appState.loadSchedule();
+          if (!mounted) return;
+          if (appState.overlapFor(s)
+              case ExhibitOverlap(:final during, :final alongside)) {
+            final ok = await showAwayWarning(context, [
+              for (final d in during) awayWarning(s, d.team, d.exhibit),
+              if (alongside.isNotEmpty)
+                joinExhibitWarning(
+                  s,
+                  alongside,
+                  joining: project?.action == ProjectAction.joinTeam,
+                ),
+            ]);
+            if (!ok || !mounted) return;
+            return _register(
+              s,
+              type,
+              answers: answers,
+              project: project,
+              confirmOverlap: true,
+            );
+          }
+        }
         // Only admins can stop managing; volunteers are assigned by one.
         final unmanageHint = appState.isAdmin
             ? ' Stop managing that one first to add this.'
@@ -883,6 +984,17 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
           ConflictKind.managing =>
             'This overlaps with "${result.conflictingTitle}", which '
                 "you're managing.$unmanageHint",
+          ConflictKind.exhibitingSolo =>
+            'This overlaps with "${result.conflictingTitle}", where you\'re '
+                'exhibiting solo, so you need to be there the whole time. '
+                'Only people exhibiting with a team can add another track at '
+                'the same time.',
+          ConflictKind.exhibitNeedsTeam =>
+            'This overlaps with "${result.conflictingTitle}", which is '
+                'already on your schedule. You can keep both only if you '
+                'exhibit with a team, so a teammate can be at your exhibit '
+                "while you're away. To exhibit solo, remove "
+                '"${result.conflictingTitle}" first.',
           _ =>
             'This overlaps with "${result.conflictingTitle}", which is '
                 'already on your schedule. Remove that one first to add '
@@ -1096,6 +1208,10 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                         icon: Icons.visibility_outlined,
                         text: 'You can spectate this track.',
                       ),
+              for (final t in appState.exhibitsMissedFor(current))
+                DuringYourExhibit(team: t),
+              if (appState.exhibitTeamFor(current.id) case final team?)
+                WhoIsAway(team: team),
               if (current.participantDeadline != null || widget.canEdit) ...[
                 const SizedBox(height: 12),
                 _ParticipantDeadlineCard(

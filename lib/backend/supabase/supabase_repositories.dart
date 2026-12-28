@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide Session;
 
 import '../../models/broadcast.dart';
+import '../../models/exhibit_teams.dart';
 import '../../models/metrics.dart';
 import '../../models/models.dart';
 import '../../models/user_profile.dart';
@@ -138,6 +139,7 @@ class SupabaseScheduleRepository implements ScheduleRepository {
     ProjectChoice? project,
     String? newOwnerId,
     bool? add,
+    bool confirmOverlap = false,
   }) async {
     final Object? res;
     try {
@@ -159,6 +161,7 @@ class SupabaseScheduleRepository implements ScheduleRepository {
             false => 'remove',
             null => null,
           },
+          if (confirmOverlap) 'p_confirm_overlap': true,
         },
       );
     } on PostgrestException catch (e) {
@@ -191,6 +194,16 @@ class SupabaseScheduleRepository implements ScheduleRepository {
         ),
       _ => RegistrationResult.added(teamCode: map['team_code'] as String?),
     };
+  }
+
+  @override
+  Future<List<ExhibitTeam>> fetchMyExhibitTeams() async {
+    try {
+      return ExhibitTeam.parse(await _client.rpc('my_exhibit_teams'));
+    } catch (e) {
+      if (kDebugMode) debugPrint('Exhibit teams load failed: $e');
+      return const [];
+    }
   }
 
   @override
@@ -274,6 +287,10 @@ class SupabaseScheduleRepository implements ScheduleRepository {
     final outcome = map['outcome'] as String?;
     final problem = projectProblemMessage(outcome);
     if (problem != null) throw TeamCodeException(problem);
+    if (outcome == 'exhibit_overlap') {
+      throw TeamCodeException(
+          soloBlockedReason(['${map['conflicting_title'] ?? 'Another track'}'])!);
+    }
     if (outcome != 'updated') {
       throw StateError("You're not registered as a participant here.");
     }

@@ -484,6 +484,7 @@ class Session {
     this.spectateOnly = false,
     this.askParticipantQuestions = true,
     this.askProjectName = true,
+    this.teamExhibit = false,
   });
 
   /// Builds a [Session] from a `sessions_with_counts` view row. The view carries
@@ -520,6 +521,7 @@ class Session {
     spectateOnly: row['spectate_only'] == true,
     askParticipantQuestions: row['ask_participant_questions'] != false,
     askProjectName: row['ask_project_name'] != false,
+    teamExhibit: row['team_exhibit'] == true,
   );
 
   final String id;
@@ -586,6 +588,10 @@ class Session {
   /// `sessions.ask_project_name`: off, solo or team is still asked but not a
   /// project name, and a new team is named after its creator.
   final bool askProjectName;
+
+  /// `sessions.team_exhibit`: TechVerse's two exhibits. Someone here with a
+  /// team can also add a track at the same time (models/exhibit_teams.dart).
+  final bool teamExhibit;
 
   /// Whether registering to participate asks anything (the website's
   /// `registrationAsksAnything`): nothing when the questions are off, or on a
@@ -1370,6 +1376,22 @@ bool summitSessionCounted(Session session, DateTime? date, DateTime now) {
     date.day,
   ).add(Duration(minutes: session.endMinutes));
   return !now.isBefore(end);
+}
+
+/// Minutes [sessions] take up on a day. Tracks at the same time (a team at an
+/// exhibit can have both) count that time once.
+int bookedMinutes(Iterable<Session> sessions) {
+  final byStart = sessions.toList()
+    ..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
+  var total = 0;
+  var until = 0;
+  for (final s in byStart) {
+    final from = s.startMinutes > until ? s.startMinutes : until;
+    if (s.endMinutes <= from) continue;
+    total += s.endMinutes - from;
+    until = s.endMinutes;
+  }
+  return total;
 }
 
 /// A length of time as "2 hr 30 min", "45 min", or "3 hr".

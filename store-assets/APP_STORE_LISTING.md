@@ -60,7 +60,13 @@ Emerald Summit is presented by Emerald High School Academic Foundation (EAF), a 
 student,STEM,schedule,high school,Dublin,science,technology,business,law,arts,conference,expert
 ```
 
-## What's new in 1.0.1
+## What's new in 1.0.2
+
+```text
+Exhibiting with a team at TechVerse? You can now add another track at the same time. The app asks you to agree with your team first, and your teammates are notified when you'll be away. My Day shows who is away and when. You can also report a Summit Team card or a team project.
+```
+
+## What's new in 1.0.1 (released Dec 27, 2026)
 
 ```text
 Signing in is simpler. Continue with Apple, Google or your email, all on one screen. New here? Archie asks for your role first, then helps you set up the rest. Experts can use their LinkedIn photo as their headshot.

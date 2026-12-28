@@ -1,4 +1,5 @@
 import '../../data/sample_data.dart';
+import '../../models/exhibit_teams.dart';
 import '../../models/models.dart';
 import '../repositories.dart';
 import '../../models/user_profile.dart';
@@ -87,6 +88,10 @@ class SampleStore {
 
   /// attendeeId → when a QR scan checked them in.
   final Map<String, DateTime> checkedInAt = {};
+
+  /// When a teammate's own tracks take them away: user id → spans of the day.
+  /// Demo teammates have no schedules of their own.
+  final Map<String, List<Span>> awayByUser = {};
 
   /// Project teams, keyed by code (in-memory analogue of the `teams` table).
   final Map<String, SampleTeam> teams = {};

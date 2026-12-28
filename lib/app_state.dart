@@ -8,6 +8,7 @@ import 'backend/backend.dart';
 import 'backend/service_locator.dart';
 import 'models/models.dart';
 import 'models/code_of_conduct.dart';
+import 'models/exhibit_teams.dart';
 import 'models/metrics.dart';
 import 'models/schools.dart';
 import 'models/user_profile.dart';
@@ -254,18 +255,67 @@ class AppState extends ChangeNotifier {
     return cap != null && participatingCount >= cap;
   }
 
-  /// The track on the user's day (registered or managing) whose time
-  /// overlaps [session], or null. Always null while time conflicts are off.
-  Session? clashFor(Session session) {
-    if (!scheduleConflictsOn) return null;
-    if (isRegistered(session.id) || isManaging(session.id)) return null;
-    for (final e in scheduleEntries) {
-      if (e.session.id != session.id && e.session.overlaps(session)) {
-        return e.session;
-      }
+  /// The user's teams at TechVerse's exhibits, with who is away when.
+  List<ExhibitTeam> exhibitTeams = const [];
+
+  /// The user's team at exhibit [sessionId], or null.
+  ExhibitTeam? exhibitTeamFor(String sessionId) =>
+      exhibitTeams.where((t) => t.sessionId == sessionId).firstOrNull;
+
+  /// How [session]'s time fits the user's day: free, a time conflict, or
+  /// something they can add after a warning because of a team exhibit. Always
+  /// free while time conflicts are off.
+  DayOverlap overlapFor(Session session) {
+    if (!scheduleConflictsOn) return const NoOverlap();
+    if (isRegistered(session.id) || isManaging(session.id)) {
+      return const NoOverlap();
     }
-    return null;
+    return dayOverlap(
+      session,
+      scheduleEntries,
+      exhibitTeams,
+      canTeamUp:
+          myAddModes.contains(AddMode.participate) &&
+          !session.spectateOnly &&
+          session.askParticipantQuestions &&
+          session.teamsAllowed &&
+          !session.participationClosed &&
+          gradeBlockFor(session) == null,
+    );
   }
+
+  /// The track on the user's day (registered or managing) that stops them
+  /// adding [session], or null. Always null while time conflicts are off.
+  Session? clashFor(Session session) => switch (overlapFor(session)) {
+    BlockedOverlap(:final by) => by,
+    _ => null,
+  };
+
+  /// Why a participant's grade keeps them from participating in [session], or
+  /// null. 8th graders can where the track allows it, high schoolers anywhere.
+  GradeBlock? gradeBlockFor(Session session) =>
+      profile?.role == SummitRole.participant
+      ? participationGradeBlock(
+          profile?.details['grade']?.toString(),
+          session.allowEighthGraders,
+        )
+      : null;
+
+  /// Tracks the user is signed up for at the same time as exhibit [session]:
+  /// they can only have both with a team there. Empty for any other track.
+  List<Session> tracksDuringExhibit(Session session) => [
+    if (session.teamExhibit && scheduleConflictsOn)
+      for (final s in mySessions)
+        if (s.id != session.id && !isManaging(s.id) && s.overlaps(session)) s,
+  ];
+
+  /// The user's team exhibits that [session], a track on their day, takes
+  /// them away from.
+  List<ExhibitTeam> exhibitsMissedFor(Session session) => [
+    if (isRegistered(session.id))
+      for (final s in mySessions)
+        if (s.id != session.id && s.overlaps(session)) ?exhibitTeamFor(s.id),
+  ];
 
   /// Sessions "similar to" [session] to suggest on its page: others in the SAME
   /// discipline that the user could still add — not [session] itself, not already
@@ -296,15 +346,32 @@ class AppState extends ChangeNotifier {
     final epoch = _epoch;
     try {
       final regs = await scheduleRepository.fetchMyRegistrations();
+      // The teams come with the list, so an exhibit never looks solo for a
+      // moment.
+      final teams = regs.containsValue(ParticipationType.participant)
+          ? await scheduleRepository.fetchMyExhibitTeams()
+          : const <ExhibitTeam>[];
       if (epoch != _epoch) return;
       _myRegistrations
         ..clear()
         ..addAll(regs);
+      exhibitTeams = teams;
       scheduleLoaded = true;
       notifyListeners();
     } catch (_) {
       // Leave the schedule empty on failure; the user can retry by reopening.
     }
+  }
+
+  /// Reloads who is away from the user's exhibits, after something that can
+  /// change it. Nothing to do for someone who isn't participating anywhere.
+  Future<void> loadExhibitTeams() async {
+    if (participatingCount == 0 && exhibitTeams.isEmpty) return;
+    final epoch = _epoch;
+    final teams = await scheduleRepository.fetchMyExhibitTeams();
+    if (epoch != _epoch) return;
+    exhibitTeams = teams;
+    notifyListeners();
   }
 
   /// Toggles a session in the plan. On the ADD branch [type] records how the
@@ -313,13 +380,15 @@ class AppState extends ChangeNotifier {
   /// teammates removes the session, [newOwnerId] is who takes the team. The
   /// repository is the trusted enforcer of capacity + no-overlap (server-side for
   /// a live backend, in-memory for the sample one); this just mirrors the outcome
-  /// into the UI cache.
+  /// into the UI cache. [confirmOverlap] once they've agreed to be away from
+  /// their team's exhibit.
   Future<AddResult> toggle(
     Session session, {
     ParticipationType type = ParticipationType.participant,
     Map<String, String> answers = const {},
     ProjectChoice? project,
     String? newOwnerId,
+    bool confirmOverlap = false,
   }) async {
     final res = await scheduleRepository.toggle(
       session.id,
@@ -330,15 +399,16 @@ class AppState extends ChangeNotifier {
       // Send what the screen showed (Add or Remove), so a cache that's out of
       // date can't flip the registration the other way on the server.
       add: !_myRegistrations.containsKey(session.id),
+      confirmOverlap: confirmOverlap,
     );
     switch (res.outcome) {
       case RegistrationOutcome.added:
         _myRegistrations[session.id] = type;
-        await _refreshCatalogSilently();
+        await Future.wait([_refreshCatalogSilently(), loadExhibitTeams()]);
         notifyListeners();
       case RegistrationOutcome.removed:
         _myRegistrations.remove(session.id);
-        await _refreshCatalogSilently();
+        await Future.wait([_refreshCatalogSilently(), loadExhibitTeams()]);
         notifyListeners();
       case RegistrationOutcome.full:
       case RegistrationOutcome.conflict:
@@ -375,20 +445,26 @@ class AppState extends ChangeNotifier {
     required Map<String, String> answers,
     required ProjectChoice project,
     String? newOwnerId,
-  }) => scheduleRepository.updateMyRegistration(
-    session.id,
-    answers: answers,
-    project: project,
-    newOwnerId: newOwnerId,
-  );
+  }) async {
+    final updated = await scheduleRepository.updateMyRegistration(
+      session.id,
+      answers: answers,
+      project: project,
+      newOwnerId: newOwnerId,
+    );
+    if (session.teamExhibit) await loadExhibitTeams();
+    return updated;
+  }
 
   /// Makes teammate [newOwnerId] the owner of the user's team in [session].
   Future<void> transferTeamOwnership(Session session, String newOwnerId) =>
       scheduleRepository.transferTeamOwnership(session.id, newOwnerId);
 
   /// Takes teammate [userId] off the user's team in [session] (owner only).
-  Future<void> removeTeamMember(Session session, String userId) =>
-      scheduleRepository.removeTeamMember(session.id, userId);
+  Future<void> removeTeamMember(Session session, String userId) async {
+    await scheduleRepository.removeTeamMember(session.id, userId);
+    if (session.teamExhibit) await loadExhibitTeams();
+  }
 
   /// Admin self-manage: adds or removes the current admin as a manager of
   /// [session]. Mirrors the server outcome into the local assignments cache.
@@ -898,6 +974,8 @@ class AppState extends ChangeNotifier {
     // my assignments so the Schedule + "managing" list update live too.
     if (event.targetUserId != null && event.targetUserId == _myUserId) {
       loadMyAssignments();
+      // Or a teammate at an exhibit who will be away.
+      if (exhibitTeams.isNotEmpty) loadExhibitTeams();
       if (event.title == expertQueueNoticeTitle) loadExpertRequests();
     }
     // Don't banner the poster. There's no setting to mute the banner: it
@@ -1576,6 +1654,7 @@ class AppState extends ChangeNotifier {
     myFeedback = const [];
     myEafInterest = null;
     _myRegistrations.clear();
+    exhibitTeams = const [];
     _disciplines = const [];
     announcements = const [];
     notifications = const [];

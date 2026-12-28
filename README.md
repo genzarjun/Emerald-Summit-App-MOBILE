@@ -1072,7 +1072,7 @@ primary-colored.
   password, in every build ([SUPABASE.md](SUPABASE.md) §3g). The store listing
   is in [APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md).
 - **Reporting content and people** (Dec 27, 2026; live on the server and the
-  website, in the app from the next build; [SUPABASE.md](SUPABASE.md) step
+  website, in the app from version 1.0.2; [SUPABASE.md](SUPABASE.md) step
   100). Google Play asks for it in an app that shows what people write.
   **Report** is on every Summit Team card, and **Report project or teammate**
   is on a team project with someone else on it. Expert cards don't have it:
@@ -1486,8 +1486,9 @@ it clashes for gets a **Schedule change** note.
 
 ## Exhibiting as a team: the one overlap allowed
 
-**Status (Dec 27, 2026): live on the database and the website; not in the app
-yet.**
+**Status (Dec 27, 2026): live on the database and the website, and built in the
+app from version 1.0.2 (18).** Version 1.0.1 and older refuse these overlaps, as
+before.
 SQL: [team_exhibit_overlap.sql](supabase/team_exhibit_overlap.sql) (SUPABASE.md
 step 101).
 
@@ -1532,6 +1533,16 @@ exhibit and gives the team code to share.
     exhibit.
   - Undoing it within 5 minutes takes the first note back before its email goes.
 - `resolve_schedule_conflicts` and `session_time_conflicts` skip these overlaps.
+- **In the app:** the rule for what to grey out, warn about or refuse, and all
+  the words, are in [exhibit_teams.dart](lib/models/exhibit_teams.dart) (the
+  website's `src/models/exhibitTeams.ts`; change both together). The warning
+  and the notes on My Day and the track page are in
+  [exhibit_overlap.dart](lib/widgets/exhibit_overlap.dart). `AppState` keeps
+  `exhibitTeams`, reloaded with the schedule, after a sign-up or team change,
+  when a track page opens and when a personal note arrives. Tests:
+  [exhibit_teams_test.dart](test/exhibit_teams_test.dart).
+- My Day's booked time counts overlapping tracks once, and its "free" divider
+  starts when the longer track ends. The website counts booked time the same way.
 
 ## Registration lock and hidden session times
 
@@ -2193,32 +2204,19 @@ date ("Thu, Nov 12", or "Nov 12, 2025" for another year) instead of "2d ago". Th
 Both are on the to-do list below.
 
 ### Website changes to bring into the app (to-do)
-Still open: uploading Archie's edited knowledge file and
-redeploying `archie-chat` (see **Archie and the FAQ**), and the Nov 22 and
-Nov 23 items at the top of the list. Everything else
+Still open: redeploying `archie-chat` (see **Archie and the FAQ**), and the
+Nov 22 and Nov 23 items at the top of the list. (Archie's edited knowledge file
+was uploaded on Dec 27, 2026.) Everything else
 below landed in the app on Nov 14, 2026 and is ticked, with a note where the
 app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
-- [ ] **Teams at an exhibit can add an overlapping track (Dec 27, 2026).** The
-  rule and the server side are under **Exhibiting as a team: the one overlap
-  allowed**. Until the app has this it refuses these overlaps as before, but
-  its users still get the bell notes and pushes, and tracks added on the
-  website show on their My Day. To do in the app:
-  - Read `team_exhibit` in `Session`. The greyed-out check in `app_state.dart`
-    must let a track through when its only clash is an exhibit the person is in
-    with a team, and the other way round.
-  - Add `exhibit_team`, `exhibiting_solo` and `exhibit_needs_team` to
-    `ConflictKind`. Today they fall back to `registered`.
-  - On `exhibit_team`, show **You'll be away from your exhibit** (**Go back** /
-    **Add it anyway**), then call `register_for_session` again with
-    `p_confirm_overlap: true`. Copy the words from the website's
-    `src/models/exhibitTeams.ts`.
-  - My Day and the track page: **Away from your exhibit** (each teammate's
-    times, and any time with nobody there) on the exhibit, and "This is during
-    ..." on the overlapping track, from `my_exhibit_teams()`.
-  - Edit my registration: a message for the outcome `exhibit_overlap`.
+- [x] **Teams at an exhibit can add an overlapping track (Dec 27, 2026).** Built
+  in the app the same day, with the website's words; see **Exhibiting as a
+  team: the one overlap allowed**. It goes out in version 1.0.2. Once that
+  is in the App Store, take "The mobile app doesn't let you add it yet" out of
+  [knowledge.md](supabase/archie/knowledge.md) and upload it again.
 - [x] **One login screen, and the role is the first sign-up question (Dec 26,
   2026).** Google, Apple or email; no role cards, no Sign in or Sign up, no
   LinkedIn login. In the app since build 1.0.1+17; see **Accounts & sign-in**
@@ -3286,7 +3284,7 @@ has it too since Nov 14, 2026; see below.
   - The App Store and Google Play both require apps that create accounts to
     let people delete them.
   - **Future programs checkbox** (Dec 26, 2026; EAF approved the wording. Live
-    on the server and website; the app shows it from the next build).
+    on the server and website; the app shows it from version 1.0.2).
     EAF keeps student and expert contact details in Google Workspace for
     outreach. Google Play expects those to go when the account does, unless the
     person agreed. So step one asks students and experts (anyone with a grade

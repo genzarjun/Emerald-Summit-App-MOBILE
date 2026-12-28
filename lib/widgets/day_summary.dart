@@ -21,12 +21,8 @@ class DaySummary extends StatelessWidget {
   Widget _build(BuildContext context) {
     final theme = Theme.of(context);
     final dim = theme.colorScheme.onSurfaceVariant;
-    final booked = appState.mySessions
-        .where((s) => !appState.isManaging(s.id))
-        .fold<int>(
-          0,
-          (sum, s) => sum + (s.endMinutes - s.startMinutes).clamp(0, 24 * 60),
-        );
+    final booked = bookedMinutes(
+        appState.mySessions.where((s) => !appState.isManaging(s.id)));
     final count = appState.scheduleEntries.length;
     final cap = appState.maxParticipating;
     final note = appState.isVolunteer

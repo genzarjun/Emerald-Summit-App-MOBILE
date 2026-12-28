@@ -6,6 +6,7 @@ import '../data/sample_data.dart';
 import '../models/models.dart';
 import '../widgets/day_summary.dart';
 import '../widgets/discipline_vibe.dart';
+import '../widgets/exhibit_overlap.dart';
 import 'session_detail_screen.dart';
 
 /// "My Day" tab: the user's full personal schedule, tracks they're attending
@@ -82,12 +83,15 @@ List<Widget> _timeline(BuildContext context, List<ScheduleEntry> entries) {
       child: Text("That's the end of your day. Your tracks are under Past."),
     ));
   }
+  // A short track can end while a longer one (a team's exhibit) still runs.
+  var busyUntil = 0;
   for (var i = 0; i < upcoming.length; i++) {
     final s = upcoming[i].session;
     if (i > 0) {
-      final gap = s.startMinutes - upcoming[i - 1].session.endMinutes;
+      final gap = s.startMinutes - busyUntil;
       out.add(gap >= 15 ? _FreeTime(minutes: gap) : const SizedBox(height: 12));
     }
+    if (s.endMinutes > busyUntil) busyUntil = s.endMinutes;
     final live = today && s.startMinutes <= nowMinutes;
     out.add(_ScheduleCard(
       entry: upcoming[i],
@@ -321,6 +325,14 @@ class _ScheduleCard extends StatelessWidget {
         DisciplineVibe.forKey(session.disciplineId, name: session.disciplineName);
     final accent = vibe.accent;
     final radius = BorderRadius.circular(16);
+    // A track at the same time as their team's exhibit: a note on both.
+    final myTeam = appState.exhibitTeamFor(session.id);
+    final exhibitNotes = [
+      if (!entry.managing)
+        for (final t in appState.exhibitsMissedFor(session))
+          DuringYourExhibit(team: t),
+      if (myTeam != null) WhoIsAway(team: myTeam),
+    ];
     return Container(
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -398,6 +410,11 @@ class _ScheduleCard extends StatelessWidget {
                                   style: theme.textTheme.bodySmall
                                       ?.copyWith(color: vibe.textDim),
                                 ),
+                                if (exhibitNotes.isNotEmpty)
+                                  Theme(
+                                    data: vibe.theme,
+                                    child: Column(children: exhibitNotes),
+                                  ),
                               ],
                             ),
                           ),
