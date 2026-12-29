@@ -4376,8 +4376,9 @@ old one and testers need a new invite.
 - **Build 1.0.3+20** (uploaded Dec 28, 2026) reads the day's shared times from
   the database, so the Calendar has the right keynote, lunch and closing times,
   puts the 9:30 keynote on everyone's My Day and Home, and gives the Summit's
-  hours as 8:30 AM to 4:30 PM. Not submitted for review yet. Build 19, uploaded
-  the same day, still says 9 AM to 5 PM: skip it. The "What's new" text is in
+  hours as 8:30 AM to 4:30 PM. Submitted for App Review as version 1.0.3 on
+  Dec 28, 2026. Build 19, uploaded the same day, still says 9 AM to 5 PM: skip
+  it. The "What's new" text is in
   [APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md).
 - **Build 1.0.2+18** (uploaded Dec 27, 2026) lets a team at a TechVerse exhibit
   add a track at the same time, puts Report on Team cards and team projects,
