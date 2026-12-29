@@ -239,6 +239,9 @@ class AnnouncementEvent {
 abstract interface class CatalogRepository {
   Future<List<Discipline>> fetchAll();
 
+  /// The parts of the Summit day everyone shares, in time order.
+  Future<List<DayBlock>> fetchDayBlocks();
+
   /// Creates a discipline (admin-only; enforced by the backend). Map keys:
   /// id, name, tagline, icon, sort_order.
   Future<void> createDiscipline(Map<String, dynamic> data);

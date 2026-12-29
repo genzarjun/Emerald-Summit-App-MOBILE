@@ -23,6 +23,9 @@ class SampleCatalogRepository implements CatalogRepository {
   Future<List<Discipline>> fetchAll() async => _store.disciplines;
 
   @override
+  Future<List<DayBlock>> fetchDayBlocks() async => _store.dayBlocks;
+
+  @override
   Future<void> createDiscipline(Map<String, dynamic> data) async {
     _store.disciplines.add(Discipline.fromMap(data));
   }

@@ -10,6 +10,35 @@ class SampleData {
   static const eventDate = 'Sat, Jan 23';
   static const eventVenue = 'Emerald High · Dublin, CA';
 
+  /// For demo mode only: the live app reads `summit_day_blocks`.
+  static const List<DayBlock> dayBlocks = [
+    DayBlock(
+      id: 'check-in',
+      title: 'Check-in and Setup',
+      start: '08:30',
+      end: '09:30',
+      isBreak: true,
+    ),
+    DayBlock(
+      id: 'keynote',
+      title: 'Welcome and keynote',
+      start: '09:30',
+      end: '10:15',
+      required: true,
+      speaker: 'Speaker to be announced',
+      about: 'The whole Summit together before the tracks begin. '
+          'Everyone attends.',
+    ),
+    DayBlock(
+      id: 'lunch',
+      title: 'Lunch',
+      start: '13:00',
+      end: '13:45',
+      isBreak: true,
+    ),
+    DayBlock(id: 'closing', title: 'Closing', start: '16:00', end: '16:30'),
+  ];
+
   static const List<Discipline> disciplines = [
     Discipline(
       id: 'techverse',

@@ -60,7 +60,13 @@ Emerald Summit is presented by Emerald High School Academic Foundation (EAF), a 
 student,STEM,schedule,high school,Dublin,science,technology,business,law,arts,conference,expert
 ```
 
-## What's new in 1.0.2
+## What's new in 1.0.3
+
+```text
+The keynote is at 9:30 AM, and it's now on everyone's day. You'll see it first on My Day and Home, and the countdown runs to it. The Calendar shows the right times for check-in, the keynote, lunch and closing.
+```
+
+## What's new in 1.0.2 (released Dec 28, 2026)
 
 ```text
 Exhibiting with a team at TechVerse? You can now add another track at the same time. The app asks you to agree with your team first, and your teammates are notified when you'll be away. My Day shows who is away and when. You can also report a Summit Team card or a team project.

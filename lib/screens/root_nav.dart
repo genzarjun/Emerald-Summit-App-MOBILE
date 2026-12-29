@@ -80,6 +80,7 @@ class _RootNavState extends State<RootNav>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       appState.loadSummitStatus();
+      appState.refreshCatalogIfStale();
       appState.loadExpertRequests();
     }
   }

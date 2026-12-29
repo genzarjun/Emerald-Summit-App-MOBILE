@@ -8,10 +8,12 @@ import '../widgets/day_summary.dart';
 import '../widgets/discipline_vibe.dart';
 import '../widgets/exhibit_overlap.dart';
 import 'session_detail_screen.dart';
+import 'summit27_screen.dart';
 
 /// "My Day" tab: the user's full personal schedule, tracks they're attending
 /// (registered) and tracks they're managing (assigned by an organizer), each
 /// labeled with their role and drawn in its verse's colors, like the website.
+/// The keynote is on everyone's, marked Required, and can't be taken off.
 class ScheduleScreen extends StatefulWidget {
   const ScheduleScreen({super.key});
 
@@ -43,15 +45,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       body: ListenableBuilder(
         listenable: appState,
         builder: (context, _) {
-          final entries = appState.scheduleEntries;
-          if (entries.isEmpty) return const _EmptyPlan();
+          final items = appState.dayItems;
+          if (items.isEmpty) return const Center(child: _EmptyPlan());
           return RefreshIndicator(
             onRefresh: _refresh,
             child: ListView(
               // Room at the end for the floating tab bar.
               padding: EdgeInsets.fromLTRB(
                   16, 16, 16, 24 + MediaQuery.paddingOf(context).bottom),
-              children: _timeline(context, entries),
+              children: _timeline(context, items),
             ),
           );
         },
@@ -60,24 +62,28 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   }
 }
 
-/// The summary line, then each session in time order with the free time
-/// between them. On summit day the current and next sessions are tagged, and
-/// finished ones move into a collapsed "Past" group at the bottom.
-List<Widget> _timeline(BuildContext context, List<ScheduleEntry> entries) {
+/// The summary line, then each part of the day in time order with the free
+/// time between them. On summit day the current and next ones are tagged, and
+/// finished ones move into a collapsed "Past" group at the bottom. With no
+/// tracks yet, the required parts are followed by how to add one.
+List<Widget> _timeline(BuildContext context, List<DayItem> items) {
   final now = DateTime.now();
   final date = appState.summitStatus.date;
   final today = date != null && DateUtils.isSameDay(date, now);
   final nowMinutes = now.hour * 60 + now.minute;
-  bool ended(ScheduleEntry e) => today && e.session.endMinutes <= nowMinutes;
+  bool ended(DayItem e) => today && e.endMinutes <= nowMinutes;
 
-  final upcoming = entries.where((e) => !ended(e)).toList();
-  final past = entries.where(ended).toList();
+  final hasTracks = items.any((e) => e.entry != null);
+  final upcoming = items.where((e) => !ended(e)).toList();
+  final past = items.where(ended).toList();
   final nextIndex = today
-      ? upcoming.indexWhere((e) => e.session.startMinutes > nowMinutes)
+      ? upcoming.indexWhere((e) => e.startMinutes > nowMinutes)
       : -1;
 
-  final out = <Widget>[const DaySummary(), const SizedBox(height: 12)];
-  if (upcoming.isEmpty && past.isNotEmpty) {
+  final out = <Widget>[
+    if (hasTracks) ...const [DaySummary(), SizedBox(height: 12)],
+  ];
+  if (hasTracks && upcoming.isEmpty && past.isNotEmpty) {
     out.add(const Padding(
       padding: EdgeInsets.fromLTRB(4, 4, 4, 12),
       child: Text("That's the end of your day. Your tracks are under Past."),
@@ -86,34 +92,49 @@ List<Widget> _timeline(BuildContext context, List<ScheduleEntry> entries) {
   // A short track can end while a longer one (a team's exhibit) still runs.
   var busyUntil = 0;
   for (var i = 0; i < upcoming.length; i++) {
-    final s = upcoming[i].session;
+    final e = upcoming[i];
     if (i > 0) {
-      final gap = s.startMinutes - busyUntil;
+      final gap = e.startMinutes - busyUntil;
       out.add(gap >= 15 ? _FreeTime(minutes: gap) : const SizedBox(height: 12));
     }
-    if (s.endMinutes > busyUntil) busyUntil = s.endMinutes;
-    final live = today && s.startMinutes <= nowMinutes;
-    out.add(_ScheduleCard(
-      entry: upcoming[i],
+    if (e.endMinutes > busyUntil) busyUntil = e.endMinutes;
+    final live = today && e.startMinutes <= nowMinutes;
+    out.add(_DayItemCard(
+      item: e,
       tag: live ? 'Now' : i == nextIndex ? 'Next' : null,
     ));
   }
-  if (upcoming.isNotEmpty) {
+  if (!hasTracks) {
+    out.add(const _EmptyPlan());
+  } else if (upcoming.isNotEmpty) {
     out
       ..add(const SizedBox(height: 16))
       ..add(const AddTrackButton());
   }
   if (past.isNotEmpty) {
     out.add(const SizedBox(height: 16));
-    out.add(_PastGroup(entries: past));
+    out.add(_PastGroup(items: past));
   }
   return out;
 }
 
-/// Sessions that have already ended today, collapsed under "Past".
+/// The card for a track, or for a required part of the day.
+class _DayItemCard extends StatelessWidget {
+  const _DayItemCard({required this.item, this.tag});
+  final DayItem item;
+  final String? tag;
+
+  @override
+  Widget build(BuildContext context) => switch (item) {
+    DayItem(:final entry?) => _ScheduleCard(entry: entry, tag: tag),
+    DayItem(:final block) => _RequiredCard(block: block!, tag: tag),
+  };
+}
+
+/// What has already ended today, collapsed under "Past".
 class _PastGroup extends StatelessWidget {
-  const _PastGroup({required this.entries});
-  final List<ScheduleEntry> entries;
+  const _PastGroup({required this.items});
+  final List<DayItem> items;
 
   @override
   Widget build(BuildContext context) {
@@ -125,16 +146,16 @@ class _PastGroup extends StatelessWidget {
         tilePadding: const EdgeInsets.symmetric(horizontal: 4),
         childrenPadding: EdgeInsets.zero,
         title: Text(
-          'Past  ·  ${entries.length}',
+          'Past  ·  ${items.length}',
           style: theme.textTheme.titleSmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
         children: [
-          for (final e in entries)
+          for (final e in items)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Opacity(opacity: .6, child: _ScheduleCard(entry: e)),
+              child: Opacity(opacity: .6, child: _DayItemCard(item: e)),
             ),
         ],
       ),
@@ -202,36 +223,34 @@ class _EmptyPlan extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final volunteer = appState.isVolunteer;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.event_available,
-                size: 64, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
-            Text('No tracks on your schedule yet.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge),
-            const SizedBox(height: 8),
-            Text(
-              volunteer
-                  ? 'Your tracks will appear here when an organizer assigns '
-                      'them.'
-                  : 'Explore the disciplines to find tracks and add them to '
-                      'your day.',
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.event_available,
+              size: 64, color: theme.colorScheme.primary),
+          const SizedBox(height: 16),
+          Text('No tracks on your schedule yet.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () => rootTab.value = kDiscoverTabIndex,
-              icon: const Icon(Icons.explore),
-              label: const Text('Explore'),
-            ),
-          ],
-        ),
+              style: theme.textTheme.titleLarge),
+          const SizedBox(height: 8),
+          Text(
+            volunteer
+                ? 'Your tracks will appear here when an organizer assigns '
+                    'them.'
+                : 'Explore the disciplines to find tracks and add them to '
+                    'your day.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: () => rootTab.value = kDiscoverTabIndex,
+            icon: const Icon(Icons.explore),
+            label: const Text('Explore'),
+          ),
+        ],
       ),
     );
   }
@@ -319,12 +338,9 @@ class _ScheduleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final session = entry.session;
     final vibe =
         DisciplineVibe.forKey(session.disciplineId, name: session.disciplineName);
-    final accent = vibe.accent;
-    final radius = BorderRadius.circular(16);
     // A track at the same time as their team's exhibit: a note on both.
     final myTeam = appState.exhibitTeamFor(session.id);
     final exhibitNotes = [
@@ -333,6 +349,85 @@ class _ScheduleCard extends StatelessWidget {
           DuringYourExhibit(team: t),
       if (myTeam != null) WhoIsAway(team: myTeam),
     ];
+    return _CardShell(
+      vibe: vibe,
+      tag: tag,
+      time: session.timeLabel,
+      chip: entry.roleLabel,
+      title: session.title,
+      line: '${session.disciplineName} · ${session.roomLabel}',
+      onTap: () => openSession(context, session, from: context),
+      menu: _CardMenu(entry: entry, accent: vibe.accent),
+      below: exhibitNotes.isEmpty
+          ? null
+          : Theme(data: vibe.theme, child: Column(children: exhibitNotes)),
+    );
+  }
+}
+
+/// A required part of the day (the keynote), in the emerald house style. It
+/// has no ⋯ menu: nobody can take it off their day. The keynote opens its tab
+/// in Summit '27.
+class _RequiredCard extends StatelessWidget {
+  const _RequiredCard({required this.block, this.tag});
+  final DayBlock block;
+  final String? tag;
+
+  @override
+  Widget build(BuildContext context) {
+    final vibe = DisciplineVibe.forKey(block.id);
+    return _CardShell(
+      vibe: vibe,
+      tag: tag,
+      time: block.timeLabel,
+      chip: 'Required',
+      title: block.title,
+      line: block.speaker,
+      onTap: block.id == 'keynote' ? () => openSummit27(context) : null,
+      below: block.about.isEmpty
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                block.about,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: vibe.textDim),
+              ),
+            ),
+    );
+  }
+}
+
+/// What every My Day card shares: the colors, the accent edge, and the time,
+/// chip, title and one line under it.
+class _CardShell extends StatelessWidget {
+  const _CardShell({
+    required this.vibe,
+    required this.time,
+    required this.chip,
+    required this.title,
+    required this.line,
+    this.tag,
+    this.onTap,
+    this.menu,
+    this.below,
+  });
+
+  final DisciplineVibe vibe;
+  final String time;
+  final String chip;
+  final String title;
+  final String line;
+  final String? tag;
+  final VoidCallback? onTap;
+  final Widget? menu;
+  final Widget? below;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = vibe.accent;
+    final radius = BorderRadius.circular(16);
     return Container(
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -357,7 +452,7 @@ class _ScheduleCard extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            onTap: () => openSession(context, session, from: context),
+            onTap: onTap,
             child: IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -379,14 +474,14 @@ class _ScheduleCard extends StatelessWidget {
                                   crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
-                                      session.timeLabel,
+                                      time,
                                       style: theme.textTheme.labelLarge
                                           ?.copyWith(
                                         color: accent,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    _RoleChip(entry: entry, accent: accent),
+                                    _RoleChip(label: chip, accent: accent),
                                     if (tag != null)
                                       Text(
                                         tag!,
@@ -400,25 +495,23 @@ class _ScheduleCard extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  session.title,
+                                  title,
                                   style: theme.textTheme.titleMedium
                                       ?.copyWith(color: vibe.text),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${session.disciplineName} · ${session.roomLabel}',
-                                  style: theme.textTheme.bodySmall
-                                      ?.copyWith(color: vibe.textDim),
-                                ),
-                                if (exhibitNotes.isNotEmpty)
-                                  Theme(
-                                    data: vibe.theme,
-                                    child: Column(children: exhibitNotes),
+                                if (line.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    line,
+                                    style: theme.textTheme.bodySmall
+                                        ?.copyWith(color: vibe.textDim),
                                   ),
+                                ],
+                                ?below,
                               ],
                             ),
                           ),
-                          _CardMenu(entry: entry, accent: accent),
+                          ?menu,
                         ],
                       ),
                     ),
@@ -545,10 +638,10 @@ Future<void> confirmRemoveFromDay(BuildContext context, Session session) async {
 }
 
 /// A small pill showing the user's role in a scheduled track: Managing,
-/// Participating, Spectating, or Expert, in the verse's accent.
+/// Participating, Spectating, or Expert (or Required), in the verse's accent.
 class _RoleChip extends StatelessWidget {
-  const _RoleChip({required this.entry, required this.accent});
-  final ScheduleEntry entry;
+  const _RoleChip({required this.label, required this.accent});
+  final String label;
   final Color accent;
 
   @override
@@ -561,7 +654,7 @@ class _RoleChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        entry.roleLabel,
+        label,
         style: theme.textTheme.labelSmall
             ?.copyWith(color: accent, fontWeight: FontWeight.w600),
       ),

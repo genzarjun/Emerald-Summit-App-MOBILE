@@ -8,25 +8,6 @@ import '../screens/session_detail_screen.dart';
 import 'discipline_effects.dart';
 import 'discipline_vibe.dart';
 
-/// A part of the Summit day every student shares, shown as a band across the
-/// calendar (website `src/models/summitDay.ts`, from the organizers' Dec 6
-/// draft schedule). Change them here when the day is final.
-class DayBlock {
-  const DayBlock(this.title, this.start, this.end);
-  final String title;
-
-  /// Minutes after midnight.
-  final int start;
-  final int end;
-}
-
-const summitDayBlocks = [
-  DayBlock('Registration and check-in', 7 * 60 + 30, 8 * 60 + 30),
-  DayBlock('Welcome and keynote', 8 * 60 + 30, 9 * 60 + 15),
-  DayBlock('Lunch', 12 * 60, 12 * 60 + 45),
-  DayBlock('Closing', 15 * 60, 15 * 60 + 30),
-];
-
 /// "9:30", no AM/PM (the axis says which).
 String clockLabel(int minutes) {
   final h = minutes ~/ 60;
@@ -92,8 +73,15 @@ List<_Placed> _layoutLanes(List<Session> sessions) {
 /// tapping one opens the track page. The shared parts of the day run across.
 /// Website: `src/components/verse/TrackCalendar.tsx`.
 class TrackCalendar extends StatefulWidget {
-  const TrackCalendar({super.key, required this.disciplines});
+  const TrackCalendar({
+    super.key,
+    required this.disciplines,
+    required this.dayBlocks,
+  });
   final List<Discipline> disciplines;
+
+  /// The parts of the day everyone shares, drawn as bands across it.
+  final List<DayBlock> dayBlocks;
 
   @override
   State<TrackCalendar> createState() => _TrackCalendarState();
@@ -116,16 +104,14 @@ class _TrackCalendarState extends State<TrackCalendar> {
     );
     final vibe = DisciplineVibe.of(d);
 
-    var first = summitDayBlocks.first.start;
-    var last = summitDayBlocks.last.end;
-    for (final x in list) {
-      for (final s in x.sessions) {
-        first = math.min(first, s.startMinutes);
-        last = math.max(last, s.endMinutes);
-      }
-    }
-    first = first ~/ 60 * 60;
-    last = ((last + 59) ~/ 60) * 60;
+    final spans = [
+      for (final b in widget.dayBlocks) (b.startMinutes, b.endMinutes),
+      for (final x in list)
+        for (final s in x.sessions) (s.startMinutes, s.endMinutes),
+    ];
+    if (spans.isEmpty) return const SizedBox.shrink();
+    final first = spans.map((s) => s.$1).reduce(math.min) ~/ 60 * 60;
+    final last = (spans.map((s) => s.$2).reduce(math.max) + 59) ~/ 60 * 60;
     final height = (last - first) * _perMinute;
     double y(int minutes) => (minutes - first) * _perMinute;
 
@@ -226,12 +212,14 @@ class _TrackCalendarState extends State<TrackCalendar> {
                                       ),
                                     ),
                                   ],
-                                  for (final b in summitDayBlocks)
+                                  for (final b in widget.dayBlocks)
                                     Positioned(
                                       left: _axis,
                                       right: 0,
-                                      top: y(b.start),
-                                      height: (b.end - b.start) * _perMinute,
+                                      top: y(b.startMinutes),
+                                      height:
+                                          (b.endMinutes - b.startMinutes) *
+                                          _perMinute,
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 10,
@@ -251,7 +239,7 @@ class _TrackCalendarState extends State<TrackCalendar> {
                                           ),
                                         ),
                                         child: Text(
-                                          '${clockLabel(b.start)}  ${b.title}',
+                                          '${clockLabel(b.startMinutes)}  ${b.title}',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: theme.textTheme.labelMedium

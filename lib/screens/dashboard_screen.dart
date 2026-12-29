@@ -211,8 +211,8 @@ class _HeaderState extends State<_Header> {
   }
 }
 
-/// A live countdown in the Home header to the start of the summit's first
-/// session. Shows nothing until the summit date is set
+/// A live countdown in the Home header to the keynote, which opens everyone's
+/// day (or to a track, if one ever starts earlier). Shows nothing until the summit date is set
 /// (`summit_settings.summit_date`) and disappears once the summit starts.
 class _SummitCountdown extends StatefulWidget {
   const _SummitCountdown();
@@ -239,15 +239,16 @@ class _SummitCountdownState extends State<_SummitCountdown> {
     super.dispose();
   }
 
-  /// When summit day's first session starts. Uses the earliest start time
-  /// in the catalog from 6 AM on (ignoring a time typed without the 12-hour
+  /// When the first thing on everyone's day starts: the earliest start of the
+  /// required parts (the keynote) and the tracks, from 6 AM on (ignoring a time typed without the 12-hour
   /// offset), or 8 AM when there are none.
   DateTime? _start() {
     final date = appState.summitStatus.date;
     if (date == null) return null;
-    final starts = appState.allSessions
-        .map((s) => s.startMinutes)
-        .where((m) => m >= 6 * 60);
+    final starts = [
+      for (final b in appState.requiredBlocks) b.startMinutes,
+      for (final s in appState.allSessions) s.startMinutes,
+    ].where((m) => m >= 6 * 60);
     final first = starts.isEmpty ? 8 * 60 : starts.reduce(min);
     return DateTime(
       date.year,

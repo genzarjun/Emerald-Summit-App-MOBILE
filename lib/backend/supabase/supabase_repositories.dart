@@ -46,6 +46,15 @@ class SupabaseCatalogRepository implements CatalogRepository {
   }
 
   @override
+  Future<List<DayBlock>> fetchDayBlocks() async {
+    final rows = await _client
+        .from('summit_day_blocks')
+        .select()
+        .order('start_time', ascending: true);
+    return rows.map(DayBlock.fromMap).toList();
+  }
+
+  @override
   Future<void> createDiscipline(Map<String, dynamic> data) async {
     await _client.from('disciplines').insert(data);
   }

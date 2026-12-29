@@ -122,6 +122,28 @@ class AppState extends ChangeNotifier {
     for (final d in _disciplines) ...d.sessions,
   ];
 
+  /// The parts of the Summit day everyone shares (check-in, the keynote, lunch,
+  /// closing), from the backend. Empty until they load.
+  List<DayBlock> dayBlocks = const [];
+
+  /// The parts on everyone's day whatever their role (the keynote).
+  List<DayBlock> get requiredBlocks => [
+    for (final b in dayBlocks)
+      if (b.required) b,
+  ];
+
+  /// Best-effort, apart from the catalog: a failure keeps the last known parts
+  /// and never hides the tracks.
+  Future<void> _loadDayBlocks() async {
+    final epoch = _epoch;
+    try {
+      final blocks = await catalogRepository.fetchDayBlocks();
+      if (epoch != _epoch) return;
+      dayBlocks = blocks;
+      notifyListeners();
+    } catch (_) {}
+  }
+
   /// Loads the catalog. Safe to call repeatedly; used on startup and by
   /// pull-to-refresh.
   Future<void> loadCatalog() async {
@@ -129,16 +151,19 @@ class AppState extends ChangeNotifier {
     catalogLoading = true;
     catalogError = null;
     notifyListeners();
+    final day = _loadDayBlocks();
     try {
       final disciplines = await catalogRepository.fetchAll();
       if (epoch != _epoch) return;
       _disciplines = disciplines;
+      _catalogLoadedAt = DateTime.now();
     } catch (e) {
       catalogError = e;
     } finally {
       catalogLoading = false;
       notifyListeners();
     }
+    await day;
   }
 
   /// Re-fetches the catalog WITHOUT flipping the loading flag, so enrolled
@@ -149,9 +174,25 @@ class AppState extends ChangeNotifier {
       final disciplines = await catalogRepository.fetchAll();
       if (epoch != _epoch) return;
       _disciplines = disciplines;
+      _catalogLoadedAt = DateTime.now();
     } catch (_) {
       // Keep the last-known catalog; the counts just stay briefly stale.
     }
+  }
+
+  DateTime? _catalogLoadedAt;
+
+  /// When the app comes back to the front: re-reads the tracks and the day's
+  /// shared parts, so a phone left open shows times an organizer has changed.
+  /// Not within five minutes of the last read.
+  Future<void> refreshCatalogIfStale() async {
+    final at = _catalogLoadedAt;
+    if (at != null &&
+        DateTime.now().difference(at) < const Duration(minutes: 5)) {
+      return;
+    }
+    await Future.wait([_refreshCatalogSilently(), _loadDayBlocks()]);
+    notifyListeners();
   }
 
   // ---- Gallery (dashboard slideshow) ---------------------------------------
@@ -220,10 +261,23 @@ class AppState extends ChangeNotifier {
     return list;
   }
 
-  /// The session for Home's "Up next": the first on the user's day, managed
-  /// ones included. On summit day it skips sessions that have ended; once the
-  /// summit is over there is none.
-  Session? upNext(DateTime now) {
+  /// The user's whole day in time order: their tracks and the required parts
+  /// (the keynote). Counts and booked time use [scheduleEntries] instead,
+  /// because the keynote is not a track.
+  List<DayItem> get dayItems => [
+    for (final b in requiredBlocks) DayItem.block(b),
+    for (final e in scheduleEntries) DayItem.track(e),
+  ]..sort((a, b) {
+      final byStart = a.startMinutes.compareTo(b.startMinutes);
+      if (byStart != 0) return byStart;
+      // A required part first, then as they were.
+      return (a.block == null ? 1 : 0) - (b.block == null ? 1 : 0);
+    });
+
+  /// What Home's "Up next" shows: the first thing on the user's day, managed
+  /// tracks and the keynote included. On summit day it skips what has ended;
+  /// once the summit is over there is none.
+  DayItem? upNext(DateTime now) {
     final date = summitStatus.date;
     if (date != null &&
         !now.isBefore(DateTime(date.year, date.month, date.day + 1))) {
@@ -232,9 +286,9 @@ class AppState extends ChangeNotifier {
     final today =
         date != null &&
         !now.isBefore(DateTime(date.year, date.month, date.day));
-    for (final e in scheduleEntries) {
-      if (today && summitSessionCounted(e.session, date, now)) continue;
-      return e.session;
+    for (final item in dayItems) {
+      if (today && summitTimePassed(item.endMinutes, date, now)) continue;
+      return item;
     }
     return null;
   }
@@ -1656,6 +1710,8 @@ class AppState extends ChangeNotifier {
     _myRegistrations.clear();
     exhibitTeams = const [];
     _disciplines = const [];
+    dayBlocks = const [];
+    _catalogLoadedAt = null;
     announcements = const [];
     notifications = const [];
     notificationsError = null;

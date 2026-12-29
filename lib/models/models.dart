@@ -1002,6 +1002,71 @@ class ScheduleEntry {
       : (participationType ?? ParticipationType.participant).chipLabel;
 }
 
+/// A part of the Summit day everyone shares (check-in, the keynote, lunch,
+/// closing): a row of `summit_day_blocks` (supabase/summit_day_blocks.sql).
+/// The website reads the same rows, so times are changed there, never here.
+class DayBlock {
+  const DayBlock({
+    required this.id,
+    required this.title,
+    required this.start,
+    required this.end,
+    this.isBreak = false,
+    this.required = false,
+    this.speaker = '',
+    this.about = '',
+  });
+
+  final String id;
+  final String title;
+
+  /// `HH:mm`, 24-hour, like [Session.start].
+  final String start;
+  final String end;
+
+  /// Not an event (check-in, lunch).
+  final bool isBreak;
+
+  /// On everyone's day, with no way to take it off (the keynote). Not a
+  /// track: no seat, and it never counts toward the participate cap.
+  final bool required;
+
+  /// The line under the title; blank shows nothing.
+  final String speaker;
+  final String about;
+
+  int get startMinutes => Session._toMinutes(start);
+  int get endMinutes => Session._toMinutes(end);
+  String get timeLabel => '${Session._display(start)} – ${Session._display(end)}';
+
+  factory DayBlock.fromMap(Map<String, dynamic> row) => DayBlock(
+    id: row['id'].toString(),
+    title: (row['title'] ?? '') as String,
+    start: row['start_time'] as String,
+    end: row['end_time'] as String,
+    isBreak: row['is_break'] == true,
+    required: row['required'] == true,
+    speaker: ((row['speaker'] ?? '') as String).trim(),
+    about: ((row['about'] ?? '') as String).trim(),
+  );
+}
+
+/// One thing on a person's day, in time order: a track they have ([entry]) or
+/// a required part of the day ([block]).
+class DayItem {
+  const DayItem.track(ScheduleEntry this.entry) : block = null;
+  const DayItem.block(DayBlock this.block) : entry = null;
+
+  final ScheduleEntry? entry;
+  final DayBlock? block;
+
+  String get id => entry?.session.id ?? block!.id;
+  String get title => entry?.session.title ?? block!.title;
+  int get startMinutes => entry?.session.startMinutes ?? block!.startMinutes;
+  int get endMinutes => entry?.session.endMinutes ?? block!.endMinutes;
+  String get timeLabel => entry?.session.timeLabel ?? block!.timeLabel;
+}
+
 /// A room in the admin-managed catalog. Sessions are tied to one of these; the
 /// session editor picks from them and volunteers are assigned to the sessions.
 class Room {
@@ -1368,13 +1433,18 @@ int summitDayMinutes(Session session) {
 
 /// True once [session] has ended on [date] (the summit day), so its hours
 /// count. Always false while the date isn't set.
-bool summitSessionCounted(Session session, DateTime? date, DateTime now) {
+bool summitSessionCounted(Session session, DateTime? date, DateTime now) =>
+    summitTimePassed(session.endMinutes, date, now);
+
+/// True once [minutes] after midnight has come on [date] (the summit day).
+/// Always false while the date isn't set.
+bool summitTimePassed(int minutes, DateTime? date, DateTime now) {
   if (date == null) return false;
   final end = DateTime(
     date.year,
     date.month,
     date.day,
-  ).add(Duration(minutes: session.endMinutes));
+  ).add(Duration(minutes: minutes));
   return !now.isBefore(end);
 }
 

@@ -970,6 +970,14 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     warning, the confirmed sign-up, the refusals, the bell notes and a push to
     one phone worked. Emails were queued, and undoing took the first one back;
     none was delivered, because test accounts are never emailed.)*
+102. `supabase/summit_day_blocks.sql`: **the day's shared times** (Dec 28, 2026).
+    Check-in, the keynote, lunch and closing, one row each, read by the website
+    and the app. See the README's **The day's shared times**. Anyone can read
+    it, signed in or not; only the dashboard can change it. Safe to re-run: it
+    never overwrites a row that is there. *(Run on the live database Dec 28,
+    2026, after a trial there in an undone transaction: signed-out and
+    signed-in reads work, their changes and deletes are refused, and so are a
+    one-digit hour and an end before its start.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',

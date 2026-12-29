@@ -261,8 +261,12 @@ void main() {
       await appState.loadExhibitTeams();
     }
 
-    Future<void> pump(WidgetTester tester, Widget home) async {
-      tester.view.physicalSize = const Size(375 * 3, 812 * 3);
+    Future<void> pump(
+      WidgetTester tester,
+      Widget home, {
+      double height = 812,
+    }) async {
+      tester.view.physicalSize = Size(375 * 3, height * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -434,7 +438,8 @@ void main() {
       );
       await appState.toggle(afternoon, type: ParticipationType.spectator);
       await addBen(benAway);
-      await pump(tester, const ScheduleScreen());
+      // Tall enough for every card, the keynote's included.
+      await pump(tester, const ScheduleScreen(), height: 1400);
       expect(find.text('Away from your exhibit'), findsOneWidget);
       expect(find.text('You: 9:30 AM to 10:30 AM'), findsOneWidget);
       expect(find.text('Ben: 9:30 AM to 10:00 AM'), findsOneWidget);

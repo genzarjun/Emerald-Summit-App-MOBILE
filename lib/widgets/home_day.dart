@@ -9,11 +9,14 @@ import '../models/models.dart';
 import '../screens/discipline_screen.dart';
 import '../screens/schedule_screen.dart';
 import '../screens/session_detail_screen.dart';
+import '../screens/summit27_screen.dart';
 import 'discipline_effects.dart';
 import 'discipline_vibe.dart';
 
-/// How a track is on someone's day, as Home's Up next says it.
-String dayKind(ScheduleEntry e) {
+/// How something is on someone's day, as Home's Up next says it.
+String dayKind(DayItem item) {
+  final e = item.entry;
+  if (e == null) return 'Required';
   if (e.managing) {
     return appState.isAdmin ? 'Managing' : 'Volunteering';
   }
@@ -24,6 +27,17 @@ String dayKind(ScheduleEntry e) {
   };
 }
 
+/// What tapping a part of the day opens: the track's page, or the keynote's tab
+/// in Summit '27.
+void _openItem(BuildContext context, DayItem item) {
+  final entry = item.entry;
+  if (entry != null) {
+    openSession(context, entry.session, from: context);
+  } else if (item.id == 'keynote') {
+    openSummit27(context);
+  }
+}
+
 /// Whether Home shows Up next at [now]: from the day before the Summit
 /// (January 22 for Summit '27) on. Never while the Summit date is unset.
 bool upNextShownOn(DateTime now) {
@@ -32,21 +46,15 @@ bool upNextShownOn(DateTime now) {
   return !now.isBefore(DateTime(date.year, date.month, date.day - 1));
 }
 
-/// The entry for [appState.upNext], or null. Null before the day before the
-/// Summit, so nothing is marked Up next until then.
-ScheduleEntry? _nextEntry() {
+/// [AppState.upNext] from the day before the Summit on, so nothing is marked
+/// Up next until then.
+DayItem? _nextItem() {
   final now = DateTime.now();
-  if (!upNextShownOn(now)) return null;
-  final next = appState.upNext(now);
-  if (next == null) return null;
-  for (final e in appState.scheduleEntries) {
-    if (e.session.id == next.id) return e;
-  }
-  return null;
+  return upNextShownOn(now) ? appState.upNext(now) : null;
 }
 
 /// Up next, inside the greeting card, for every role (website HomePage):
-/// the next track on the day with its kind, time, place and a time-slot bar.
+/// the next track (or the keynote) on the day with its kind, time, place and a time-slot bar.
 class HeaderUpNext extends StatefulWidget {
   const HeaderUpNext({super.key});
 
@@ -78,7 +86,7 @@ class _HeaderUpNextState extends State<HeaderUpNext> {
       listenable: appState,
       builder: (context, _) {
         if (!upNextShownOn(DateTime.now())) return const SizedBox.shrink();
-        final entry = _nextEntry();
+        final item = _nextItem();
         final hasDay = appState.scheduleEntries.isNotEmpty;
         const mint = Color(0xFF6EE7B7);
         final label = TextStyle(
@@ -98,7 +106,7 @@ class _HeaderUpNextState extends State<HeaderUpNext> {
           height: 1.25,
         );
         Widget body;
-        if (entry == null) {
+        if (item == null) {
           final volunteer = appState.isVolunteer;
           body = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,11 +134,17 @@ class _HeaderUpNextState extends State<HeaderUpNext> {
             ],
           );
         } else {
-          final s = entry.session;
+          final s = item.entry?.session;
           final starts = {
+            for (final b in appState.requiredBlocks) b.startMinutes,
             for (final x in appState.allSessions) x.startMinutes,
           }.toList()..sort();
-          final slot = starts.indexOf(s.startMinutes).clamp(0, 1 << 20);
+          final slot = starts.indexOf(item.startMinutes).clamp(0, 1 << 20);
+          final place = s == null
+              ? item.block!.speaker
+              : s.room.trim().isEmpty
+              ? s.disciplineName
+              : '${s.disciplineName} · ${s.roomLabel}';
           body = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -138,7 +152,7 @@ class _HeaderUpNextState extends State<HeaderUpNext> {
                 children: [
                   Expanded(
                     child: Text(
-                      'UP NEXT · ${dayKind(entry).toUpperCase()}',
+                      'UP NEXT · ${dayKind(item).toUpperCase()}',
                       style: label,
                     ),
                   ),
@@ -152,7 +166,7 @@ class _HeaderUpNextState extends State<HeaderUpNext> {
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
-                      s.timeLabel.split(' – ').first,
+                      item.timeLabel.split(' – ').first,
                       style: const TextStyle(
                         color: Color(0xFF0B2E22),
                         fontWeight: FontWeight.w800,
@@ -163,14 +177,11 @@ class _HeaderUpNextState extends State<HeaderUpNext> {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(s.title, style: title),
-              const SizedBox(height: 4),
-              Text(
-                s.room.trim().isEmpty
-                    ? s.disciplineName
-                    : '${s.disciplineName} · ${s.roomLabel}',
-                style: dim,
-              ),
+              Text(item.title, style: title),
+              if (place.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(place, style: dim),
+              ],
               if (starts.length > 1) ...[
                 const SizedBox(height: 14),
                 Row(
@@ -210,11 +221,11 @@ class _HeaderUpNextState extends State<HeaderUpNext> {
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: entry == null
+              onTap: item == null
                   ? null
                   : () {
                       HapticFeedback.lightImpact();
-                      openSession(context, entry.session, from: context);
+                      _openItem(context, item);
                     },
               child: Padding(padding: const EdgeInsets.all(16), child: body),
             ),
@@ -225,7 +236,8 @@ class _HeaderUpNextState extends State<HeaderUpNext> {
   }
 }
 
-/// Home's Your day: each track on the day with its time, the next one
+/// Home's Your day: the keynote and each track on the day with its time, the
+/// next one
 /// marked Up next, then + Add a track (not for volunteers, whose tracks are
 /// assigned).
 class YourDayCard extends StatelessWidget {
@@ -239,7 +251,7 @@ class YourDayCard extends StatelessWidget {
         final theme = Theme.of(context);
         final scheme = theme.colorScheme;
         final entries = appState.scheduleEntries;
-        final next = _nextEntry();
+        final next = _nextItem();
         final volunteer = appState.isVolunteer;
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -294,6 +306,8 @@ class YourDayCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
+              for (final item in appState.dayItems)
+                _DayRow(item: item, next: item.id == next?.id),
               if (entries.isEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -327,17 +341,9 @@ class YourDayCard extends StatelessWidget {
                     ],
                   ),
                 )
-              else ...[
-                for (final e in entries)
-                  _DayRow(
-                    entry: e,
-                    next:
-                        identical(e, next) || e.session.id == next?.session.id,
-                  ),
-                if (!volunteer) ...[
-                  const SizedBox(height: 6),
-                  const AddTrackButton(),
-                ],
+              else if (!volunteer) ...[
+                const SizedBox(height: 6),
+                const AddTrackButton(),
               ],
             ],
           ),
@@ -348,15 +354,18 @@ class YourDayCard extends StatelessWidget {
 }
 
 class _DayRow extends StatelessWidget {
-  const _DayRow({required this.entry, required this.next});
-  final ScheduleEntry entry;
+  const _DayRow({required this.item, required this.next});
+  final DayItem item;
   final bool next;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final s = entry.session;
-    final vibe = DisciplineVibe.forKey(s.disciplineId, name: s.disciplineName);
+    final s = item.entry?.session;
+    final vibe = s == null
+        ? DisciplineVibe.forKey(item.id)
+        : DisciplineVibe.forKey(s.disciplineId, name: s.disciplineName);
+    final about = s?.disciplineName ?? item.block!.speaker;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
@@ -364,7 +373,7 @@ class _DayRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => openSession(context, s, from: context),
+          onTap: () => _openItem(context, item),
           child: Container(
             decoration: BoxDecoration(
               border: Border(left: BorderSide(color: vibe.accent, width: 4)),
@@ -376,7 +385,7 @@ class _DayRow extends StatelessWidget {
                   // Fits "12:45 PM" on one line, at larger text sizes too.
                   width: MediaQuery.textScalerOf(context).scale(78),
                   child: Text(
-                    next ? 'Up next' : s.timeLabel.split(' – ').first,
+                    next ? 'Up next' : item.timeLabel.split(' – ').first,
                     maxLines: 1,
                     softWrap: false,
                     style: theme.textTheme.labelLarge?.copyWith(
@@ -391,13 +400,15 @@ class _DayRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        s.title,
+                        item.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall,
                       ),
                       Text(
-                        '${dayKind(entry)} · ${s.disciplineName}',
+                        about.isEmpty
+                            ? dayKind(item)
+                            : '${dayKind(item)} · $about',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

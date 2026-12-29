@@ -10,6 +10,9 @@ import '../../models/user_profile.dart';
 class SampleStore {
   final List<Discipline> disciplines = List.of(SampleData.disciplines);
 
+  /// The demo day's shared parts. The live ones are in `summit_day_blocks`.
+  List<DayBlock> dayBlocks = SampleData.dayBlocks;
+
   /// The demo user's registrations: session id → how they joined. Replaces the
   /// old plain id set so demo mode carries participation type like the live one.
   final Map<String, ParticipationType> myRegistrations = {};

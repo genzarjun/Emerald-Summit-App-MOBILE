@@ -2203,6 +2203,31 @@ manager instead** in one click, which takes them off the roster; same RPCs, no n
 date ("Thu, Nov 12", or "Nov 12, 2025" for another year) instead of "2d ago". The **News** tab is now called **Announcements** on the website.
 Both are on the to-do list below.
 
+### The day's shared times
+Check-in, the keynote, lunch and closing are rows of `summit_day_blocks`
+([supabase/summit_day_blocks.sql](supabase/summit_day_blocks.sql), step 102):
+title, start, end, `is_break`, `required`, speaker and a line about it. The
+website and the app both read them and neither has its own copy, so changing a
+row in Supabase (Table Editor) changes both, with no deploy and no App Store
+build. Until Dec 28, 2026 each had them in code, and when the day moved an hour
+the app kept showing the old times. Only the dashboard can change them; anyone
+can read them.
+
+- **To move the whole day**, change both tables: `summit_day_blocks` and the
+  tracks' own times in `sessions`.
+- **To announce the keynote speaker**, change `speaker` in the `keynote` row.
+- `appState.dayBlocks` loads with the catalog, and again when the app comes back
+  to the front after five minutes (`refreshCatalogIfStale`), which also picks up
+  moved tracks. If the read fails, the app keeps the times it had.
+- **Required** rows (the keynote) are on everyone's day for every role:
+  `appState.dayItems` is the tracks and the required parts in time order. My Day
+  shows a **Required** card with no ⋯ menu, even with no tracks yet; Home shows
+  it in Up next and Your day; the countdown runs to it. Tapping the keynote
+  opens its tab in Summit '27.
+- They are not tracks: no seat, nothing saved per person, and the track count,
+  booked time and participating limit leave them out (`scheduleEntries`).
+- The Calendar on Explore draws every row as a band.
+
 ### Website changes to bring into the app (to-do)
 Still open: redeploying `archie-chat` (see **Archie and the FAQ**), and the
 Nov 22 and Nov 23 items at the top of the list. (Archie's edited knowledge file
@@ -2212,25 +2237,11 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
-- [ ] **The day is one hour later, and the keynote is on everyone's day (Dec 28,
-  2026). Do this one first: the app shows wrong times until it ships.** The
-  keynote is confirmed for 9:30. Track times moved in the shared database, so
-  the app already has those, but the calendar's bands are written into the app:
-  `summitDayBlocks` in `lib/widgets/track_calendar.dart` still says check-in
-  7:30, keynote 8:30, lunch 12:00 and closing 3:00, so lunch is drawn over the
-  12:00 tracks. Set them to 8:30 to 9:30, 9:30 to 10:15, 1:00 to 1:45 and 4:00
-  to 4:30.
-  - The website's My Schedule and Home now show **Welcome and keynote** for
-    every role as a **Required** card with no way to remove it, even on an
-    empty day. Home shows it in Up next and at the top of Your day. Add the
-    same to My Day and Home here.
-  - It is not a track: no seat, nothing saved, and the track count, booked time
-    and participating limit leave it out.
-  - Home's countdown runs to the keynote (9:30) on the website, not to the
-    first track (10:30). Do the same in `_SummitCountdown`.
-  - It says "Speaker to be announced" (website: `keynoteOnMyDay` in
-    `src/models/summitDay.ts`).
-  - Backend: none.
+- [x] **The day is one hour later, and the keynote is on everyone's day (Dec 28,
+  2026).** Built in the app the same day, in 1.0.3. The day's shared times now
+  come from the database for the website and the app; see **The day's shared
+  times**. Versions before 1.0.3 still draw the old bands (keynote at 8:30,
+  lunch at 12:00) until people update.
 - [x] **Teams at an exhibit can add an overlapping track (Dec 27, 2026).** Built
   in the app the same day, with the website's words; see **Exhibiting as a
   team: the one overlap allowed**. It goes out in version 1.0.2. Once that
@@ -3841,8 +3852,9 @@ has it too since Nov 14, 2026; see below.
   its name, no logo or track count) with its world behind, each track a
   block at its time showing only its start time and name; a block opens
   the track page (no way into a discipline page from there). Tracks at the same time sit side by side, and the shared parts of
-  the day (check-in 7:30, welcome and keynote 8:30, lunch 12:00, closing
-  3:00, from the organizers' Dec 6 draft schedule) run across every column.
+  the day (check-in, the
+  keynote, lunch and closing, now from the database; see **The day's shared
+  times**) run across every column.
   Phones show one discipline at a time, picked from a row of chips. While
   times are hidden it says they're coming soon.
   - Backend: none.
@@ -4357,11 +4369,15 @@ account to the school's: **Emerald High School Academic Foundation**, Team ID
 `VLP4K2U3Z4`. To Apple it's a new app with a new ID, so it installs beside the
 old one and testers need a new invite.
 
+- **Build 1.0.3+19** (uploaded Dec 28, 2026) reads the day's shared times from
+  the database, so the Calendar has the right keynote, lunch and closing times,
+  and puts the 9:30 keynote on everyone's My Day and Home. Not submitted for
+  review yet. The "What's new" text is in
+  [APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md).
 - **Build 1.0.2+18** (uploaded Dec 27, 2026) lets a team at a TechVerse exhibit
   add a track at the same time, puts Report on Team cards and team projects,
-  and shows the future programs checkbox when someone deletes their account. Not
-  submitted for review yet. The "What's new" text is in
-  [APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md).
+  and shows the future programs checkbox when someone deletes their account. In
+  the App Store since Dec 28, 2026.
 - **Build 1.0.1+17** (Dec 26, 2026) has the one login screen, the role as the
   first sign-up question and an expert's LinkedIn photo. iOS's "wants to use
   google.com to sign in" prompt now says Emerald Summit instead of

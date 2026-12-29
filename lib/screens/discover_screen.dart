@@ -127,7 +127,10 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   ),
                   const SizedBox(height: 16),
                   if (_calendar)
-                    TrackCalendar(disciplines: disciplines)
+                    TrackCalendar(
+                      disciplines: disciplines,
+                      dayBlocks: appState.dayBlocks,
+                    )
                   else
                     for (final d in disciplines)
                       Padding(
