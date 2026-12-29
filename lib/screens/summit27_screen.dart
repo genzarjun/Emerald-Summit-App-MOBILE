@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../backend/service_locator.dart';
+import '../models/models.dart';
 import '../models/people.dart';
 import '../theme.dart';
 import '../widgets/expert_card.dart';
@@ -13,10 +14,13 @@ import '../widgets/home_about_sections.dart';
 import '../widgets/summit_logo.dart';
 import '../widgets/team_card.dart';
 
-/// The Summit '27 date line, as the website shows it.
-const summit27DateLine =
-    'Saturday, January 23, 2027 · 9 AM to 5 PM · '
-    'Emerald High School, Dublin, CA';
+/// The Summit '27 date line, as the website shows it. The hours come from the
+/// day's shared times, and are left out until those load.
+String get summit27DateLine => [
+  'Saturday, January 23, 2027',
+  ?summitHours(appState.dayBlocks),
+  'Emerald High School, Dublin, CA',
+].join(' · ');
 
 /// Whether the intro already played since the app started.
 bool _introPlayed = false;
@@ -380,10 +384,13 @@ class _Summit27ScreenState extends State<Summit27Screen>
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  summit27DateLine,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                ListenableBuilder(
+                  listenable: appState,
+                  builder: (context, _) => Text(
+                    summit27DateLine,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 18),

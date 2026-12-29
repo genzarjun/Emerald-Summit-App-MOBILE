@@ -54,7 +54,7 @@ HOW TO EDIT (this comment is stripped before Archie sees the file)
 ## 1. Quick facts
 
 * **What:** The Tri-Valley's student-run STEAM summit with exhibits, presentations, and hands-on workshops (solo and team), with expert mentors who review work and give feedback.
-* **When:** Saturday, January 23, 2027, 9 a.m. to 5 p.m.
+* **When:** Saturday, January 23, 2027, 8:30 a.m. to 4:30 p.m.
 * **Where:** Emerald High School, 3600 Central Pkwy, Dublin, CA 94568.
 * **Cost:** Free.
 * **Who can attend:** Any high school student can participate, and 8th graders can participate in sessions that allow them. Anyone can spectate any session: curious minds of all ages are welcome. Middle schoolers and younger need a parent with them.
@@ -106,7 +106,7 @@ The Student Ambassadors program is not currently open to new members.
 
 | Topic | Details |
 | ----- | ----- |
-| **Date and time** | Saturday, January 23, 2027, 9 a.m. to 5 p.m. (Last year's Summit ran 7:45 a.m. to 3 p.m.) |
+| **Date and time** | Saturday, January 23, 2027, 8:30 a.m. to 4:30 p.m. (Last year's Summit ran 7:45 a.m. to 3 p.m.) |
 | **Check-in** | At the front of the school near the office. Opening time UNCONFIRMED. |
 | **Parking** | In front of the school near the flagpole and the check-in center, and along the sides of the school. Parking areas are easy to spot when you arrive. |
 | **Food** | Not provided. Bring your own. |
@@ -234,7 +234,7 @@ When giving this advice, make clear it is a suggestion, not a Summit requirement
 A student-run STEAM summit in the Tri-Valley where students present work, join hands-on workshops, and get feedback from expert mentors.
 
 **When is Summit '27?**
-Saturday, January 23, 2027, from 9 a.m. to 5 p.m. Updates will be in the Announcements tab and on @emeraldsummit27.
+Saturday, January 23, 2027, from 8:30 a.m. to 4:30 p.m. Updates will be in the Announcements tab and on @emeraldsummit27.
 
 **Where is it?**
 Emerald High School, 3600 Central Pkwy, Dublin, CA 94568.
@@ -276,7 +276,7 @@ Discover tab, pick a discipline, pick a session, then "Add to my day."
 You can't add it. Choose another session, or check back later in case a seat opens. The one exception for overlaps is below.
 
 **Can I do another session during the TechVerse exhibits?**
-Only if you're exhibiting with a team. Add the other session on the website: it warns you first, then lets your teammates know when you'll be away. Someone from your team has to be at your exhibit the whole time. If you're exhibiting solo, you can't add a session at the same time. The mobile app doesn't let you add it yet, but it shows on your schedule there.
+Only if you're exhibiting with a team. Add the other session on the website or in the app: it warns you first, then lets your teammates know when you'll be away. Someone from your team has to be at your exhibit the whole time. If you're exhibiting solo, you can't add a session at the same time.
 
 **Can I remove a session?**
 Yes, in the app.

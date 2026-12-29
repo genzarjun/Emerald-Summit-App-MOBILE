@@ -1051,6 +1051,17 @@ class DayBlock {
   );
 }
 
+/// The Summit's hours, "8:30 AM to 4:30 PM": from the start of the first part
+/// of the day (check-in) to the end of the last (closing), as on the website.
+/// Null until the day has loaded.
+String? summitHours(List<DayBlock> blocks) {
+  // "HH:mm" sorts as text.
+  if (blocks.isEmpty) return null;
+  final starts = [for (final b in blocks) b.start]..sort();
+  final ends = [for (final b in blocks) b.end]..sort();
+  return '${Session._display(starts.first)} to ${Session._display(ends.last)}';
+}
+
 /// One thing on a person's day, in time order: a track they have ([entry]) or
 /// a required part of the day ([block]).
 class DayItem {

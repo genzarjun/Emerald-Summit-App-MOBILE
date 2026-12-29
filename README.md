@@ -1352,8 +1352,8 @@ Times, time display and clash checks are unchanged. Setting the constant to
 
 **Status: set to Saturday, January 23, 2027** (confirmed by the organizers;
 `summit_date = '2027-01-23'` on dev since Nov 14, 2026). Steps 1 to 4 below
-are done on dev. Archie gives the hours as 9 AM to 5 PM (a placeholder set
-Nov 14, 2026; change knowledge.md if they move). This section stays as the
+are done on dev. The hours are 8:30 AM to 4:30 PM (Dec 28, 2026), from the
+day's shared times; Archie's copy is in knowledge.md, so change it there too. This section stays as the
 reference for what the date drives.
 
 **1. Check session times.** `start_time` / `end_time` are plain text and
@@ -2227,6 +2227,10 @@ can read them.
 - They are not tracks: no seat, nothing saved per person, and the track count,
   booked time and participating limit leave them out (`scheduleEntries`).
 - The Calendar on Explore draws every row as a band.
+- **The Summit's hours** ("8:30 AM to 4:30 PM" on Summit '27) are worked out
+  from the same rows, from the start of check-in to the end of closing
+  (`summitHours`; the website's has the same name). Archie's copy is written in
+  [knowledge.md](supabase/archie/knowledge.md): change it by hand and upload it.
 
 ### Website changes to bring into the app (to-do)
 Still open: redeploying `archie-chat` (see **Archie and the FAQ**), and the
@@ -2244,9 +2248,9 @@ the website-only list at the end. Tick an item off here when it lands.
   lunch at 12:00) until people update.
 - [x] **Teams at an exhibit can add an overlapping track (Dec 27, 2026).** Built
   in the app the same day, with the website's words; see **Exhibiting as a
-  team: the one overlap allowed**. It goes out in version 1.0.2. Once that
-  is in the App Store, take "The mobile app doesn't let you add it yet" out of
-  [knowledge.md](supabase/archie/knowledge.md) and upload it again.
+  team: the one overlap allowed**. In the App Store since version 1.0.2
+  (Dec 28, 2026), and Archie's
+  [knowledge.md](supabase/archie/knowledge.md) says so.
 - [x] **One login screen, and the role is the first sign-up question (Dec 26,
   2026).** Google, Apple or email; no role cards, no Sign in or Sign up, no
   LinkedIn login. In the app since build 1.0.1+17; see **Accounts & sign-in**
@@ -3353,7 +3357,7 @@ has it too since Nov 14, 2026; see below.
   until their details come in. Sponsors shows the tiers highest first, each
   with its price, perks, logos and open logo spots (see **Sponsor pyramid**), then
   **Become a sponsor** and **Sponsorship details**. The header line is
-  "Saturday, January 23, 2027 · 9 AM to 5 PM · Emerald High School,
+  "Saturday, January 23, 2027 · 8:30 AM to 4:30 PM · Emerald High School,
   Dublin, CA". On the website it's one **Summit '27** sidebar tab (since
   Nov 22, 2026; it was a group of three) with the three as tabs across the
   top of the page. On phones it's a sixth tab at the end of the bottom bar
@@ -4369,10 +4373,11 @@ account to the school's: **Emerald High School Academic Foundation**, Team ID
 `VLP4K2U3Z4`. To Apple it's a new app with a new ID, so it installs beside the
 old one and testers need a new invite.
 
-- **Build 1.0.3+19** (uploaded Dec 28, 2026) reads the day's shared times from
+- **Build 1.0.3+20** (uploaded Dec 28, 2026) reads the day's shared times from
   the database, so the Calendar has the right keynote, lunch and closing times,
-  and puts the 9:30 keynote on everyone's My Day and Home. Not submitted for
-  review yet. The "What's new" text is in
+  puts the 9:30 keynote on everyone's My Day and Home, and gives the Summit's
+  hours as 8:30 AM to 4:30 PM. Not submitted for review yet. Build 19, uploaded
+  the same day, still says 9 AM to 5 PM: skip it. The "What's new" text is in
   [APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md).
 - **Build 1.0.2+18** (uploaded Dec 27, 2026) lets a team at a TechVerse exhibit
   add a track at the same time, puts Report on Team cards and team projects,

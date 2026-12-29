@@ -3,6 +3,7 @@ import 'package:emerald_summit/backend/repositories.dart';
 import 'package:emerald_summit/backend/service_locator.dart';
 import 'package:emerald_summit/models/models.dart';
 import 'package:emerald_summit/screens/schedule_screen.dart';
+import 'package:emerald_summit/screens/summit27_screen.dart';
 import 'package:emerald_summit/theme.dart';
 import 'package:emerald_summit/widgets/home_day.dart';
 import 'package:emerald_summit/widgets/track_calendar.dart';
@@ -67,6 +68,23 @@ void main() {
     expect((b.startMinutes, b.endMinutes), (570, 615));
     expect(b.timeLabel, '9:30 AM – 10:15 AM');
     expect((b.required, b.isBreak, b.speaker, b.about), (true, false, 'Someone', ''));
+  });
+
+  test('the hours run from check-in to the end of the last part', () {
+    expect(
+      summit27DateLine,
+      'Saturday, January 23, 2027 · 8:30 AM to 4:30 PM · '
+      'Emerald High School, Dublin, CA',
+    );
+    expect(
+      summitHours([
+        _row('keynote', '10:00', '10:30', required: true),
+        _row('check-in', '09:00', '10:00'),
+        _row('closing', '16:00', '17:00'),
+      ]),
+      '9:00 AM to 5:00 PM',
+    );
+    expect(summitHours(const []), isNull);
   });
 
   test('the day follows the backend, and a failed read keeps it', () async {
