@@ -1352,7 +1352,7 @@ Times, time display and clash checks are unchanged. Setting the constant to
 
 **Status: set to Saturday, January 23, 2027** (confirmed by the organizers;
 `summit_date = '2027-01-23'` on dev since Nov 14, 2026). Steps 1 to 4 below
-are done on dev. The hours are 8:30 AM to 4:30 PM (Dec 28, 2026), from the
+are done on dev. The hours are 8:30 AM to 4:45 PM (Dec 29, 2026), from the
 day's shared times; Archie's copy is in knowledge.md, so change it there too. This section stays as the
 reference for what the date drives.
 
@@ -2227,7 +2227,7 @@ can read them.
 - They are not tracks: no seat, nothing saved per person, and the track count,
   booked time and participating limit leave them out (`scheduleEntries`).
 - The Calendar on Explore draws every row as a band.
-- **The Summit's hours** ("8:30 AM to 4:30 PM" on Summit '27) are worked out
+- **The Summit's hours** ("8:30 AM to 4:45 PM" on Summit '27) are worked out
   from the same rows, from the start of check-in to the end of closing
   (`summitHours`; the website's has the same name). Archie's copy is written in
   [knowledge.md](supabase/archie/knowledge.md): change it by hand and upload it.
@@ -3357,7 +3357,7 @@ has it too since Nov 14, 2026; see below.
   until their details come in. Sponsors shows the tiers highest first, each
   with its price, perks, logos and open logo spots (see **Sponsor pyramid**), then
   **Become a sponsor** and **Sponsorship details**. The header line is
-  "Saturday, January 23, 2027 · 8:30 AM to 4:30 PM · Emerald High School,
+  "Saturday, January 23, 2027 · 8:30 AM to 4:45 PM · Emerald High School,
   Dublin, CA". On the website it's one **Summit '27** sidebar tab (since
   Nov 22, 2026; it was a group of three) with the three as tabs across the
   top of the page. On phones it's a sixth tab at the end of the bottom bar
