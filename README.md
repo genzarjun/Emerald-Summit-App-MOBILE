@@ -2248,8 +2248,9 @@ the website-only list at the end. Tick an item off here when it lands.
   the question they were on. In the app the back arrow is the only way there.
   The website's landing page also has four sign-up buttons (Participant,
   Expert, Volunteer, Spectator) that choose the role before signing in, so the
-  role question is skipped. The app has no landing page, so that part stays on
-  the website.
+  role question is skipped, and under them **Become a parent volunteer** (EAF's
+  Parent Volunteering page) and **Sponsor the Summit** (the Sponsors page). The
+  app has no landing page, so those buttons stay on the website.
 - [x] **The day is one hour later, and the keynote is on everyone's day (Dec 28,
   2026).** Built in the app the same day, in 1.0.3. The day's shared times now
   come from the database for the website and the app; see **The day's shared
