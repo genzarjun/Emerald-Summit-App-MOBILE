@@ -2241,6 +2241,15 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **Switch role during sign-up (Dec 29, 2026).** Every question after the
+  first now says "Signing up as an expert" (or a participant, a volunteer, a
+  spectator) under the progress bar, with **Switch role** beside it. It opens
+  the role question with their role ticked; keeping the same role goes back to
+  the question they were on. In the app the back arrow is the only way there.
+  The website's landing page also has four sign-up buttons (Participant,
+  Expert, Volunteer, Spectator) that choose the role before signing in, so the
+  role question is skipped. The app has no landing page, so that part stays on
+  the website.
 - [x] **The day is one hour later, and the keynote is on everyone's day (Dec 28,
   2026).** Built in the app the same day, in 1.0.3. The day's shared times now
   come from the database for the website and the app; see **The day's shared
