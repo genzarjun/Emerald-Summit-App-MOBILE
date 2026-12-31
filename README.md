@@ -2241,6 +2241,12 @@ app does it differently from the website. Checked against the website on
 Nov 14, 2026: everything else the website does, the app does too, apart from
 the website-only list at the end. Tick an item off here when it lands.
 
+- [ ] **The keynote speaker's card (Dec 30, 2026).** The website's Summit '27
+  Keynote tab shows this year's speaker in place of "Coming soon": his black
+  silhouette in green stage light (`public/keynote/silhouette.jpg` in the
+  website repo), "Your Emerald Summit '27 keynote speaker is", his name, his
+  roles and the time, with a button to the full page (`/keynote`). The app's
+  Keynote subtab still says "Coming soon".
 - [ ] **Switch role during sign-up (Dec 29, 2026).** Every question after the
   first now says "Signing up as an expert" (or a participant, a volunteer, a
   spectator) under the progress bar, with **Switch role** beside it. It opens
