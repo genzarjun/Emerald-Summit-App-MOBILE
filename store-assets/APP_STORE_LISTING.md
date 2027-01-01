@@ -60,7 +60,13 @@ Emerald Summit is presented by Emerald High School Academic Foundation (EAF), a 
 student,STEM,schedule,high school,Dublin,science,technology,business,law,arts,conference,expert
 ```
 
-## What's new in 1.0.3
+## What's new in 1.0.4
+
+```text
+The keynote reveal and EAF over the years are now in the app, in 3D. Open them from Summit '27 on Home. You can switch your role during sign-up, tracks at the same time sit side by side on the schedule, and times are always California time. If something doesn't load, the app tells you and lets you try again.
+```
+
+## What's new in 1.0.3 (released Dec 29, 2026)
 
 ```text
 The keynote is at 9:30 AM, and it's now on everyone's day. You'll see it first on My Day and Home, and the countdown runs to it. The Calendar shows the right times for check-in, the keynote, lunch and closing.

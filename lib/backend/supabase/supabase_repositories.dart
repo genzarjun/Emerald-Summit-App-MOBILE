@@ -287,8 +287,10 @@ class SupabaseScheduleRepository implements ScheduleRepository {
         },
       );
     } on PostgrestException catch (e) {
-      if (e.message.contains('removed_from_team')) {
-        throw TeamCodeException(projectProblemMessage('removed_from_team')!);
+      for (final code in ['removed_from_team', 'too_many_tries']) {
+        if (e.message.contains(code)) {
+          throw TeamCodeException(projectProblemMessage(code)!);
+        }
       }
       rethrow;
     }

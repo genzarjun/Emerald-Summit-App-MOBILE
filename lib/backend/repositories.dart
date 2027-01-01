@@ -86,6 +86,8 @@ String? projectProblemMessage(String? outcome) => switch (outcome) {
     "That person isn't on your team anymore. Pick someone else.",
   'expert_not_approved' =>
     'Only approved expert accounts can serve as an expert.',
+  'too_many_tries' =>
+    "That's a lot of codes that didn't match. Wait 15 minutes and try again.",
   _ => null,
 };
 
@@ -113,6 +115,9 @@ const registrationClosedMessage = 'Registration is closed right now.';
 String? registrationRefusalMessage(String error) {
   if (error.contains('removed_from_team')) {
     return projectProblemMessage('removed_from_team');
+  }
+  if (error.contains('too_many_tries')) {
+    return projectProblemMessage('too_many_tries');
   }
   if (error.contains('registration_closed')) return registrationClosedMessage;
   if (error.contains('eighth_grade_not_allowed')) {
