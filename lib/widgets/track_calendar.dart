@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/calendar_layout.dart';
+import '../models/exhibit_teams.dart';
 import '../models/models.dart';
 import '../screens/session_detail_screen.dart';
 import 'discipline_effects.dart';
@@ -18,53 +20,6 @@ String clockLabel(int minutes) {
 String axisLabel(int minutes) {
   final h = minutes ~/ 60;
   return '${h % 12 == 0 ? 12 : h % 12} ${h >= 12 ? 'PM' : 'AM'}';
-}
-
-/// One track placed in a side-by-side lane.
-class _Placed {
-  _Placed(this.session);
-  final Session session;
-  int lane = 0;
-  int lanes = 1;
-}
-
-/// Overlapping tracks sit side by side, each group as wide as it needs.
-List<_Placed> _layoutLanes(List<Session> sessions) {
-  final sorted = [...sessions]
-    ..sort((a, b) {
-      final byStart = a.startMinutes.compareTo(b.startMinutes);
-      return byStart != 0 ? byStart : b.endMinutes.compareTo(a.endMinutes);
-    });
-  final placed = <_Placed>[];
-  var group = <_Placed>[];
-  var groupEnd = -1;
-  final laneEnds = <int>[];
-  void close() {
-    final lanes = laneEnds.length;
-    for (final p in group) {
-      p.lanes = math.max(lanes, 1);
-    }
-    group = [];
-    laneEnds.clear();
-  }
-
-  for (final s in sorted) {
-    if (s.startMinutes >= groupEnd && group.isNotEmpty) close();
-    final p = _Placed(s);
-    var lane = laneEnds.indexWhere((end) => end <= s.startMinutes);
-    if (lane == -1) {
-      lane = laneEnds.length;
-      laneEnds.add(s.endMinutes);
-    } else {
-      laneEnds[lane] = s.endMinutes;
-    }
-    p.lane = lane;
-    group.add(p);
-    placed.add(p);
-    groupEnd = math.max(groupEnd, s.endMinutes);
-  }
-  if (group.isNotEmpty) close();
-  return placed;
 }
 
 /// The day laid out top to bottom for one discipline at a time (phones),
@@ -115,7 +70,10 @@ class _TrackCalendarState extends State<TrackCalendar> {
     final height = (last - first) * _perMinute;
     double y(int minutes) => (minutes - first) * _perMinute;
 
-    final placed = _layoutLanes(d.sessions);
+    // Fireside chats last, to lie over the exhibit behind them.
+    final placed = layoutSchedule(d.id, d.sessions)
+      ..sort((a, b) => (a.onTop ? 1 : 0) - (b.onTop ? 1 : 0));
+    final exhibits = d.sessions.any((s) => s.teamExhibit);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,8 +208,12 @@ class _TrackCalendarState extends State<TrackCalendar> {
                                   for (final p in placed)
                                     Positioned(
                                       left:
-                                          _axis + width * p.lane / p.lanes + 2,
-                                      width: width / p.lanes - 4,
+                                          _axis +
+                                          width * p.lane / p.lanes +
+                                          (p.onTop ? 12 : 2),
+                                      width:
+                                          width * p.span / p.lanes -
+                                          (p.onTop ? 14 : 4),
                                       top: y(p.session.startMinutes) + 1,
                                       height: math.max(
                                         28,
@@ -278,6 +240,17 @@ class _TrackCalendarState extends State<TrackCalendar> {
             ),
           ),
         ),
+        if (exhibits) ...[
+          const SizedBox(height: 10),
+          Text(
+            placed.any((p) => p.onTop)
+                ? 'Exhibits stay open during the fireside chats. $exhibitNote'
+                : exhibitNote,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -291,42 +264,45 @@ class _Block extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      color: Color.lerp(vibe.surface, vibe.accent, .18),
-      borderRadius: BorderRadius.circular(10),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          openSession(context, session, from: context);
-        },
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(left: BorderSide(color: vibe.accent, width: 3)),
-          ),
-          padding: const EdgeInsets.fromLTRB(8, 5, 6, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                clockLabel(session.startMinutes),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: vibe.accent,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Flexible(
-                child: Text(
-                  session.title,
-                  overflow: TextOverflow.fade,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: vibe.text,
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
+    return Semantics(
+      button: true,
+      child: Material(
+        color: Color.lerp(vibe.surface, vibe.accent, .18),
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            openSession(context, session, from: context);
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: vibe.accent, width: 3)),
+            ),
+            padding: const EdgeInsets.fromLTRB(8, 5, 6, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  clockLabel(session.startMinutes),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: vibe.accent,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
-            ],
+                Flexible(
+                  child: Text(
+                    session.title,
+                    overflow: TextOverflow.fade,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: vibe.text,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

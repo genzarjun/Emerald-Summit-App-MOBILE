@@ -234,6 +234,32 @@ void main() {
       expect(says("Let's get your experience for the Emerald"), findsOneWidget);
     });
 
+    testWidgets('Switch role goes to the role question, and the same role '
+        'goes back to where they were', (tester) async {
+      await pump(tester);
+      expect(find.text('Switch role'), findsNothing);
+      await pick(tester, SummitRole.participant);
+      expect(find.text('Signing up as a participant'), findsOneWidget);
+      await next(tester);
+      expect(says('Which school do you go to?'), findsOneWidget);
+
+      await tester.tap(find.text('Switch role'));
+      await settle(tester);
+      expect(says('How are you joining the Summit?'), findsOneWidget);
+      await next(tester);
+      expect(says('Which school do you go to?'), findsOneWidget);
+
+      // Another role starts its own questions.
+      await tester.tap(find.text('Switch role'));
+      await settle(tester);
+      await pick(tester, SummitRole.expert);
+      expect(find.text('Signing up as an expert'), findsOneWidget);
+      expect(
+        says('Thank you for choosing to serve as an expert'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a role picked on the website is ticked; Organizer shows only '
         'to someone on the list', (tester) async {
       lists({SummitRole.admin});

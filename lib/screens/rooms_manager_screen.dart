@@ -75,8 +75,8 @@ class _RoomsManagerScreenState extends State<RoomsManagerScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Delete room?'),
         content: Text(
-            '“${room.name}” will be removed. Tracks in it become "Unassigned" '
-            '— they are not deleted.'),
+            '“${room.name}” will be removed. Its tracks stay, with no room '
+            'until you pick another.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -118,8 +118,8 @@ class _RoomsManagerScreenState extends State<RoomsManagerScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(32),
                       child: Text(
-                        'No rooms yet. Add the rooms your tracks will use — '
-                        'then pick one when creating a track.',
+                        'No rooms yet. Add the rooms your tracks will use, '
+                        'then pick one when you create a track.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant),

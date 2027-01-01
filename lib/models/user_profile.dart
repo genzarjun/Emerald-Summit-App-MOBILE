@@ -34,8 +34,8 @@ extension VolunteerSubtypeX on VolunteerSubtype {
 
   String get label => switch (this) {
         VolunteerSubtype.eafAmbassador => 'EAF Ambassador',
-        VolunteerSubtype.parentVolunteer => 'Parent Volunteer',
-        VolunteerSubtype.studentVolunteer => 'Student Volunteer',
+        VolunteerSubtype.parentVolunteer => 'Parent volunteer',
+        VolunteerSubtype.studentVolunteer => 'Student volunteer',
       };
 
   /// Parses the stored id, or null for an unknown/absent value.
@@ -185,6 +185,21 @@ List<ProfileField> askedFields(List<ProfileField> fields, String? grade) => [
   ],
 ];
 
+/// What the form's [answer]s change in someone's saved ones, for
+/// `AppState.saveAnswers`: a blank answer takes its field away, and so does
+/// not being asked for a parent's details any more.
+Map<String, String?> answerChanges(
+  List<ProfileField> asked,
+  String? Function(String key) answer,
+) => {
+  for (final f in parentFields) f.key: null,
+  for (final f in asked)
+    f.key: switch (answer(f.key)?.trim()) {
+      final text? when text.isNotEmpty => text,
+      _ => null,
+    },
+};
+
 extension SummitRoleX on SummitRole {
   /// Value stored in the database.
   String get id => name;
@@ -228,10 +243,22 @@ extension SummitRoleX on SummitRole {
   /// What a gated role's sign-up says when the email is not on the allowlist:
   /// what to do next, not just "no". Admins are "organizers" on screen.
   String get notAllowedMessage {
-    final name = this == SummitRole.admin ? 'an organizer' : 'a ${label.toLowerCase()}';
-    return 'Your email is not on the list of people allowed to be $name. '
-        'Please email support@ehsacademics.org.';
+    return 'Your email is not on the list of people allowed to be '
+        '$withArticle. Please email support@ehsacademics.org.';
   }
+
+  /// "an expert", "a participant", for the middle of a sentence.
+  String get withArticle {
+    final name = label.toLowerCase();
+    return '${RegExp('^[aeiou]').hasMatch(name) ? 'an' : 'a'} $name';
+  }
+
+  /// What a gated role says to an address Apple made to hide the real one,
+  /// which can't be matched to the volunteer or organizer list.
+  static const hiddenEmailMessage =
+      "Apple is hiding your email from us, so we can't check the list. Sign "
+      'out, then continue with Google or with the email you gave the Summit '
+      'team.';
 
   /// Role-specific onboarding questions, asked after name + role.
   ///

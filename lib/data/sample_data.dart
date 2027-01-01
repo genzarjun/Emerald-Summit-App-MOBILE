@@ -23,20 +23,20 @@ class SampleData {
       id: 'keynote',
       title: 'Welcome and keynote',
       start: '09:30',
-      end: '10:15',
+      end: '10:30',
       required: true,
-      speaker: 'Speaker to be announced',
+      speaker: 'Festus Ezeli',
       about: 'The whole Summit together before the tracks begin. '
           'Everyone attends.',
     ),
     DayBlock(
       id: 'lunch',
       title: 'Lunch',
-      start: '13:00',
-      end: '13:45',
+      start: '13:15',
+      end: '14:00',
       isBreak: true,
     ),
-    DayBlock(id: 'closing', title: 'Closing', start: '16:00', end: '16:30'),
+    DayBlock(id: 'closing', title: 'Closing', start: '16:15', end: '16:45'),
   ];
 
   static const List<Discipline> disciplines = [

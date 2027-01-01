@@ -148,10 +148,7 @@ class _ServeAsExpertSheetState extends State<_ServeAsExpertSheet> {
     if (changed) {
       setState(() => _saving = true);
       try {
-        await appState.updateProfileInfo(
-          fullName: appState.profile!.fullName,
-          details: {...appState.profile!.details, ...answers},
-        );
+        await appState.saveAnswers(answers);
       } catch (_) {
         if (!mounted) return;
         setState(() {

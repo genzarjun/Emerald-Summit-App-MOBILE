@@ -34,19 +34,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  void _open(AppNotification n) {
+  void _say(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _open(AppNotification n) async {
     appState.markNotificationRead(n.id);
     final postId = n.announcementId;
     if (n.kind == NotificationKind.announcement && postId != null) {
-      final post = appState.announcements
-          .where((a) => a.id == postId)
-          .firstOrNull;
+      Announcement? find() =>
+          appState.announcements.where((a) => a.id == postId).firstOrNull;
+      // The note can get here before the post does.
+      if (find() == null) await appState.loadAnnouncements();
+      if (!mounted) return;
+      final post = find();
       if (post != null) {
         openAnnouncement(context, post);
       } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('That post was removed.')));
+        _say(
+          appState.announcementsError == null
+              ? 'That post was removed.'
+              : "Couldn't open that post. Check your connection and try again.",
+        );
       }
       return;
     }
@@ -61,6 +70,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           .firstOrNull;
       if (session != null) {
         openSession(context, session);
+      } else {
+        _say(
+          appState.allSessions.isEmpty
+              ? "Couldn't open that track. Check your connection and try again."
+              : 'That track was removed.',
+        );
       }
     }
   }

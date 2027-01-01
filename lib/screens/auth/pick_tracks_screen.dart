@@ -393,6 +393,8 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
               body: SafeArea(
                 child: loading
                     ? const Center(child: CircularProgressIndicator())
+                    : all.isEmpty
+                    ? _notLoaded()
                     : AnimatedSwitcher(
                         duration: const Duration(milliseconds: 280),
                         child: choosing
@@ -426,6 +428,22 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
     ),
   );
 
+  /// No disciplines to choose from: the tracks didn't load. They can go on and
+  /// add tracks later, so nobody is stuck here.
+  Widget _notLoaded() => _frame(const ValueKey('failed'), [
+    const Text(
+      "Couldn't load the tracks. Check your connection and try again.",
+    ),
+    const SizedBox(height: 20),
+    FilledButton(
+      onPressed: appState.loadCatalog,
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+      child: const Text('Try again'),
+    ),
+    const SizedBox(height: 8),
+    TextButton(onPressed: _finish, child: const Text('Skip for now')),
+  ]);
+
   Widget _closedNote(DisciplineVibe vibe) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
@@ -435,9 +453,9 @@ class _PickTracksScreenState extends State<PickTracksScreen> {
     ),
     child: Text(
       _expert
-          ? 'Track sign-up is not open yet. Come back once it opens, or a '
+          ? 'Track sign-up is closed right now. Come back once it opens, or a '
                 'Summit organizer can add your tracks for you.'
-          : 'Track sign-up is not open yet. You can add tracks from the '
+          : 'Track sign-up is closed right now. You can add tracks from the '
                 'Disciplines tab once it opens.',
     ),
   );

@@ -24,7 +24,8 @@ const sponsorFormUrl =
     'https://www.zeffy.com/en-US/donation-form/'
     'be-the-catalyst-for-learning-and-discovery';
 const eafVolunteerUrl = '$_eafSite/get-involved/parent-volunteers';
-const sponsorshipDetailsUrl = '$_eafSite/initiatives/emerald-summit-27/sponsor';
+const sponsorshipDetailsUrl =
+    '$_eafSite/programs/emerald-summit-27/summit-27-at-a-glance';
 const sponsorEmail = 'contact@ehsacademics.org';
 
 /// A sponsorship level, highest first in [sponsorTiers].
@@ -620,10 +621,10 @@ const List<HomeFaq> homeFaqs = [
     q: 'Who can attend Emerald Summit?',
     a: [
       "Any Tri-Valley high schooler can participate, and 8th graders can in "
-          "some tracks. Last year's Summit drew 225+ signups from six "
-          'schools. Bring a project or an idea to share, or come to look '
-          'around as a spectator: curious minds of all ages are welcome. '
-          'Middle schoolers and younger need a parent with them.',
+          "some tracks. Last year's Summit drew students from eight schools. "
+          'Bring a project or an idea to share, or come to look around as a '
+          'spectator: curious minds of all ages are welcome. Middle '
+          'schoolers and younger need a parent with them.',
     ],
     link: null,
   ),

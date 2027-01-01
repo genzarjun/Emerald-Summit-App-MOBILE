@@ -132,12 +132,14 @@ class WhoIsAway extends StatelessWidget {
           if (team.gaps.isEmpty)
             const Text(
               'Please make sure at least one of you is at your exhibit the '
-              'whole time.',
+              "whole time. If it's left completely unattended, it will be "
+              'taken down.',
             )
           else
             GapNote(
               'As of now, nobody on your team will be at your exhibit from '
-              '${spansLabel(team.gaps)}. Decide together who can stay.',
+              '${spansLabel(team.gaps)}. Decide together who can stay: an '
+              'exhibit left completely unattended will be taken down.',
             ),
         ],
       ),
@@ -156,7 +158,8 @@ class DuringYourExhibit extends StatelessWidget {
     child: Text(
       'This is during "${team.title}", where your team is exhibiting '
       '"${team.projectName}". Please make sure a teammate is there while '
-      "you're away.",
+      "you're away. If your exhibit is left completely unattended, it will "
+      'be taken down.',
     ),
   );
 }

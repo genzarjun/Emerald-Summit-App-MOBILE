@@ -220,6 +220,15 @@ class AwayWarning {
   final String? told;
 }
 
+/// The rule every exhibit warning states.
+const _unattended =
+    "can't be left completely unattended, or it will be taken down";
+
+/// What the Summit Schedule says about exhibits.
+const exhibitNote =
+    "If you're exhibiting with a team, you can step away from your exhibit, "
+    'but it $_unattended.';
+
 /// Adding [adding] while on [team] at [exhibit].
 AwayWarning awayWarning(Session adding, ExhibitTeam team, Session exhibit) {
   final mates = team.teammates;
@@ -232,11 +241,11 @@ AwayWarning awayWarning(Session adding, ExhibitTeam team, Session exhibit) {
         '"${exhibit.title}", where your team is exhibiting '
         '"${team.projectName}".',
     ask: mates.isEmpty
-        ? 'Someone has to be at your exhibit the whole time, so a teammate '
-              "needs to be there while you're away."
-        : 'Someone has to be at your exhibit the whole time. Before you add '
-              "this, please make sure you've agreed with ${listOf(mates)} on "
-              "who will be there while you're away.",
+        ? 'Your exhibit $_unattended. A teammate needs to be there while '
+              "you're away."
+        : 'Your exhibit $_unattended. Before you add this, please make sure '
+              "you've agreed with ${listOf(mates)} on who will be there while "
+              "you're away.",
     gap: gaps.isEmpty
         ? null
         : mates.isEmpty
@@ -268,9 +277,9 @@ AwayWarning joinExhibitWarning(
         '$tracks ${alongside.length == 1 ? 'is' : 'are'} already on your '
         'day, during "${exhibit.title}".',
     ask:
-        "You can keep both because you're exhibiting as a team, but someone "
-        'has to be at your exhibit the whole time. Please make sure a '
-        "teammate will be there while you're away.",
+        "You can keep both because you're exhibiting as a team, but your "
+        'exhibit $_unattended. Please make sure a teammate will be there '
+        "while you're away.",
     told: joining
         ? "If you add this, your teammates will be notified that you'll be "
               'away, and when.'

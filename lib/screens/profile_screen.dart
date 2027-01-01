@@ -579,8 +579,8 @@ class _VisibilityCard extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Sign out?'),
         content: const Text(
-          "You'll need to enter a fresh email code to sign back in. Your "
-          'data stays safe in your account.',
+          'You can sign back in any time. Everything on your account stays '
+          'as it is.',
         ),
         actions: [
           TextButton(

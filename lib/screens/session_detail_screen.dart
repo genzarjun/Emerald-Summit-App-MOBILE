@@ -18,6 +18,7 @@ import '../widgets/expert_linkedin.dart';
 import '../widgets/manager_replace_dialogs.dart';
 import '../widgets/report_content_sheet.dart';
 import '../widgets/session_metrics_view.dart';
+import '../widgets/summit_home_link.dart';
 import 'session_editor_screen.dart';
 import 'session_registration_screen.dart';
 import 'session_roster_screen.dart';
@@ -189,7 +190,13 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
             foregroundColor: vibe.text,
             systemOverlayStyle: SystemUiOverlayStyle.light,
             title: Text(current.disciplineName),
-            actions: actions,
+            actions: [
+              ...actions,
+              SummitHomeLink(
+                vibe: vibe,
+                named: MediaQuery.sizeOf(context).width >= 600,
+              ),
+            ],
             bottom: single
                 ? null
                 : TabBar(
@@ -378,6 +385,15 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
   /// Someone on a team at a TechVerse exhibit can add a track that overlaps
   /// it, after a warning (models/exhibit_teams.dart).
   Future<void> _addToDay(Session s) async {
+    // An organizer can still manage a track; nobody can sign up.
+    if (_signUpClosed) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text(registrationClosedMessage)),
+        );
+      return;
+    }
     final overlap = appState.overlapFor(s);
     final (during, alongside) = switch (overlap) {
       ExhibitOverlap(:final during, :final alongside) => (during, alongside),
@@ -463,6 +479,27 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     }
   }
 
+  /// Sign-up is off for everyone (`website_registration_open`).
+  bool get _signUpClosed => appState.summitStatus.registrationOpen == false;
+
+  /// Reads the answers they gave on joining. Null, after saying so, when they
+  /// didn't load: saving without them would erase them.
+  Future<Map<String, String>?> _savedAnswers(Session s) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      return await appState.myAnswers(s);
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't load your answers. Try again."),
+          ),
+        );
+      return null;
+    }
+  }
+
   /// Why the user can't be at exhibit [s] solo, or null.
   String? _soloBlocked(Session s) => soloBlockedReason([
     for (final t in appState.tracksDuringExhibit(s)) t.title,
@@ -489,90 +526,96 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
     return showModalBottomSheet<AddMode>(
       context: context,
       showDragHandle: true,
+      // As tall as it needs, and scrolls past that: with large text or on a
+      // phone on its side the choices don't fit.
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: Text(
-                'Add ${s.title} to my day',
-                style: theme.textTheme.titleLarge,
-              ),
-            ),
-            if (s.spectateOnly)
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                 child: Text(
-                  'This track only allows spectating since it is a fireside '
-                  'chat.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  'Add ${s.title} to my day',
+                  style: theme.textTheme.titleLarge,
                 ),
               ),
-            for (final m in modes)
-              if (m == AddMode.participate &&
-                  (s.spectateOnly || gradeBlock != null))
-                const SizedBox.shrink()
-              else if (m == AddMode.participate && s.participationClosed)
-                ListTile(
-                  enabled: false,
-                  leading: Icon(m.icon),
-                  title: Text(m.title),
-                  subtitle: Text(
-                    'Registration to participate closed on '
-                    '${formatDeadline(deadline!)}.',
-                  ),
-                )
-              else if (teamOnly &&
-                  (m == AddMode.spectate || m == AddMode.expert))
-                ListTile(
-                  enabled: false,
-                  leading: Icon(m.icon),
-                  title: Text(m.title),
-                  subtitle: const Text(
-                    'You already have another track at this time.',
-                  ),
-                )
-              else
-                ListTile(
-                  leading: Icon(m.icon, color: theme.colorScheme.primary),
-                  title: Text(m.title),
-                  subtitle: Text(
-                    m == AddMode.participate && deadline != null
-                        ? '${blurb(m)} Closes ${formatDeadline(deadline)}.'
-                        : blurb(m),
-                  ),
-                  onTap: () => Navigator.of(ctx).pop(m),
-                ),
-            if (isVolunteer)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      size: 18,
+              if (s.spectateOnly)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text(
+                    'This track only allows spectating since it is a fireside '
+                    'chat.',
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'To manage this track, an organizer has to assign you. '
-                        "You'll be notified if they do.",
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              for (final m in modes)
+                if (m == AddMode.participate &&
+                    (s.spectateOnly || gradeBlock != null))
+                  const SizedBox.shrink()
+                else if (m == AddMode.participate && s.participationClosed)
+                  ListTile(
+                    enabled: false,
+                    leading: Icon(m.icon),
+                    title: Text(m.title),
+                    subtitle: Text(
+                      'Registration to participate closed on '
+                      '${formatDeadline(deadline!)}.',
+                    ),
+                  )
+                else if (teamOnly &&
+                    (m == AddMode.spectate || m == AddMode.expert))
+                  ListTile(
+                    enabled: false,
+                    leading: Icon(m.icon),
+                    title: Text(m.title),
+                    subtitle: const Text(
+                      'You already have another track at this time.',
+                    ),
+                  )
+                else
+                  ListTile(
+                    leading: Icon(m.icon, color: theme.colorScheme.primary),
+                    title: Text(m.title),
+                    subtitle: Text(
+                      m == AddMode.participate && deadline != null
+                          ? '${blurb(m)} Closes ${formatDeadline(deadline)}.'
+                          : blurb(m),
+                    ),
+                    onTap: () => Navigator.of(ctx).pop(m),
+                  ),
+              if (isVolunteer)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        size: 18,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'To manage this track, an organizer has to assign you. '
+                          "You'll be notified if they do.",
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            const SizedBox(height: 12),
-          ],
+              const SizedBox(height: 12),
+            ],
+          ),
         ),
       ),
     );
@@ -582,13 +625,8 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
   /// different team, a renamed project) and the answers they gave on joining.
   Future<void> _editRegistration(Session s) async {
     final messenger = ScaffoldMessenger.of(context);
-    Map<String, String> answers;
-    try {
-      answers = await appState.myAnswers(s);
-    } catch (_) {
-      answers = const {};
-    }
-    if (!mounted) return;
+    final answers = await _savedAnswers(s);
+    if (answers == null || !mounted) return;
     final form = await Navigator.of(context).push(
       MaterialPageRoute<RegistrationFormResult>(
         fullscreenDialog: true,
@@ -737,18 +775,17 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
       context: context,
       builder: (_) => _LeaveTeamDialog(
         initialProjectName: _project?.projectName ?? '',
-        prompt: s.projectPrompt,
+        // Only asked where the track still asks for a project name.
+        prompt: s.askParticipantQuestions && s.askProjectName
+            ? s.projectPrompt
+            : null,
       ),
     );
     if (name == null || !mounted) return;
     final handOff = await _handOffIfNeeded(s, action: 'leave');
     if (!handOff.proceed || !mounted) return;
-    Map<String, String> answers;
-    try {
-      answers = await appState.myAnswers(s);
-    } catch (_) {
-      answers = const {};
-    }
+    final answers = await _savedAnswers(s);
+    if (answers == null || !mounted) return;
     try {
       final project = await appState.updateMyRegistration(
         s,
@@ -860,12 +897,14 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              projectName,
-              textAlign: TextAlign.center,
-              style: Theme.of(ctx).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 16),
+            if (projectName.isNotEmpty) ...[
+              Text(
+                projectName,
+                textAlign: TextAlign.center,
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 16),
+            ],
             _TeamCodeChip(code: code),
             const SizedBox(height: 16),
             const Text(
@@ -922,7 +961,17 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
           ),
         );
         if (result.teamCode != null) {
-          await _showTeamCode(result.teamCode!, project?.projectName ?? '');
+          // Named for them when the track doesn't ask for a project name.
+          var name = project?.projectName ?? '';
+          if (name.isEmpty) {
+            try {
+              name = (await appState.myProject(s))?.projectName ?? '';
+            } catch (_) {
+              // The code is what matters.
+            }
+            if (!mounted) return;
+          }
+          await _showTeamCode(result.teamCode!, name);
         }
       case AddOutcome.removed:
         messenger.showSnackBar(
@@ -950,8 +999,10 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
             !confirmOverlap) {
           await appState.loadSchedule();
           if (!mounted) return;
-          if (appState.overlapFor(s)
-              case ExhibitOverlap(:final during, :final alongside)) {
+          if (appState.overlapFor(s) case ExhibitOverlap(
+            :final during,
+            :final alongside,
+          )) {
             final ok = await showAwayWarning(context, [
               for (final d in during) awayWarning(s, d.team, d.exhibit),
               if (alongside.isNotEmpty)
@@ -1279,7 +1330,9 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                       onRemoveMember: (m) => _removeMember(current, m),
                     ),
                   ],
-                  if (current.registrationAsksAnything) ...[
+                  // Someone still on a team from before can always go solo.
+                  if (current.registrationAsksAnything ||
+                      (_project?.isTeam ?? false)) ...[
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
                       onPressed: () => _editRegistration(current),
@@ -1304,7 +1357,12 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                 ),
               ] else
                 _AddToDayButton(
-                  clash: appState.clashFor(current),
+                  blocked: _signUpClosed
+                      ? registrationClosedMessage
+                      : appState.clashFor(current) != null
+                      ? clashNote
+                      : null,
+                  clash: _signUpClosed ? null : appState.clashFor(current),
                   onAdd: () => _addToDay(current),
                 ),
               if (widget.canEdit) ...[
@@ -1333,7 +1391,8 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
-                  height: 272,
+                  // The card's text grows with the phone's text size.
+                  height: 120 + MediaQuery.textScalerOf(context).scale(152),
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: EdgeInsets.zero,
@@ -1362,19 +1421,28 @@ class _SessionAboutTabState extends State<_SessionAboutTab> {
   }
 }
 
-/// The track page's "Add to my day" button. While time conflicts are on, a
-/// track that overlaps one already on the person's day is greyed out with the
-/// website's note; tapping it shows the note too.
+/// The track page's "Add to my day" button. Greyed out with the website's note
+/// while sign-up is closed, or when the track overlaps one already on the
+/// person's day; tapping it shows the note too.
 class _AddToDayButton extends StatelessWidget {
-  const _AddToDayButton({required this.clash, required this.onAdd});
+  const _AddToDayButton({
+    required this.blocked,
+    required this.clash,
+    required this.onAdd,
+  });
 
+  /// Why it can't be added, or null when it can.
+  final String? blocked;
+
+  /// The track on their day it overlaps, when that is the reason.
   final Session? clash;
   final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (clash == null) {
+    final note = blocked;
+    if (note == null) {
       return FilledButton.icon(
         onPressed: onAdd,
         icon: const Icon(Icons.add),
@@ -1387,7 +1455,7 @@ class _AddToDayButton extends StatelessWidget {
         GestureDetector(
           onTap: () => ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text(clashNote))),
+            ..showSnackBar(SnackBar(content: Text(note))),
           child: const AbsorbPointer(
             child: FilledButton(
               onPressed: null,
@@ -1404,7 +1472,10 @@ class _AddToDayButton extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          '$clashNote It overlaps "${clash!.title}".',
+          [
+            note,
+            if (clash case final c?) 'It overlaps "${c.title}".',
+          ].join(' '),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -2027,8 +2098,9 @@ class _LeaveTeamDialog extends StatefulWidget {
   });
   final String initialProjectName;
 
-  /// The session's wording of the built-in project question.
-  final String prompt;
+  /// The session's wording of the built-in project question, or null where it
+  /// isn't asked.
+  final String? prompt;
 
   @override
   State<_LeaveTeamDialog> createState() => _LeaveTeamDialogState();
@@ -2047,6 +2119,7 @@ class _LeaveTeamDialogState extends State<_LeaveTeamDialog> {
   }
 
   void _submit() {
+    if (widget.prompt == null) return Navigator.of(context).pop('');
     final name = _name.text.trim();
     if (name.isEmpty) {
       setState(() => _error = 'Please answer this to go solo.');
@@ -2067,26 +2140,28 @@ class _LeaveTeamDialogState extends State<_LeaveTeamDialog> {
             'You can join or create a team again any time from Edit my '
             'registration.',
           ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              widget.prompt,
-              style: Theme.of(context).textTheme.titleSmall,
+          if (widget.prompt case final prompt?) ...[
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                prompt,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _name,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            onSubmitted: (_) => _submit(),
-            decoration: InputDecoration(
-              hintText: 'Your answer',
-              errorText: _error,
-              border: const OutlineInputBorder(),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _name,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              onSubmitted: (_) => _submit(),
+              decoration: InputDecoration(
+                hintText: 'Your answer',
+                errorText: _error,
+                border: const OutlineInputBorder(),
+              ),
             ),
-          ),
+          ],
         ],
       ),
       actions: [

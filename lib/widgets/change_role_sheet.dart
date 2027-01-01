@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../backend/repositories.dart';
-import '../backend/service_locator.dart';
 import '../models/user_profile.dart';
 import '../screens/auth/onboarding_screen.dart';
 import 'role_choice.dart' show roleColor;
 
 /// Change role for a signed-in person, in a sheet, like the website's popup:
-/// the four roles with the current one marked; picking one checks what the
-/// switch changes and asks to confirm, then the new role's sign-up questions
-/// open (where the change is saved).
+/// the four roles with the current one marked; picking one shows what the
+/// switch changes, and Continue opens the new role's questions, where the
+/// change is saved.
 Future<void> showChangeRoleSheet(BuildContext context) async {
   final picked = await showModalBottomSheet<SummitRole>(
     context: context,
@@ -52,25 +51,16 @@ class _ChangeRoleSheetState extends State<_ChangeRoleSheet> {
       _error = null;
       _busy = true;
     });
-    // Volunteer and admin need the email on the allowlist, checked before
+    // Volunteers and organizers have to be on the list, checked before
     // anything is saved.
-    if (role.isGated) {
-      bool? eligible;
-      try {
-        eligible = await allowlistRepository.isEligible(role);
-      } catch (_) {
-        eligible = null; // Could not read the list: not a refusal.
-      }
-      if (!mounted) return;
-      if (eligible != true) {
-        setState(() {
-          _busy = false;
-          _error = eligible == null
-              ? SummitRoleX.allowlistCheckFailedMessage
-              : role.notAllowedMessage;
-        });
-        return;
-      }
+    final problem = await appState.roleProblem(role);
+    if (!mounted) return;
+    if (problem != null) {
+      setState(() {
+        _busy = false;
+        _error = problem;
+      });
+      return;
     }
     List<RoleChangeItem> changes;
     try {
@@ -101,7 +91,8 @@ class _ChangeRoleSheetState extends State<_ChangeRoleSheet> {
             Text('Change your role', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
-              "You're a ${appState.userRole}. Pick the role you want instead. "
+              "You're signed in as ${appState.userRole}. Pick the role you want "
+              'instead. '
               "You'll see what changes before anything is switched.",
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -176,14 +167,15 @@ class _ChangeRoleSheetState extends State<_ChangeRoleSheet> {
               Text('Switching to ${role.label}',
                   style: theme.textTheme.titleMedium
                       ?.copyWith(color: scheme.onTertiaryContainer)),
+              const SizedBox(height: 8),
+              Text(
+                'Next you answer the ${role.label} questions. Nothing changes '
+                'until you finish that page.',
+                style: body,
+              ),
               if (role == SummitRole.expert) ...[
                 const SizedBox(height: 8),
-                Text(
-                  'Expert accounts need an organizer to approve them. Until then, '
-                  "you'll only see a screen saying your account is awaiting "
-                  'approval.',
-                  style: body,
-                ),
+                Text(switchToExpertNote, style: body),
               ],
               if (changes.isNotEmpty) ...[
                 const SizedBox(height: 8),
@@ -222,7 +214,7 @@ class _ChangeRoleSheetState extends State<_ChangeRoleSheet> {
             Expanded(
               child: FilledButton(
                 onPressed: () => Navigator.of(context).pop(role),
-                child: const Text('Confirm'),
+                child: const Text('Continue'),
               ),
             ),
             const SizedBox(width: 10),

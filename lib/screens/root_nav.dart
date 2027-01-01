@@ -40,6 +40,11 @@ class _RootNavState extends State<RootNav>
     openNotifications = () {
       if (mounted) openNotificationsScreen(context);
     };
+    openNews = () {
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      rootTab.value = kNewsTabIndex;
+    };
     // Ask for push once, save this phone's token, and open the bell if a
     // push launched the app.
     pushService.start().then((_) => pushService.openPendingTap());
@@ -48,6 +53,7 @@ class _RootNavState extends State<RootNav>
   @override
   void dispose() {
     openNotifications = null;
+    openNews = null;
     rootTab.removeListener(_onTabChanged);
     _bar.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -72,16 +78,16 @@ class _RootNavState extends State<RootNav>
     _onTabChanged();
   }
 
-  /// Re-checks the summit status each time the app comes back to the
-  /// foreground, so post-summit feedback (and the countdown, hours and My Day
-  /// states that follow the summit date) catch up without a relaunch. The
-  /// auth gate shows the feedback question as soon as it opens.
+  /// Everything that can change while the app is away catches up when it comes
+  /// back, without a relaunch: new posts and notices, the day, the tracks, the
+  /// summit status. The auth gate shows the feedback question as soon as it
+  /// opens.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      appState.loadSummitStatus();
-      appState.refreshCatalogIfStale();
-      appState.loadExpertRequests();
+      appState.refreshOnResume();
+      // A phone that was offline at launch has no push token saved yet.
+      pushService.start();
     }
   }
 

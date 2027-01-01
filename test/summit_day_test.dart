@@ -73,7 +73,7 @@ void main() {
   test('the hours run from check-in to the end of the last part', () {
     expect(
       summit27DateLine,
-      'Saturday, January 23, 2027 · 8:30 AM to 4:30 PM · '
+      'Saturday, January 23, 2027 · 8:30 AM to 4:45 PM · '
       'Emerald High School, Dublin, CA',
     );
     expect(
@@ -106,9 +106,9 @@ void main() {
     expect(appState.scheduleEntries, isEmpty);
     await pump(tester, const ScheduleScreen());
     expect(find.text('Welcome and keynote'), findsOneWidget);
-    expect(find.text('9:30 AM – 10:15 AM'), findsOneWidget);
+    expect(find.text('9:30 AM – 10:30 AM'), findsOneWidget);
     expect(find.text('Required'), findsOneWidget);
-    expect(find.text('Speaker to be announced'), findsOneWidget);
+    expect(find.text('Festus Ezeli'), findsOneWidget);
     expect(find.text('No tracks on your schedule yet.'), findsOneWidget);
     expect(find.byType(PopupMenuButton<String>), findsNothing);
   });
@@ -137,7 +137,7 @@ void main() {
       const Scaffold(body: SingleChildScrollView(child: YourDayCard())),
     );
     expect(find.text('Welcome and keynote'), findsOneWidget);
-    expect(find.text('Required · Speaker to be announced'), findsOneWidget);
+    expect(find.text('Required · Festus Ezeli'), findsOneWidget);
     expect(find.text('No tracks yet'), findsOneWidget);
   });
 

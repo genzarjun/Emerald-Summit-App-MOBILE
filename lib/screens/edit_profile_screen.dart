@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:cached_network_image/cached_network_image.dart';
-
 import '../app_state.dart';
 import '../backend/auth_service.dart';
 import '../backend/service_locator.dart';
@@ -10,8 +8,8 @@ import '../models/schools.dart';
 import '../models/user_profile.dart';
 import '../widgets/expert_linkedin.dart';
 import '../widgets/grade_picker.dart';
+import '../widgets/headshot_field.dart';
 import '../widgets/school_picker.dart';
-import 'team_profile_screen.dart' show pickShrunkPhoto;
 
 /// Profile → Edit profile: change the name and the role's sign-up answers
 /// (phone, school, grade, expertise, bio…) without re-running onboarding. The
@@ -66,31 +64,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late String? _photoUrl = appState.profile!.details['photo_url'] as String?;
   String? _linkedInError;
 
-  Future<void> _pickPhoto() async {
-    final uid = appState.profile?.id;
-    if (uid == null) return;
-    final bytes = await pickShrunkPhoto();
-    if (bytes == null || !mounted) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final url = await peopleRepository.uploadPhoto(
-        'expert_photos',
-        uid,
-        bytes,
-      );
-      if (mounted) setState(() => _photoUrl = url);
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = "Couldn't upload that photo. Try again.");
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -140,33 +113,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _error = null;
     });
 
-    // Start from what's saved so answers this role isn't asked (e.g. from a
-    // previous role) survive; clearing an optional field removes it.
-    final details = {...appState.profile!.details};
-    // A parent's details go once the grade is no longer 8th.
-    for (final f in parentFields) {
-      details.remove(f.key);
-    }
-    for (final f in _fields) {
-      final value = _fieldControllers[f.key]!.text.trim();
-      if (value.isEmpty) {
-        details.remove(f.key);
-      } else {
-        details[f.key] = value;
-      }
-    }
-
+    final changes = answerChanges(_fields, (key) => _fieldControllers[key]!.text);
     if (_expert) {
       if (_linkedInVisible != null) {
-        details.addAll(linkedInAnswers(_linkedInVisible, _linkedInUrl.text));
+        changes.addAll(linkedInAnswers(_linkedInVisible, _linkedInUrl.text));
       }
-      if (_photoUrl != null) details['photo_url'] = _photoUrl;
+      if (_photoUrl != null) changes['photo_url'] = _photoUrl;
     }
 
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await appState.updateProfileInfo(fullName: name, details: details);
+      await appState.saveAnswers(changes, fullName: name);
       final uid = appState.profile?.id;
       if (_expert && _photoUrl != null && uid != null) {
         peopleRepository.removeOtherPhotos('expert_photos', uid, _photoUrl);
@@ -201,39 +159,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (_expert) ...[
-                    Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: SizedBox.square(
-                            dimension: 72,
-                            child: _photoUrl == null
-                                ? ColoredBox(
-                                    color: theme.colorScheme.primary.withValues(
-                                      alpha: .12,
-                                    ),
-                                    child: Icon(
-                                      Icons.person_outline,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                  )
-                                : CachedNetworkImage(
-                                    imageUrl: _photoUrl!,
-                                    fit: BoxFit.cover,
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        OutlinedButton.icon(
-                          onPressed: _busy ? null : _pickPhoto,
-                          icon: const Icon(Icons.photo_camera_outlined),
-                          label: Text(
-                            _photoUrl == null
-                                ? 'Add a headshot'
-                                : 'Change headshot',
-                          ),
-                        ),
-                      ],
+                    HeadshotField(
+                      url: _photoUrl,
+                      enabled: !_busy,
+                      onPhoto: (url, _) => setState(() => _photoUrl = url),
+                      onBusy: (busy) => setState(() => _busy = busy),
+                      onError: (error) => setState(() => _error = error),
                     ),
                     const SizedBox(height: 16),
                   ],

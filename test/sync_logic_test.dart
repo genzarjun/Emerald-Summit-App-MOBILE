@@ -58,7 +58,7 @@ void main() {
       // An expert picks after BeAMentor.
       expect(appState.trackPickPending, role != SummitRole.expert);
       appState.finishTrackPick();
-      await appState.updateProfileInfo(fullName: 'Maya C', details: {});
+      await appState.saveAnswers({}, fullName: 'Maya C');
       expect(appState.trackPickPending, isFalse);
     }
   });

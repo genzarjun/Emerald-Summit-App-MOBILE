@@ -106,7 +106,7 @@ class SampleArchieRepository implements ArchieRepository {
       ].join('\n');
       return '**${d.name}** is all about ${d.tagline.toLowerCase()}. '
           'Here\'s what\'s on the demo schedule:\n\n$sessions\n\n'
-          '_(Demo mode — connect the backend for live answers.)_';
+          '_(Demo mode: connect the backend for live answers.)_';
     }
     final names = disciplines.map((d) => '**${d.name}**').join(', ');
     return 'Hi, I\'m Archie! I\'m running in **demo mode** right now, so I '

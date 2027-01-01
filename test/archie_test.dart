@@ -61,8 +61,8 @@ void main() {
       find.text('What is Emerald Summit, and what can I do there?'),
       findsOneWidget,
     );
-    expect(find.text('Which sessions still have open seats?'), findsOneWidget);
-    expect(find.textContaining('which session should I try?'), findsOneWidget);
+    expect(find.text('Which tracks still have open seats?'), findsOneWidget);
+    expect(find.textContaining('which track should I try?'), findsOneWidget);
     expect(find.textContaining('park'), findsNothing);
   });
 
@@ -78,7 +78,7 @@ void main() {
       greaterThan(screenWidth - 24),
     );
 
-    await tester.tap(find.text('Which sessions still have open seats?'));
+    await tester.tap(find.text('Which tracks still have open seats?'));
     await frames(tester, frames: 10);
     expect(find.byTooltip('New chat'), findsOneWidget);
     expect(
@@ -92,12 +92,12 @@ void main() {
   testWidgets('tapping a starter streams steps, types out the answer, '
       'then shows sources', (tester) async {
     await pumpArchie(tester);
-    await tester.tap(find.text('Which sessions still have open seats?'));
+    await tester.tap(find.text('Which tracks still have open seats?'));
     await tester.pump();
 
     expect(
       fake.asked.single.single.text,
-      'Which sessions still have open seats?',
+      'Which tracks still have open seats?',
     );
     expect(find.text('Thinking…'), findsOneWidget);
 
@@ -148,7 +148,7 @@ void main() {
     );
 
     await pumpArchie(tester);
-    await tester.tap(find.text('Which sessions still have open seats?'));
+    await tester.tap(find.text('Which tracks still have open seats?'));
     await tester.pump();
     haptics.clear(); // ignore the send tap
 
@@ -167,7 +167,7 @@ void main() {
 
   testWidgets('follow-up questions resend the transcript', (tester) async {
     await pumpArchie(tester);
-    await tester.tap(find.text('Which sessions still have open seats?'));
+    await tester.tap(find.text('Which tracks still have open seats?'));
     await tester.pump();
     fake.current
       ..add(const ArchieDelta('Lots.'))
@@ -181,7 +181,7 @@ void main() {
 
     final turns = fake.asked.last;
     expect(turns.map((t) => (t.fromUser, t.text)).toList(), [
-      (true, 'Which sessions still have open seats?'),
+      (true, 'Which tracks still have open seats?'),
       (false, 'Lots.'),
       (true, 'Which is first?'),
     ]);
@@ -193,7 +193,7 @@ void main() {
     tester,
   ) async {
     await pumpArchie(tester);
-    await tester.tap(find.text('Which sessions still have open seats?'));
+    await tester.tap(find.text('Which tracks still have open seats?'));
     await tester.pump();
     fake.current.add(ArchieDelta('word ' * 200));
     await frames(tester, frames: 4);
@@ -211,7 +211,7 @@ void main() {
       tester,
     ) async {
       await pumpArchie(tester);
-      await tester.tap(find.text('Which sessions still have open seats?'));
+      await tester.tap(find.text('Which tracks still have open seats?'));
       await tester.pump();
       fake.current
         ..add(const ArchieDelta('Robotics 101 has room.'))
@@ -219,7 +219,7 @@ void main() {
       await frames(tester);
 
       final chats = await fake.listChats();
-      expect(chats.single.title, 'Which sessions still have open seats?');
+      expect(chats.single.title, 'Which tracks still have open seats?');
 
       // New chat, then reopen it from "Your chats".
       await tester.tap(find.byTooltip('New chat'));
@@ -229,7 +229,7 @@ void main() {
       await tester.tap(find.byTooltip('Your chats'));
       await frames(tester, frames: 10);
       await tester.tap(
-        find.widgetWithText(ListTile, 'Which sessions still have open seats?'),
+        find.widgetWithText(ListTile, 'Which tracks still have open seats?'),
       );
       await frames(tester, frames: 10);
       expect(_visibleText(tester), contains('Robotics 101 has room.'));

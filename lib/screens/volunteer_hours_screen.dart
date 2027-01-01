@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../backend/service_locator.dart';
 import '../models/models.dart';
+import '../models/pacific_time.dart';
 
 /// Volunteer hours for volunteers and admins, opened from Profile → "Track
 /// volunteer hours". Two sources add up to the total:
@@ -95,7 +96,7 @@ class _VolunteerHoursScreenState extends State<VolunteerHoursScreen> {
     final sessions = appState.myAssignedSessions
       ..sort((a, b) => a.startMinutes.compareTo(b.startMinutes));
     final summitDate = appState.summitStatus.date;
-    final now = DateTime.now();
+    final now = pacificNow();
     bool counted(Session s) => summitSessionCounted(s, summitDate, now);
     final summitMinutes = sessions
         .where(counted)

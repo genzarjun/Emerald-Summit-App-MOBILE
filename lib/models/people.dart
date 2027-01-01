@@ -531,8 +531,18 @@ class TeamProfile {
 /// (`TEAM_TARGETS` in teamLinks.ts): a discipline lead, or a track matched by
 /// words in its title.
 class _TeamTarget {
-  const _TeamTarget.discipline(this.discipline) : topic = null, format = null;
-  const _TeamTarget.track(this.discipline, this.topic, [this.format]);
+  const _TeamTarget.discipline(this.names, this.discipline)
+    : topic = null,
+      format = null;
+  const _TeamTarget.track(
+    this.names,
+    this.discipline,
+    this.topic, [
+    this.format,
+  ]);
+
+  /// What a bio calls it.
+  final List<String> names;
 
   final String discipline;
   final RegExp? topic;
@@ -543,48 +553,71 @@ class _TeamTarget {
 
 final Map<String, _TeamTarget> _teamTargets = {
   'engineering-exhibits': _TeamTarget.track(
+    ['Engineering Exhibits', 'Engineering Exhibit'],
     'techverse',
     RegExp(r'\b(?:engineering|engg)\b'),
     RegExp(r'\bexhibits?\b'),
   ),
   'computer-science-presentations': _TeamTarget.track(
+    [
+      'Computer Science Presentations',
+      'Comp Sci Presentations',
+      'CS Presentations',
+    ],
     'techverse',
     RegExp(r'\b(?:computer\s*science|comp\s*sci(?:ence)?|computing|cs)\b'),
     RegExp(r'\bpresentations?\b'),
   ),
   'cadathon': _TeamTarget.track(
+    ['CADathon'],
     'techverse',
     RegExp(r'\b(?:cadathon|cad a thon|cad|computer aided design)\b'),
   ),
   'ai-playground': _TeamTarget.track(
+    ['AI Playground'],
     'techverse',
     RegExp(r'\b(?:ai|artificial intelligence) playground\b'),
   ),
   'product-design': _TeamTarget.track(
+    ['Product Design'],
     'techverse',
     RegExp(r'\bproduct design\b'),
   ),
   'health-sciences': _TeamTarget.track(
+    ['Health Sciences'],
     'biosphere',
     RegExp(r'\bhealth sciences?\b'),
   ),
-  'genetics': _TeamTarget.track('biosphere', RegExp(r'\bgenetics?\b')),
+  'genetics': _TeamTarget.track(
+    ['Genetics'],
+    'biosphere',
+    RegExp(r'\bgenetics?\b'),
+  ),
   'psychology': _TeamTarget.track(
+    ['Psychology'],
     'biosphere',
     RegExp(r'\b(?:psychology|pyschology)\b'),
   ),
   'art-literature': _TeamTarget.track(
+    ['Art and Literature', 'Art/Lit', 'Art & Literature', 'Art/Literature'],
     'imaginex',
     RegExp(r'\b(?:art|literature|lit)\b'),
   ),
   'drama': _TeamTarget.track(
+    ['Drama and Improv', 'Drama'],
     'imaginex',
     RegExp(r'\b(?:drama|improv|theatre|theater)\b'),
   ),
-  'marketing': _TeamTarget.track('ventureverse', RegExp(r'\bmarketing\b')),
-  'biosphere': const _TeamTarget.discipline('biosphere'),
-  'imaginex': const _TeamTarget.discipline('imaginex'),
-  'techverse-engineering': const _TeamTarget.discipline('techverse'),
+  'marketing': _TeamTarget.track(
+    ['Marketing'],
+    'ventureverse',
+    RegExp(r'\bmarketing\b'),
+  ),
+  'biosphere': const _TeamTarget.discipline(['BioSphere'], 'biosphere'),
+  'imaginex': const _TeamTarget.discipline(['ImagineX'], 'imaginex'),
+  'techverse-engineering': const _TeamTarget.discipline([
+    'TechVerse Engineering',
+  ], 'techverse'),
 };
 
 String _normalize(String t) => t
@@ -656,6 +689,77 @@ String trackBaseTitle(String title) => title
       '',
     )
     .trim();
+
+/// The words in a member's bio that open something, and the link key each one
+/// opens: the tracks and disciplines they lead, by any of their names, with or
+/// without "track" after it (the website's `teamMentions`).
+Map<String, String> teamMentions(TeamProfile member, List<Session> sessions) {
+  final out = <String, String>{};
+  void add(String words, String key) {
+    if (words.isNotEmpty) out.putIfAbsent(words.toLowerCase(), () => key);
+  }
+
+  // A track picked exactly: "Product Design (Part 2)" is that Part, "Product
+  // Design" the member's Parts.
+  final parts = <String, List<String>>{};
+  for (final key in member.affiliations) {
+    if (_teamTargets.containsKey(key)) continue;
+    for (final s in teamLinkSessions(key, sessions)) {
+      add(s.title, 'session:${s.id}');
+      (parts[trackBaseTitle(s.title).toLowerCase()] ??= []).add(s.id);
+    }
+  }
+  for (final MapEntry(key: title, value: ids) in parts.entries) {
+    final key = 'session:${{...ids}.join('+')}';
+    add(title, key);
+    add('$title track', key);
+    // The track's other names lead to the same Parts.
+    for (final target in _teamTargets.values) {
+      if (target.isDiscipline || target.names.first.toLowerCase() != title) {
+        continue;
+      }
+      for (final name in target.names) {
+        add(name, key);
+        add('$name track', key);
+      }
+    }
+  }
+  for (final key in member.affiliations) {
+    final target = _teamTargets[key];
+    if (target == null) continue;
+    for (final name in target.names) {
+      add(name, key);
+      if (!target.isDiscipline) add('$name track', key);
+    }
+  }
+  return out;
+}
+
+/// [text] in pieces, with the link key for each of [mentions]' words found in
+/// it. Every character stays as it was written, the longest words win, and
+/// part of a longer word is not a match (the website's `teamTextParts`).
+List<({String text, String? key})> teamTextParts(
+  String text,
+  Map<String, String> mentions,
+) {
+  if (mentions.isEmpty) return [(text: text, key: null)];
+  final words = [...mentions.keys]..sort((a, b) => b.length - a.length);
+  final pattern = RegExp(
+    '(?<![\\p{L}\\p{N}])(?:${words.map(RegExp.escape).join('|')})'
+    '(?![\\p{L}\\p{N}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+  final parts = <({String text, String? key})>[];
+  var at = 0;
+  for (final m in pattern.allMatches(text)) {
+    if (m.start > at) parts.add((text: text.substring(at, m.start), key: null));
+    parts.add((text: m[0]!, key: mentions[m[0]!.toLowerCase()]));
+    at = m.end;
+  }
+  if (at < text.length) parts.add((text: text.substring(at), key: null));
+  return parts;
+}
 
 /// The people leading in one discipline (the discipline page's Team tab):
 /// everyone whose profile names it or one of its tracks, discipline leads

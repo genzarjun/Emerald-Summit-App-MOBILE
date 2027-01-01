@@ -84,6 +84,7 @@ class _ProfileLoaderState extends State<_ProfileLoader> {
   @override
   void initState() {
     super.initState();
+    appState.forgetOtherAccount(authService.currentUser?.id);
     // Load once for this session; the gate remounts this widget on sign-in.
     WidgetsBinding.instance.addPostFrameCallback((_) => appState.loadProfile());
   }

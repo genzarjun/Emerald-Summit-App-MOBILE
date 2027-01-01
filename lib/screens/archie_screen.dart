@@ -650,14 +650,14 @@ class _ArchieScreenState extends State<ArchieScreen>
             ),
       const _Starter(
         Icons.event_seat_outlined,
-        'Which sessions still have open seats?',
+        'Which tracks still have open seats?',
       ),
       disciplines.isNotEmpty
           ? () {
               final d = disciplines[rng.nextInt(disciplines.length)];
               return _Starter(
                 Icons.explore_outlined,
-                'What happens in ${d.name}, and which session should I try?',
+                'What happens in ${d.name}, and which track should I try?',
               );
             }()
           : const _Starter(

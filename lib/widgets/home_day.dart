@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../app_navigation.dart';
 import '../app_state.dart';
 import '../models/models.dart';
+import '../models/pacific_time.dart';
 import '../screens/discipline_screen.dart';
 import '../screens/schedule_screen.dart';
 import '../screens/session_detail_screen.dart';
@@ -49,7 +50,7 @@ bool upNextShownOn(DateTime now) {
 /// [AppState.upNext] from the day before the Summit on, so nothing is marked
 /// Up next until then.
 DayItem? _nextItem() {
-  final now = DateTime.now();
+  final now = pacificNow();
   return upNextShownOn(now) ? appState.upNext(now) : null;
 }
 
@@ -85,9 +86,13 @@ class _HeaderUpNextState extends State<HeaderUpNext> {
     return ListenableBuilder(
       listenable: appState,
       builder: (context, _) {
-        if (!upNextShownOn(DateTime.now())) return const SizedBox.shrink();
+        if (!upNextShownOn(pacificNow())) return const SizedBox.shrink();
         final item = _nextItem();
         final hasDay = appState.scheduleEntries.isNotEmpty;
+        // Your day below says it is loading, or that it didn't load.
+        if (item == null && (appState.dayLoading || appState.dayFailed)) {
+          return const SizedBox.shrink();
+        }
         const mint = Color(0xFF6EE7B7);
         final label = TextStyle(
           color: mint,
@@ -308,7 +313,9 @@ class YourDayCard extends StatelessWidget {
               const SizedBox(height: 6),
               for (final item in appState.dayItems)
                 _DayRow(item: item, next: item.id == next?.id),
-              if (entries.isEmpty)
+              if (appState.dayLoading || appState.dayFailed)
+                const DayNotLoaded()
+              else if (entries.isEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -462,17 +469,22 @@ class DisciplinesRow extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              GridView.count(
-                // Without this the grid adds the screen's safe-area insets
-                // as padding, leaving empty bands above and below it.
-                padding: EdgeInsets.zero,
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: .95,
-                children: [for (final d in list) _DisciplineTile(d)],
+              AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle.light,
+                child: GridView.count(
+                  // Without this the grid adds the screen's safe-area insets
+                  // as padding, leaving empty bands above and below it.
+                  padding: EdgeInsets.zero,
+                  crossAxisCount: MediaQuery.sizeOf(context).width >= 700
+                      ? 3
+                      : 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: .95,
+                  children: [for (final d in list) _DisciplineTile(d)],
+                ),
               ),
             ],
           ),
@@ -492,7 +504,6 @@ class _DisciplineTile extends StatelessWidget {
     final vibe = DisciplineVibe.of(discipline);
     return Semantics(
       button: true,
-      label: discipline.name,
       child: GestureDetector(
         onTap: () {
           HapticFeedback.selectionClick();

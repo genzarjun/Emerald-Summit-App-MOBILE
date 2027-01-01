@@ -275,8 +275,9 @@ class AppState extends ChangeNotifier {
     });
 
   /// What Home's "Up next" shows: the first thing on the user's day, managed
-  /// tracks and the keynote included. On summit day it skips what has ended;
-  /// once the summit is over there is none.
+  /// tracks and the keynote included. On summit day it skips what has started,
+  /// like the website; once the summit is over there is none. [now] is the
+  /// clock in California ([pacificNow]).
   DayItem? upNext(DateTime now) {
     final date = summitStatus.date;
     if (date != null &&
@@ -287,7 +288,7 @@ class AppState extends ChangeNotifier {
         date != null &&
         !now.isBefore(DateTime(date.year, date.month, date.day));
     for (final item in dayItems) {
-      if (today && summitTimePassed(item.endMinutes, date, now)) continue;
+      if (today && item.startMinutes < now.hour * 60 + now.minute) continue;
       return item;
     }
     return null;
@@ -395,9 +396,35 @@ class AppState extends ChangeNotifier {
   /// False until the saved schedule has loaded once, so banners that depend
   /// on it (no track yet) never flash for someone who has tracks.
   bool scheduleLoaded = false;
+  bool _scheduleLoading = false;
+  bool _scheduleFailed = false;
+  bool _assignmentsFailed = false;
+
+  /// Nothing is on the day, but only because it is still loading.
+  bool get dayLoading =>
+      scheduleEntries.isEmpty &&
+      ((_scheduleLoading && !scheduleLoaded) ||
+          (catalogLoading && _disciplines.isEmpty));
+
+  /// Nothing is on the day, and something it needs didn't load, so "no tracks
+  /// yet" might not be true. [reloadDay] tries again.
+  bool get dayFailed =>
+      !dayLoading &&
+      scheduleEntries.isEmpty &&
+      (_scheduleFailed ||
+          _assignmentsFailed ||
+          (catalogError != null && _disciplines.isEmpty));
+
+  Future<void> reloadDay() => Future.wait([
+    loadSchedule(),
+    loadMyAssignments(),
+    if (_disciplines.isEmpty) loadCatalog(),
+  ]);
 
   Future<void> loadSchedule() async {
     final epoch = _epoch;
+    _scheduleLoading = true;
+    if (!scheduleLoaded) notifyListeners();
     try {
       final regs = await scheduleRepository.fetchMyRegistrations();
       // The teams come with the list, so an exhibit never looks solo for a
@@ -411,9 +438,15 @@ class AppState extends ChangeNotifier {
         ..addAll(regs);
       exhibitTeams = teams;
       scheduleLoaded = true;
-      notifyListeners();
+      _scheduleFailed = false;
     } catch (_) {
-      // Leave the schedule empty on failure; the user can retry by reopening.
+      // Keep what was there; with nothing there, the day says it didn't load.
+      if (epoch == _epoch) _scheduleFailed = true;
+    } finally {
+      if (epoch == _epoch) {
+        _scheduleLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -458,10 +491,13 @@ class AppState extends ChangeNotifier {
     switch (res.outcome) {
       case RegistrationOutcome.added:
         _myRegistrations[session.id] = type;
+        // Before the refresh below, so a second tap can't undo the first.
+        notifyListeners();
         await Future.wait([_refreshCatalogSilently(), loadExhibitTeams()]);
         notifyListeners();
       case RegistrationOutcome.removed:
         _myRegistrations.remove(session.id);
+        notifyListeners();
         await Future.wait([_refreshCatalogSilently(), loadExhibitTeams()]);
         notifyListeners();
       case RegistrationOutcome.full:
@@ -638,17 +674,20 @@ class AppState extends ChangeNotifier {
   Future<void> loadMyAssignments() async {
     if (!isVolunteer && !isAdmin) {
       myAssignedSessionIds = const {};
+      _assignmentsFailed = false;
       return;
     }
     final epoch = _epoch;
-    Set<String> ids;
     try {
-      ids = await assignmentRepository.fetchMyAssignedSessionIds();
+      final ids = await assignmentRepository.fetchMyAssignedSessionIds();
+      if (epoch != _epoch) return;
+      myAssignedSessionIds = ids;
+      _assignmentsFailed = false;
     } catch (_) {
-      ids = const {};
+      // Offline: their tracks stay on the day.
+      if (epoch != _epoch) return;
+      _assignmentsFailed = true;
     }
-    if (epoch != _epoch) return;
-    myAssignedSessionIds = ids;
     notifyListeners();
   }
 
@@ -1064,7 +1103,7 @@ class AppState extends ChangeNotifier {
         // A personal notice lives in the bell's list; a post in News.
         onTap: personal
             ? () => openNotifications?.call()
-            : () => rootTab.value = kNewsTabIndex,
+            : () => openNews?.call(),
       ),
     );
   }
@@ -1222,10 +1261,8 @@ class AppState extends ChangeNotifier {
     return !isRealSchoolName(p.details['school']);
   }
 
-  Future<void> saveSchool(String school) => updateProfileInfo(
-    fullName: profile!.fullName,
-    details: {...profile!.details, 'school': school.trim()},
-  );
+  Future<void> saveSchool(String school) =>
+      saveAnswers({'school': school.trim()});
 
   /// True for a participant whose grade is 8: they can participate only in
   /// sessions that allow 8th graders, which the session lists mark for them.
@@ -1435,21 +1472,48 @@ class AppState extends ChangeNotifier {
     await refreshProfile();
   }
 
+  int _profileSaves = 0;
+  DateTime? _resumedAt;
+
+  /// When the app comes back to the front. The live feeds can drop while it is
+  /// away, and the day or the profile may have changed on the website, so all
+  /// of it is read again. The slower-moving part at most every 30 seconds:
+  /// closing the photo picker or a share sheet counts as coming back too.
+  Future<void> refreshOnResume() async {
+    final now = DateTime.now();
+    final last = _resumedAt;
+    final recent =
+        last != null && now.difference(last) < const Duration(seconds: 30);
+    if (!recent) _resumedAt = now;
+    await Future.wait([
+      loadAnnouncements(),
+      loadNotifications(),
+      loadSummitStatus(),
+      refreshCatalogIfStale(),
+      loadExpertRequests(),
+      if (!recent) ...[
+        loadSchedule(),
+        loadMyAssignments(),
+        refreshProfile().catchError((Object _) {}),
+      ],
+    ]);
+  }
+
   /// Re-reads the signed-in profile, e.g. to see whether an admin has
   /// approved a waiting expert account.
   Future<void> refreshProfile() async {
+    final epoch = _epoch;
+    final saves = _profileSaves;
     final p = await profileRepository.fetchMine();
-    if (p == null) return;
+    // Signed out, or a save came after this read: what it saved is newer.
+    if (p == null || epoch != _epoch || saves != _profileSaves) return;
     profile = p;
     notifyListeners();
   }
 
   /// Saves [grade] into the signed-in profile's details (the prompt shown
   /// when [needsGrade]). Keeps every other answer as is.
-  Future<void> saveGrade(String grade) => updateProfileInfo(
-    fullName: profile!.fullName,
-    details: {...profile!.details, 'grade': grade},
-  );
+  Future<void> saveGrade(String grade) => saveAnswers({'grade': grade});
 
   // ---- Role helpers --------------------------------------------------------
   bool get isAdmin => profile?.role == SummitRole.admin;
@@ -1650,7 +1714,9 @@ class AppState extends ChangeNotifier {
   Future<void> completeOnboarding(UserProfile updated) async {
     final previousRole = profile?.onboarded == true ? profile?.role : null;
     updated.onboarded = true;
+    _profileSaves++;
     await profileRepository.save(updated);
+    _profileSaves++;
     // A new account picks its tracks next; an expert does after BeAMentor.
     if (previousRole == null) {
       trackPickPending = updated.role != SummitRole.expert;
@@ -1671,24 +1737,50 @@ class AppState extends ChangeNotifier {
 
   /// Saves [phone] into the signed-in profile's details (the prompt shown
   /// when [needsPhoneNumber]). Keeps every other answer as is.
-  Future<void> savePhoneNumber(String phone) => updateProfileInfo(
-    fullName: profile!.fullName,
-    details: {...profile!.details, 'phone': phone},
-  );
+  Future<void> savePhoneNumber(String phone) => saveAnswers({'phone': phone});
 
-  /// Saves an edited name + sign-up answers (Profile → Edit profile) without
-  /// touching the role. [details] replaces `profiles.details` wholesale.
-  Future<void> updateProfileInfo({
-    required String fullName,
-    required Map<String, dynamic> details,
+  /// Why this account can't take [role], or null when it can. Volunteers and
+  /// organizers have to be on the Summit team's list. The server checks it
+  /// again; asking first is what lets a screen say why.
+  Future<String?> roleProblem(SummitRole role) async {
+    if (!role.isGated) return null;
+    try {
+      if (await allowlistRepository.isEligible(role)) return null;
+    } catch (_) {
+      // The list couldn't be read, which is not a no.
+      return SummitRoleX.allowlistCheckFailedMessage;
+    }
+    final email = authService.currentUser?.email ?? profile?.email ?? '';
+    return isAppleRelayEmail(email)
+        ? SummitRoleX.hiddenEmailMessage
+        : role.notAllowedMessage;
+  }
+
+  /// Changes the sign-up answers in [changes] (null removes one), and the name
+  /// and role when given. Every other answer stays as the backend has it now:
+  /// the website and other phones change them too, so a save never builds on
+  /// what this phone read when it opened.
+  Future<void> saveAnswers(
+    Map<String, String?> changes, {
+    String? fullName,
+    SummitRole? role,
   }) async {
-    final p = profile!;
+    final now = await profileRepository.fetchMine() ?? profile;
+    final user = authService.currentUser;
+    final details = {...?now?.details};
+    changes.forEach((key, value) {
+      if (value == null) {
+        details.remove(key);
+      } else {
+        details[key] = value;
+      }
+    });
     await completeOnboarding(
       UserProfile(
-        id: p.id,
-        email: p.email,
-        fullName: fullName,
-        role: p.role,
+        id: now?.id ?? user?.id ?? '',
+        email: now?.email ?? user?.email ?? '',
+        fullName: fullName ?? now?.fullName ?? '',
+        role: role ?? now?.role ?? SummitRole.participant,
         details: details,
       ),
     );
@@ -1697,11 +1789,38 @@ class AppState extends ChangeNotifier {
   /// Signs the user out and clears their in-memory state.
   Future<void> signOut() async {
     _epoch++;
-    await _unsubscribeAnnouncements();
-    await _unsubscribeNotifications();
+    try {
+      await _unsubscribeAnnouncements();
+      await _unsubscribeNotifications();
+    } catch (_) {
+      // Offline: the channels close with the connection.
+    }
     // While still signed in, so the token can be removed from this account.
     await pushService.stop();
-    await authService.signOut();
+    try {
+      await authService.signOut();
+    } catch (_) {
+      // Offline, the phone is signed out and only the server wasn't told.
+      // Nothing of theirs stays on screen either way.
+      if (authService.isSignedIn) rethrow;
+    }
+    _clearAccount();
+    notifyListeners();
+  }
+
+  /// Another account signed in without [signOut] in between (a session that
+  /// ran out): drops what the last one left behind. The auth gate calls it
+  /// before its first build, so it doesn't notify.
+  void forgetOtherAccount(String? userId) {
+    final p = profile;
+    if (p == null || p.id.isEmpty || p.id == userId) return;
+    _epoch++;
+    unawaited(_unsubscribeAnnouncements().catchError((Object _) {}));
+    unawaited(_unsubscribeNotifications().catchError((Object _) {}));
+    _clearAccount();
+  }
+
+  void _clearAccount() {
     profile = null;
     profileLoadFailed = false;
     summitStatus = SummitStatus.unknown;
@@ -1728,8 +1847,11 @@ class AppState extends ChangeNotifier {
     _testAccountNotice = null;
     trackPickPending = false;
     scheduleLoaded = false;
+    _scheduleLoading = false;
+    _scheduleFailed = false;
+    _assignmentsFailed = false;
+    _resumedAt = null;
     _dismissedBanners.clear();
-    notifyListeners();
   }
 }
 

@@ -4,6 +4,7 @@ import '../app_navigation.dart';
 import '../app_state.dart';
 import '../data/sample_data.dart';
 import '../models/models.dart';
+import '../models/pacific_time.dart';
 import '../widgets/day_summary.dart';
 import '../widgets/discipline_vibe.dart';
 import '../widgets/exhibit_overlap.dart';
@@ -46,7 +47,13 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         listenable: appState,
         builder: (context, _) {
           final items = appState.dayItems;
-          if (items.isEmpty) return const Center(child: _EmptyPlan());
+          if (items.isEmpty) {
+            return Center(
+              child: appState.dayLoading || appState.dayFailed
+                  ? const DayNotLoaded()
+                  : const _EmptyPlan(),
+            );
+          }
           return RefreshIndicator(
             onRefresh: _refresh,
             child: ListView(
@@ -67,7 +74,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 /// finished ones move into a collapsed "Past" group at the bottom. With no
 /// tracks yet, the required parts are followed by how to add one.
 List<Widget> _timeline(BuildContext context, List<DayItem> items) {
-  final now = DateTime.now();
+  final now = pacificNow();
   final date = appState.summitStatus.date;
   final today = date != null && DateUtils.isSameDay(date, now);
   final nowMinutes = now.hour * 60 + now.minute;
@@ -104,7 +111,9 @@ List<Widget> _timeline(BuildContext context, List<DayItem> items) {
       tag: live ? 'Now' : i == nextIndex ? 'Next' : null,
     ));
   }
-  if (!hasTracks) {
+  if (appState.dayLoading || appState.dayFailed) {
+    out.add(const DayNotLoaded());
+  } else if (!hasTracks) {
     out.add(const _EmptyPlan());
   } else if (upcoming.isNotEmpty) {
     out
@@ -192,6 +201,12 @@ class _FreeTime extends StatelessWidget {
   }
 }
 
+/// The Summit's date from the backend, or the built-in one until it loads.
+String _eventDate() {
+  final date = appState.summitStatus.date;
+  return date == null ? SampleData.eventDate : formatDay(date);
+}
+
 class _EventBanner extends StatelessWidget implements PreferredSizeWidget {
   const _EventBanner();
 
@@ -205,13 +220,45 @@ class _EventBanner extends StatelessWidget implements PreferredSizeWidget {
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
-          '${SampleData.eventDate}  ·  ${SampleData.eventVenue}',
+          '${_eventDate()}  ·  ${SampleData.eventVenue}',
           style: TextStyle(
             color: Colors.white.withValues(alpha: .85),
             fontSize: 12,
           ),
         ),
       ),
+    );
+  }
+}
+
+/// In place of "no tracks yet" while the day is loading or didn't load, here
+/// and on Home.
+class DayNotLoaded extends StatelessWidget {
+  const DayNotLoaded({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: appState.dayFailed
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  "Couldn't load your tracks. Check your connection and try "
+                  'again.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: appState.reloadDay,
+                  child: const Text('Try again'),
+                ),
+              ],
+            )
+          : const Center(child: CircularProgressIndicator()),
     );
   }
 }
@@ -607,6 +654,8 @@ Future<void> confirmRemoveFromDay(BuildContext context, Session session) async {
     ),
   );
   if (yes != true || !context.mounted) return;
+  // Already off (a second tap, or the website): toggling would add it back.
+  if (!appState.isRegistered(session.id)) return;
   try {
     if (appState.participationOf(session.id) == ParticipationType.participant) {
       final project = await appState.myProject(session);
@@ -619,6 +668,7 @@ Future<void> confirmRemoveFromDay(BuildContext context, Session session) async {
         return;
       }
     }
+    if (!appState.isRegistered(session.id)) return;
     final result = await appState.toggle(session);
     messenger
       ..hideCurrentSnackBar()

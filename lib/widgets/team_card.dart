@@ -1,8 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../app_state.dart';
 import '../backend/repositories.dart';
 import '../models/people.dart';
+import '../screens/discipline_screen.dart';
+import '../screens/session_detail_screen.dart';
 import 'report_content_sheet.dart';
 
 /// One Summit Team member: photo, name, role and bio, like the website's
@@ -27,6 +31,64 @@ class TeamCard extends StatefulWidget {
 
 class _TeamCardState extends State<TeamCard> {
   bool _open = false;
+
+  /// One per link in the bio.
+  final List<TapGestureRecognizer> _taps = [];
+
+  void _clearTaps() {
+    for (final tap in _taps) {
+      tap.dispose();
+    }
+    _taps.clear();
+  }
+
+  @override
+  void dispose() {
+    _clearTaps();
+    super.dispose();
+  }
+
+  /// Opens the track or discipline [key] names: for a track, Part 1, or Part 2
+  /// once Part 1 is full.
+  void _follow(String key) {
+    final track = teamTrackDestination(key, appState.allSessions);
+    if (track != null) return openSession(context, track, from: context);
+    final id = teamLinkDiscipline(key, appState.allSessions);
+    final discipline = appState.disciplines
+        .where((d) => d.id == id)
+        .firstOrNull;
+    if (discipline != null) openDiscipline(context, discipline, from: context);
+  }
+
+  /// The bio, with the tracks and disciplines they lead as links.
+  TextSpan _bio() {
+    _clearTaps();
+    final m = widget.member;
+    return TextSpan(
+      children: [
+        for (final part in teamTextParts(
+          m.bio,
+          teamMentions(m, appState.allSessions),
+        ))
+          if (part.key case final key?)
+            TextSpan(
+              text: part.text,
+              recognizer:
+                  (_taps..add(
+                        TapGestureRecognizer()..onTap = () => _follow(key),
+                      ))
+                      .last,
+              style: TextStyle(
+                color: widget.accent,
+                decoration: TextDecoration.underline,
+                decorationColor: widget.accent.withValues(alpha: .5),
+              ),
+            )
+          else
+            TextSpan(text: part.text),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,8 +163,8 @@ class _TeamCardState extends State<TeamCard> {
           ),
           if (m.bio.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(
-              m.bio,
+            Text.rich(
+              _bio(),
               maxLines: _open ? null : 4,
               overflow: _open ? null : TextOverflow.ellipsis,
               style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),

@@ -152,7 +152,8 @@ class SampleScheduleRepository implements ScheduleRepository {
         (project?.action == ProjectAction.createTeam ||
             project?.action == ProjectAction.joinTeam);
     RegistrationResult? allowed;
-    for (final MapEntry(key: id, value: how) in _store.myRegistrations.entries) {
+    for (final MapEntry(key: id, value: how)
+        in _store.myRegistrations.entries) {
       final other = _store.sessionById(id);
       if (other == null || !other.overlaps(session)) continue;
       final otherExhibit =
@@ -179,7 +180,8 @@ class SampleScheduleRepository implements ScheduleRepository {
   @override
   Future<List<ExhibitTeam>> fetchMyExhibitTeams() async {
     final out = <ExhibitTeam>[];
-    for (final MapEntry(key: id, value: how) in _store.myRegistrations.entries) {
+    for (final MapEntry(key: id, value: how)
+        in _store.myRegistrations.entries) {
       final exhibit = _store.sessionById(id);
       final team = _teamById(_myEntry(id)?.teamId);
       if (exhibit == null ||
@@ -303,9 +305,7 @@ class SampleScheduleRepository implements ScheduleRepository {
     if (project.action == ProjectAction.solo && session.teamExhibit) {
       final during = [
         for (final other in _store.mySessionIds.map(_store.sessionById))
-          if (other != null &&
-              other.id != sessionId &&
-              other.overlaps(session))
+          if (other != null && other.id != sessionId && other.overlaps(session))
             other.title,
       ];
       final reason = soloBlockedReason(during);
@@ -1222,30 +1222,9 @@ class SampleAttendanceRepository implements AttendanceRepository {
     final roster = _store.rosters[sessionId];
     final i = roster?.indexWhere((e) => e.userId == userId) ?? -1;
     if (roster == null || i < 0) return SessionRemovalOutcome.notRegistered;
-    final entry = roster.removeAt(i);
-    (_store.sessionRemovals[sessionId] ??= []).insert(
-      0,
-      SessionRemoval(
-        userId: entry.userId,
-        name: entry.name,
-        email: entry.email,
-        participationType: entry.participationType,
-        removedBy: _store.profile?.fullName,
-        removedAt: DateTime.now(),
-      ),
-    );
+    roster.removeAt(i);
     return SessionRemovalOutcome.removed;
   }
-
-  @override
-  Future<void> allowBackToSession(String sessionId, String userId) async {
-    _store.sessionRemovals[sessionId]?.removeWhere((r) => r.userId == userId);
-  }
-
-  @override
-  Future<List<SessionRemoval>> fetchSessionRemovals(String sessionId) async => [
-    ...?_store.sessionRemovals[sessionId],
-  ];
 
   @override
   Future<List<Attendee>> fetchAttendeeDirectory([String query = '']) async {
@@ -1522,7 +1501,7 @@ class SampleBugReportsRepository implements BugReportsRepository {
 /// Demo mode has no pushes, so there's nothing to save.
 class SampleDeviceTokensRepository implements DeviceTokensRepository {
   @override
-  Future<void> register(String token, String platform) async {}
+  Future<bool> register(String token, String platform) async => true;
 
   @override
   Future<void> unregister(String token) async {}

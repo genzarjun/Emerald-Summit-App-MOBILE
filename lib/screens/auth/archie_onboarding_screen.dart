@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app_state.dart';
-import '../../backend/auth_service.dart';
 import '../../backend/service_locator.dart';
 import '../../models/archie_questions.dart';
 import '../../models/schools.dart';
@@ -13,10 +12,10 @@ import '../../models/user_profile.dart';
 import '../../widgets/archie_says.dart';
 import '../../widgets/chunky_button.dart';
 import '../../widgets/grade_picker.dart';
+import '../../widgets/headshot_field.dart';
 import '../../widgets/role_choice.dart';
 import '../../widgets/school_picker.dart';
 import '../../widgets/sign_up_progress.dart';
-import '../team_profile_screen.dart' show pickShrunkPhoto;
 
 /// Turns the Archie sign-up on. False falls back to the two-page form in
 /// `onboarding_screen.dart`.
@@ -72,9 +71,9 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   bool _busy = false;
   String? _error;
 
-  /// LinkedIn is open in the browser, for its photo.
-  bool _connecting = false;
-  late final StreamSubscription<void> _auth;
+  /// Where Switch role was pressed: keeping the same role goes back there.
+  int? _resumeAt;
+  SummitRole? _resumeRole;
 
   @override
   void initState() {
@@ -86,18 +85,9 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
     // one isn't ticked. Any other role was picked before, say on the website.
     final role = appState.profile?.role;
     if (role != SummitRole.participant) _picked = role;
+    _photoUrl = appState.profile?.details['photo_url'] as String?;
     _syncFields();
     _checkOrganizer();
-    _auth = authService.authStateChanges.listen(
-      (_) => _linkedInBack(),
-      onError: (Object e) {
-        if (!_connecting || !mounted) return;
-        setState(() {
-          _connecting = false;
-          _error = e is AuthFailure ? e.message : "Couldn't connect LinkedIn.";
-        });
-      },
-    );
     _questionsWait = Timer(const Duration(seconds: 1), () {
       setState(() => _questionsReady = true);
     });
@@ -133,7 +123,6 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
   @override
   void dispose() {
     _questionsWait.cancel();
-    _auth.cancel();
     _name.dispose();
     for (final c in _fields.values) {
       c.dispose();
@@ -254,7 +243,23 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
     setState(() {
       _forward = true;
       _error = null;
-      _index++;
+      // Back from Switch role with the same one: on to where they were.
+      final resume = step.kind == _Kind.role && _resumeRole == _role
+          ? _resumeAt
+          : null;
+      _resumeAt = _resumeRole = null;
+      _index = resume ?? _index + 1;
+    });
+  }
+
+  void _switchRole() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _resumeAt = _index;
+      _resumeRole = _role;
+      _forward = false;
+      _error = null;
+      _index = 0;
     });
   }
 
@@ -263,118 +268,14 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
       _busy = true;
       _error = null;
     });
-    bool? ok;
-    try {
-      ok = await allowlistRepository.isEligible(_role);
-    } catch (_) {
-      ok = null;
-    }
+    final problem = await appState.roleProblem(_role);
     if (!mounted) return false;
     setState(() {
       _busy = false;
-      if (ok != true) {
-        _error = ok == null
-            ? SummitRoleX.allowlistCheckFailedMessage
-            : isAppleRelayEmail(
-                authService.currentUser?.email ?? appState.profile?.email ?? '',
-              )
-            ? _hiddenEmailMessage
-            : _role.notAllowedMessage;
-      }
+      _error = problem;
     });
-    if (ok != true) HapticFeedback.heavyImpact();
-    return ok == true;
-  }
-
-  Future<void> _pickPhoto() async {
-    final bytes = await pickShrunkPhoto();
-    if (bytes != null) await _upload(bytes);
-  }
-
-  LinkedInPhoto? get _linkedIn {
-    final auth = authService;
-    return auth is LinkedInPhoto && auth.supportsLinkedIn ? auth : null;
-  }
-
-  /// "Use my LinkedIn photo": connects LinkedIn first if it isn't yet.
-  Future<void> _useLinkedIn() async {
-    final linkedIn = _linkedIn!;
-    if (linkedIn.hasLinkedIn) return _copyLinkedInPhoto();
-    setState(() {
-      _connecting = true;
-      _error = null;
-    });
-    try {
-      await linkedIn.connectLinkedIn();
-    } on AuthFailure catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _connecting = false;
-        _error = e.message;
-      });
-    }
-  }
-
-  /// Back from LinkedIn, signed in as before and with LinkedIn connected.
-  void _linkedInBack() {
-    if (!_connecting || !mounted || !(_linkedIn?.hasLinkedIn ?? false)) return;
-    setState(() => _connecting = false);
-    _copyLinkedInPhoto();
-  }
-
-  Future<void> _copyLinkedInPhoto() async {
-    final linkedIn = _linkedIn!;
-    if (!linkedIn.hasLinkedInPhoto) {
-      setState(
-        () => _error = 'Your LinkedIn has no photo to use. Choose one instead.',
-      );
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    Uint8List? bytes;
-    String? error;
-    try {
-      bytes = await linkedIn.fetchLinkedInPhoto();
-    } on AuthFailure catch (e) {
-      error = e.message;
-    }
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _error = error;
-    });
-    if (bytes != null) await _upload(bytes);
-  }
-
-  Future<void> _upload(Uint8List bytes) async {
-    final uid = authService.currentUser?.id ?? appState.profile?.id;
-    if (uid == null || !mounted) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-      _photo = bytes;
-    });
-    try {
-      final url = await peopleRepository.uploadPhoto(
-        'expert_photos',
-        uid,
-        bytes,
-      );
-      if (mounted) setState(() => _photoUrl = url);
-      HapticFeedback.mediumImpact();
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _photo = null;
-          _error = "Couldn't upload that photo. Try again, or skip for now.";
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    if (problem != null) HapticFeedback.heavyImpact();
+    return problem == null;
   }
 
   Future<void> _finish() async {
@@ -382,23 +283,14 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
       _busy = true;
       _error = null;
     });
-    final user = authService.currentUser;
-    final details = <String, dynamic>{
-      for (final f in _asked)
-        if ((_fields[f.key]?.text.trim() ?? '').isNotEmpty)
-          f.key: _fields[f.key]!.text.trim(),
-      if (_role == SummitRole.expert && _photoUrl != null)
-        'photo_url': _photoUrl,
-    };
     try {
-      await appState.completeOnboarding(
-        UserProfile(
-          id: user?.id ?? appState.profile?.id ?? '',
-          email: user?.email ?? appState.profile?.email ?? '',
-          fullName: _name.text.trim(),
-          role: _role,
-          details: details,
-        ),
+      await appState.saveAnswers(
+        {
+          ...answerChanges(_asked, (key) => _fields[key]?.text),
+          if (_role == SummitRole.expert) 'photo_url': _photoUrl,
+        },
+        fullName: _name.text.trim(),
+        role: _role,
       );
       HapticFeedback.heavyImpact();
     } catch (_) {
@@ -449,6 +341,29 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
                       ],
                     ),
                   ),
+                  if (step.kind != _Kind.role)
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Icon(
+                          _role.icon,
+                          size: 18,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Signing up as ${_role.withArticle}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _busy ? null : _switchRole,
+                          child: const Text('Switch role'),
+                        ),
+                      ],
+                    ),
                   Expanded(
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 360),
@@ -584,48 +499,17 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
           ],
         );
       case _Kind.photo:
-        return Column(
-          children: [
-            GestureDetector(
-              onTap: _busy ? null : _pickPhoto,
-              child: Container(
-                width: 160,
-                height: 160,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(32),
-                  color: theme.colorScheme.primary.withValues(alpha: .1),
-                  border: Border.all(
-                    color: theme.colorScheme.primary.withValues(alpha: .4),
-                    width: 2,
-                  ),
-                  image: _photo == null
-                      ? null
-                      : DecorationImage(
-                          image: MemoryImage(_photo!),
-                          fit: BoxFit.cover,
-                        ),
-                ),
-                child: _photo == null
-                    ? Icon(
-                        Icons.add_a_photo_outlined,
-                        size: 44,
-                        color: theme.colorScheme.primary,
-                      )
-                    : null,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: _busy ? null : _pickPhoto,
-              child: Text(_photo == null ? 'Choose a photo' : 'Change photo'),
-            ),
-            if (_linkedIn != null)
-              TextButton.icon(
-                onPressed: _busy ? null : _useLinkedIn,
-                icon: const _LinkedInMark(),
-                label: const Text('Use my LinkedIn photo'),
-              ),
-          ],
+        return HeadshotField(
+          url: _photoUrl,
+          photo: _photo,
+          signingUp: true,
+          enabled: !_busy,
+          onPhoto: (url, photo) => setState(() {
+            _photoUrl = url;
+            _photo = photo;
+          }),
+          onBusy: (busy) => setState(() => _busy = busy),
+          onError: (error) => setState(() => _error = error),
         );
       case _Kind.field:
         final f = step.field!;
@@ -672,38 +556,4 @@ class _ArchieOnboardingScreenState extends State<ArchieOnboardingScreen> {
         );
     }
   }
-}
-
-/// Apple's Hide My Email can't be matched to the volunteer or organizer list.
-const _hiddenEmailMessage =
-    "Apple is hiding your email from us, so we can't check the list. Sign "
-    'out, then continue with Google or with the email you gave the Summit '
-    'team.';
-
-/// LinkedIn's "in", drawn small beside the words.
-class _LinkedInMark extends StatelessWidget {
-  const _LinkedInMark();
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: 20,
-      height: 20,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: const Color(0xFF0A66C2),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: const Text(
-        'in',
-        textScaler: TextScaler.noScaling,
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 13,
-          height: 1,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    ),
-  );
 }

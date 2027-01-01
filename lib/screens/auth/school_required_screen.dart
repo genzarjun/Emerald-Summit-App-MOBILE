@@ -70,7 +70,9 @@ class _SchoolRequiredScreenState extends State<SchoolRequiredScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Which school do you go to? We need it before you go on.',
+                    '${appState.profile?.role == SummitRole.parentSpectator ? 'Spectators' : 'Participants'} '
+                    'tell us their school. Pick it from the list, or choose '
+                    'Other and type its full name.',
                     style: theme.textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 20),

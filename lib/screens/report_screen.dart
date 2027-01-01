@@ -19,7 +19,7 @@ class ReportScreen extends StatefulWidget {
 
   /// What else a report carries, listed under "What else is sent".
   static const attached = [
-    'Your sign-in email, role, school and grade',
+    'Your sign-in email and role',
     'The tracks on your day, any team, tracks you manage, and your '
         'check-in',
     'Your last 10 notifications',
@@ -432,8 +432,9 @@ class _ReportScreenState extends State<ReportScreen> {
                         ),
                       const SizedBox(height: 4),
                       Text(
-                        "Not your phone number, school or grade. Only the "
-                        "Summit's organizers can read reports.",
+                        'Not your phone number, school, grade or emergency '
+                        'contact. Only Summit app developers can read '
+                        'reports.',
                         style: muted,
                       ),
                     ],

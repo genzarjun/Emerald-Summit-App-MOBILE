@@ -69,10 +69,7 @@ void main() {
     await profileRepository.save(volunteer);
     appState.profile = await profileRepository.fetchMine();
 
-    await appState.updateProfileInfo(
-      fullName: 'Sam Lee-Park',
-      details: {'grade': '11'},
-    );
+    await appState.saveAnswers({'grade': '11'}, fullName: 'Sam Lee-Park');
 
     final p = appState.profile!;
     expect(p.fullName, 'Sam Lee-Park');

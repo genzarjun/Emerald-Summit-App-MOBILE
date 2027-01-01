@@ -47,8 +47,8 @@ class _MyAssignmentsScreenState extends State<MyAssignmentsScreen> {
                         padding: const EdgeInsets.all(32),
                         child: Text(
                           "You're not assigned to any tracks yet. An organizer "
-                          'assigns volunteers to tracks — once you are, they '
-                          'show up here with their rosters.',
+                          'assigns volunteers to tracks. Yours show up here '
+                          'with their rosters.',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant),

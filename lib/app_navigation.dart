@@ -23,6 +23,11 @@ const bool kArchieChatEnabled = false;
 /// in-app banner for a personal notice). [RootNav] sets it; null before then.
 VoidCallback? openNotifications;
 
+/// Opens News from code outside the widget tree (a tapped push or in-app
+/// banner), closing whatever is open on top of the tabs so the post shows.
+/// [RootNav] sets it; null before then.
+VoidCallback? openNews;
+
 /// A tab's name for diagnostics ("Home", "Schedule", …).
 String tabName(int index) => switch (index) {
       kHomeTabIndex => 'Home',

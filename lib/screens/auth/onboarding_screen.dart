@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import '../../app_state.dart';
 import '../../backend/repositories.dart';
 import '../../backend/service_locator.dart';
+import '../../models/schools.dart';
 import '../../models/user_profile.dart';
 import '../../widgets/grade_picker.dart';
+import '../../widgets/headshot_field.dart';
 import '../../widgets/school_picker.dart';
 
 /// First-run account setup, shown once after a user's first sign-in (while
@@ -47,6 +49,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   bool _busy = false;
   String? _error;
+
+  /// An expert's headshot.
+  String? _photoUrl = appState.profile?.details['photo_url'] as String?;
 
   /// When changing role: what the switch does to the person's sessions
   /// (participating / expert / managing moved down to spectating). Null when
@@ -138,31 +143,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return;
     }
 
-    // Gated roles (volunteer/admin) must be on the synced allowlist. This check is
-    // advisory UX — the server trigger is the real guard — but it's what lets us
-    // block ineligible sign-ups with a clear message before collecting details.
+    // Volunteers and organizers have to be on the list.
     if (_role.isGated) {
       setState(() {
         _busy = true;
         _error = null;
       });
-      bool? eligible;
-      try {
-        eligible = await allowlistRepository.isEligible(_role);
-      } catch (_) {
-        eligible = null; // Could not read the list: not a refusal.
-      }
+      final problem = await appState.roleProblem(_role);
       if (!mounted) return;
-      if (eligible != true) {
-        setState(() {
-          _busy = false;
-          _error = eligible == null
-              ? SummitRoleX.allowlistCheckFailedMessage
-              : _role.notAllowedMessage;
-        });
-        return;
-      }
-      setState(() => _busy = false);
+      setState(() {
+        _busy = false;
+        _error = problem;
+      });
+      if (problem != null) return;
     }
 
     // Show exactly what the switch does to their sessions before they save.
@@ -197,7 +190,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         setState(() => _error = '${field.label} is required.');
         return;
       }
-      final problem = field.parentProblem(_fieldControllers[field.key]!.text);
+      final text = _fieldControllers[field.key]!.text;
+      if (field.schoolPicker && field.required && !isRealSchoolName(text)) {
+        setState(() => _error = notASchoolMessage);
+        return;
+      }
+      final problem = field.parentProblem(text);
       if (problem != null) {
         setState(() => _error = problem);
         return;
@@ -209,23 +207,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _error = null;
     });
 
-    final user = authService.currentUser;
-    final details = <String, dynamic>{
-      for (final field in _asked)
-        if ((_fieldControllers[field.key]?.text.trim() ?? '').isNotEmpty)
-          field.key: _fieldControllers[field.key]!.text.trim(),
-    };
-
-    final profile = UserProfile(
-      id: user?.id ?? appState.profile?.id ?? '',
-      email: user?.email ?? appState.profile?.email ?? '',
-      fullName: _nameController.text.trim(),
-      role: _role,
-      details: details,
-    );
-
     try {
-      await appState.completeOnboarding(profile);
+      await appState.saveAnswers(
+        {
+          ...answerChanges(_asked, (key) => _fieldControllers[key]?.text),
+          if (_role == SummitRole.expert && _photoUrl != null)
+            'photo_url': _photoUrl,
+        },
+        fullName: _nameController.text.trim(),
+        role: _role,
+      );
       // First-time: the auth gate rebuilds on notify and shows the app.
       // Editing from Profile: pop back to where we came from.
       if (_editing && mounted) {
@@ -241,7 +232,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(
-              content: Text('You’re now a ${appState.userRole}.')));
+              content: Text('You’re now ${appState.profile!.role.withArticle}.')));
       }
     } catch (e) {
       if (!mounted) return;
@@ -433,11 +424,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           if (toExpert) ...[
             const SizedBox(height: 10),
-            Text(
-                'Next you will read the Guest Expert Policy and apply for '
-                'BeAMentor clearance, which Dublin Unified requires for every '
-                'adult volunteer. You can add a headshot in Edit profile.',
-                style: body),
+            Text(switchToExpertNote, style: body),
           ],
           if (changes.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -490,6 +477,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         if (_changingRole) ...[
           _roleChangeNotice(theme),
           const SizedBox(height: 20),
+        ],
+        if (_role == SummitRole.expert) ...[
+          Text('Photo (optional)', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          HeadshotField(
+            url: _photoUrl,
+            enabled: !_busy,
+            onPhoto: (url, _) => setState(() => _photoUrl = url),
+            onBusy: (busy) => setState(() => _busy = busy),
+            onError: (error) => setState(() => _error = error),
+          ),
+          const SizedBox(height: 18),
         ],
         for (final field in fields) ...[
           if (field.gradePicker)
@@ -566,19 +565,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-/// The role as a plain plural noun for sentences ("experts can't…").
+/// What comes after the questions when someone switches to Expert (website
+/// `ChangeRolePanel.tsx`).
+const switchToExpertNote =
+    'Then you agree to the Guest Expert Policy and apply on BeAMentor. Once '
+    'you tick that you applied, you can pick your tracks.';
+
 /// The sentence before the list of sessions a role change affects.
 String roleChangeLeadIn(SummitRole role) => role == SummitRole.parentSpectator
     ? 'As a ${role.label}, you can only spectate. These tracks change:'
     : 'Some of your tracks change, because ${_rolePlural(role)} can\'t '
         'take part in them the way you do now:';
 
+/// The role as a plain plural noun for sentences ("experts can't…").
 String _rolePlural(SummitRole role) => switch (role) {
       SummitRole.participant => 'participants',
       SummitRole.expert => 'experts',
       SummitRole.parentSpectator => 'spectators',
       SummitRole.volunteer => 'volunteers',
-      SummitRole.admin => 'admins',
+      SummitRole.admin => 'organizers',
     };
 
 /// One plain sentence for what a role change does to a session.

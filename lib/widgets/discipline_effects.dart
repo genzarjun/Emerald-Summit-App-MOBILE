@@ -716,6 +716,7 @@ class DisciplinePortalRoute<T> extends PageRouteBuilder<T> {
     required WidgetBuilder builder,
     required this.origin,
     required this.color,
+    this.fadeIn = true,
   }) : super(
          transitionDuration: const Duration(milliseconds: 620),
          // Closing is quicker and eases out, so Back reacts at once (website
@@ -727,6 +728,10 @@ class DisciplinePortalRoute<T> extends PageRouteBuilder<T> {
   /// Global position the circle grows from.
   final Offset origin;
   final Color color;
+
+  /// Whether the page fades in over [color]; otherwise the circle opens
+  /// straight onto it.
+  final bool fadeIn;
 
   @override
   Widget buildTransitions(
@@ -761,7 +766,9 @@ class DisciplinePortalRoute<T> extends PageRouteBuilder<T> {
           clipper: _CircleClipper(origin, far * grow.value),
           child: ColoredBox(
             color: color,
-            child: FadeTransition(opacity: contentIn, child: child),
+            child: fadeIn
+                ? FadeTransition(opacity: contentIn, child: child)
+                : child,
           ),
         );
       },

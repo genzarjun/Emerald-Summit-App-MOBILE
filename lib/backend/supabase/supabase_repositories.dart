@@ -1375,22 +1375,6 @@ class SupabaseAttendanceRepository implements AttendanceRepository {
   }
 
   @override
-  Future<void> allowBackToSession(String sessionId, String userId) async {
-    await _client.rpc('allow_back_to_session',
-        params: {'p_session_id': sessionId, 'p_user_id': userId});
-  }
-
-  @override
-  Future<List<SessionRemoval>> fetchSessionRemovals(String sessionId) async {
-    final res = await _client.rpc('fetch_session_removals',
-        params: {'p_session_id': sessionId});
-    return [
-      for (final r in res as List)
-        SessionRemoval.fromMap((r as Map).cast<String, dynamic>()),
-    ];
-  }
-
-  @override
   Future<List<Attendee>> fetchAttendeeDirectory([String query = '']) async {
     final res = await _client.rpc(
       'fetch_attendee_directory',
@@ -1629,13 +1613,15 @@ class SupabaseDeviceTokensRepository implements DeviceTokensRepository {
   final SupabaseClient _client;
 
   @override
-  Future<void> register(String token, String platform) async {
-    if (_client.auth.currentUser == null) return;
+  Future<bool> register(String token, String platform) async {
+    if (_client.auth.currentUser == null) return false;
     try {
       await _client.rpc('register_device_token',
           params: {'p_token': token, 'p_platform': platform});
+      return true;
     } catch (e) {
       if (kDebugMode) debugPrint('register_device_token failed: $e');
+      return false;
     }
   }
 

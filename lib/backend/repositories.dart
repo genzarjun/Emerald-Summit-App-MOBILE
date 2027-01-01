@@ -105,7 +105,7 @@ const clashNote =
 
 /// Shown while `website_registration_open` is off and the server refuses a
 /// new sign-up with `registration_closed`. Same words as the website.
-const registrationClosedMessage = 'Registration will open on November 21st';
+const registrationClosedMessage = 'Registration is closed right now.';
 
 /// User-facing text for a sign-up the server refused with an error (rather
 /// than an outcome), matched by the error code in [error]. Null when [error]
@@ -852,43 +852,6 @@ abstract interface class SummitRepository {
 /// What `remove_session_registration` did.
 enum SessionRemovalOutcome { removed, notRegistered, cannotRemoveSelf }
 
-/// One person an organizer removed from a session
-/// (`fetch_session_removals`).
-class SessionRemoval {
-  const SessionRemoval({
-    required this.userId,
-    required this.name,
-    required this.email,
-    this.participationType,
-    this.removedBy,
-    this.removedAt,
-  });
-
-  factory SessionRemoval.fromMap(Map<String, dynamic> m) => SessionRemoval(
-    userId: m['user_id'].toString(),
-    name: (m['full_name'] as String?) ?? '',
-    email: (m['email'] as String?) ?? '',
-    participationType: switch (m['participation_type']) {
-      'participant' => ParticipationType.participant,
-      'spectator' => ParticipationType.spectator,
-      'expert' => ParticipationType.expert,
-      _ => null,
-    },
-    removedBy: m['removed_by_name'] as String?,
-    removedAt: switch (m['removed_at']) {
-      final String t => DateTime.tryParse(t)?.toLocal(),
-      _ => null,
-    },
-  );
-
-  final String userId;
-  final String name;
-  final String email;
-  final ParticipationType? participationType;
-  final String? removedBy;
-  final DateTime? removedAt;
-}
-
 /// Attendance: per-session rosters (for session-assigned volunteers) and the
 /// summit-wide front-desk directory (for front-desk-capable volunteers). Every
 /// method is gated server-side.
@@ -904,19 +867,12 @@ abstract interface class AttendanceRepository {
   );
 
   /// Takes [userId] off [sessionId] (session_participant_removal.sql): deletes
-  /// their registration, blocks them from signing up for it again and sends
-  /// them a notice. Open to everyone who can see the roster.
+  /// their registration and sends them a notice. They can sign up again later.
+  /// Open to everyone who can see the roster.
   Future<SessionRemovalOutcome> removeFromSession(
     String sessionId,
     String userId,
   );
-
-  /// Lifts the block from [removeFromSession]; it doesn't re-register them.
-  Future<void> allowBackToSession(String sessionId, String userId);
-
-  /// Who was removed from [sessionId], newest first. Throws when the backend
-  /// doesn't have removals yet (the SQL not run), so the roster can hide them.
-  Future<List<SessionRemoval>> fetchSessionRemovals(String sessionId);
 
   /// All attendees + their arrival state, optionally filtered by [query].
   Future<List<Attendee>> fetchAttendeeDirectory([String query]);
@@ -1325,7 +1281,8 @@ String reportErrorMessage(Object error) {
     'name_required': 'Please add your name.',
     'description_required': 'Please describe the bug or your feedback.',
     'details_required': 'Please tell us what is wrong.',
-    'target_not_found': "This isn't in the app anymore, so it can't be "
+    'target_not_found':
+        "This isn't in the app anymore, so it can't be "
         'reported.',
     'own_content': "You can't report your own profile.",
     'too_long': 'That description is too long. Please shorten it.',
@@ -1507,8 +1464,8 @@ class AccountDeleteException implements Exception {
 /// (push_notifications.sql). One row per phone, moved to whoever signs in on it.
 abstract interface class DeviceTokensRepository {
   /// Saves [token] for the signed-in account. [platform] is `ios` or
-  /// `android`. Never throws.
-  Future<void> register(String token, String platform);
+  /// `android`. False when it wasn't saved, to try again later. Never throws.
+  Future<bool> register(String token, String platform);
 
   /// Removes [token] from the signed-in account, before signing out, so the
   /// next person on this phone doesn't get the last one's pushes. Never throws.

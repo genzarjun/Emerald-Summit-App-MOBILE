@@ -97,8 +97,10 @@ class _FrontDeskScannerScreenState extends State<FrontDeskScannerScreen> {
     } catch (_) {
       if (!mounted) return;
       HapticFeedback.vibrate();
-      // Let the same pass be retried.
-      _lastCode = null;
+      // Let the same pass be retried, but not on every camera frame.
+      Future.delayed(const Duration(seconds: 3), () {
+        if (mounted && _lastCode == raw) _lastCode = null;
+      });
       setState(() => _card = const _Problem("Couldn't check in",
           'Check your connection and scan again. If it keeps failing, you may '
               'not have front-desk access.'));

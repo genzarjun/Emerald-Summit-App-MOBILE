@@ -80,7 +80,9 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
     } catch (e) {
       if (!mounted || seq != _loadSeq || silent) return;
       setState(() {
-        _error = "Couldn't load attendees. You may not have front-desk access.";
+        _error =
+            "Couldn't load attendees. Check your connection and try again. If "
+            'it keeps failing, you may not have front-desk access.';
         _loading = false;
       });
     }
@@ -141,6 +143,67 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
     if (mounted) _sync();
   }
 
+  Widget _message(Widget child) => SliverFillRemaining(
+    hasScrollBody: false,
+    child: Center(
+      child: Padding(padding: const EdgeInsets.all(32), child: child),
+    ),
+  );
+
+  Widget _list(ThemeData theme) {
+    if (_loading) return _message(const CircularProgressIndicator());
+    if (_error != null) {
+      return _message(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: _load, child: const Text('Try again')),
+          ],
+        ),
+      );
+    }
+    if (_attendees.isEmpty) {
+      return _message(
+        Text(
+          'No matching attendees.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+    return SliverList.separated(
+      itemCount: _attendees.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, i) {
+        final a = _attendees[i];
+        return SwitchListTile(
+          value: a.present,
+          onChanged: (v) => _toggle(a, v),
+          title: Text(a.name.isEmpty ? a.email : a.name),
+          subtitle: Text(a.present ? 'Checked in' : 'Not arrived'),
+          secondary: CircleAvatar(
+            backgroundColor: a.present
+                ? theme.colorScheme.primaryContainer
+                : theme.colorScheme.surfaceContainerHighest,
+            child: Icon(
+              a.present ? Icons.how_to_reg : Icons.person_outline,
+              color: a.present
+                  ? theme.colorScheme.onPrimaryContainer
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -148,104 +211,54 @@ class _FrontDeskScreenState extends State<FrontDeskScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Front desk check-in')),
       body: SafeArea(
-        child: Column(
-          children: [
-            if (_stats != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: _StatsRow(stats: _stats!),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  onPressed: _openScanner,
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Scan QR passes'),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: TextField(
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  hintText: 'Search by name or email',
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: _onQueryChanged,
-              ),
-            ),
-            if (!_loading && _error == null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '$present checked in of ${_attendees.length} shown',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+        // The buttons and search scroll with the list, so names still show on
+        // a phone on its side with the keyboard up.
+        child: CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_stats != null) ...[
+                      _StatsRow(stats: _stats!),
+                      const SizedBox(height: 12),
+                    ],
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      onPressed: _openScanner,
+                      icon: const Icon(Icons.qr_code_scanner),
+                      label: const Text('Scan QR passes'),
                     ),
-                  ),
-                ),
-              ),
-            const Divider(height: 1),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _error != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
+                    const SizedBox(height: 12),
+                    TextField(
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'Search by name or email',
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: _onQueryChanged,
+                    ),
+                    if (!_loading && _error == null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                         child: Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium,
+                          '$present checked in of ${_attendees.length} shown',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    )
-                  : _attendees.isEmpty
-                  ? Center(
-                      child: Text(
-                        'No matching attendees.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    )
-                  : ListView.separated(
-                      itemCount: _attendees.length,
-                      itemBuilder: (context, i) {
-                        final a = _attendees[i];
-                        return SwitchListTile(
-                          value: a.present,
-                          onChanged: (v) => _toggle(a, v),
-                          title: Text(a.name.isEmpty ? a.email : a.name),
-                          subtitle: Text(
-                            a.present ? 'Checked in' : 'Not arrived',
-                          ),
-                          secondary: CircleAvatar(
-                            backgroundColor: a.present
-                                ? theme.colorScheme.primaryContainer
-                                : theme.colorScheme.surfaceContainerHighest,
-                            child: Icon(
-                              a.present
-                                  ? Icons.how_to_reg
-                                  : Icons.person_outline,
-                              color: a.present
-                                  ? theme.colorScheme.onPrimaryContainer
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        );
-                      },
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                    ),
+                  ],
+                ),
+              ),
             ),
+            const SliverToBoxAdapter(child: Divider(height: 1)),
+            _list(theme),
           ],
         ),
       ),

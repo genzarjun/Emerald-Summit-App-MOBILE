@@ -1635,6 +1635,11 @@ const _monthsLong = [
   'December',
 ];
 
+/// A day in full, like "Saturday, January 23, 2027".
+String formatDayLong(DateTime d) =>
+    '${_weekdaysLong[d.weekday - 1]}, ${_monthsLong[d.month - 1]} ${d.day}, '
+    '${d.year}';
+
 /// A bell note's stamp at [now]; see [AppNotification.timeAgo].
 String notificationStamp(DateTime? createdAt, DateTime now) {
   if (createdAt == null) return '';

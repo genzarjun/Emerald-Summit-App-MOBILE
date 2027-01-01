@@ -81,8 +81,8 @@ class HowTheSummitWorks extends StatelessWidget {
       ),
       (
         'Choose some tracks',
-        'Each discipline has its own tracks. A track is a session on one '
-            'topic. ${expert
+        'Each discipline has its own tracks, each on one topic. '
+            '${expert
                 ? "Pick the ones you'd like to serve in."
                 : joins
                 ? 'For each one you pick, choose how to join:'

@@ -114,7 +114,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       ),
                       ButtonSegment(
                         value: true,
-                        label: Text('Calendar'),
+                        label: Text('Summit Schedule'),
                         icon: Icon(Icons.calendar_view_day_outlined),
                       ),
                     ],
@@ -188,7 +188,6 @@ class _DisciplineListingState extends State<_DisciplineListing> {
 
     return Semantics(
       button: true,
-      label: d.name,
       child: GestureDetector(
         onTapDown: (_) {
           HapticFeedback.selectionClick();

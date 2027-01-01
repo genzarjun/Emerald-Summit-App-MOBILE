@@ -123,7 +123,7 @@ class BroadcastException implements Exception {
 
   factory BroadcastException.fromCode(String? code, {bool test = false}) =>
       BroadcastException(switch (code) {
-        'admins_only' || 'not_signed_in' => 'Only admins can send this.',
+        'admins_only' || 'not_signed_in' => 'Only organizers can send this.',
         'test_account' => "Test accounts can't send this. Use your own.",
         'push_off' => 'Push notifications are off for now.',
         'bad_subject' => 'The subject is missing or too long.',

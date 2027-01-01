@@ -5,6 +5,7 @@ import '../../app_state.dart';
 import '../../models/people.dart';
 import '../../models/user_profile.dart';
 import '../../widgets/sign_up_progress.dart';
+import '../edit_profile_screen.dart';
 
 /// The expert's step after the Guest Expert Policy: apply for BeAMentor
 /// clearance (a Dublin Unified requirement), then tick that it was
@@ -56,7 +57,13 @@ class _BeAMentorScreenState extends State<BeAMentorScreen> {
     });
     try {
       await appState.markBeamentorSubmitted();
-      // The auth gate moves on once the profile shows the tick.
+      // The auth gate moves on once the profile shows the tick. If it still
+      // doesn't (the re-read failed), they can press it again.
+      if (!mounted || !appState.needsBeamentor) return;
+      setState(() {
+        _busy = false;
+        _error = "Couldn't save that. Check your connection and try again.";
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -77,7 +84,18 @@ class _BeAMentorScreenState extends State<BeAMentorScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Expert'),
-        automaticallyImplyLeading: false,
+        // Back to their details, to fix one before applying.
+        leading: IconButton(
+          tooltip: 'Back to your details',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const EditProfileScreen(),
+                  ),
+                ),
+        ),
       ),
       body: SafeArea(
         child: Center(

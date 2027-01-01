@@ -271,7 +271,8 @@ class _TeamMemberFormState extends State<TeamMemberForm> {
           ),
         );
       }
-      navigator.pop(true);
+      // Closed while it saved: there is nothing of ours left to pop.
+      if (mounted) navigator.pop(true);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -312,7 +313,7 @@ class _TeamMemberFormState extends State<TeamMemberForm> {
       messenger.showSnackBar(
         SnackBar(content: Text('Removed ${old.name} from the Team.')),
       );
-      navigator.pop(true);
+      if (mounted) navigator.pop(true);
     } catch (_) {
       if (!mounted) return;
       setState(() {

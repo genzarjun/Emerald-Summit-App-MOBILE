@@ -12,6 +12,7 @@ import '../widgets/discipline_vibe.dart';
 import '../widgets/eighth_grade_badge.dart';
 import '../widgets/expert_card.dart';
 import '../widgets/team_card.dart';
+import '../widgets/summit_home_link.dart';
 import 'session_detail_screen.dart';
 import 'session_editor_screen.dart';
 
@@ -268,6 +269,16 @@ class _DisciplineScreenState extends State<DisciplineScreen>
             child: Text(d.name),
           ),
         ),
+        actions: [
+          // The name makes way for the discipline's once it is in the bar.
+          ValueListenableBuilder<bool>(
+            valueListenable: _titleShown,
+            builder: (context, shown, _) => SummitHomeLink(
+              vibe: _vibe,
+              named: !shown || MediaQuery.sizeOf(context).width >= 600,
+            ),
+          ),
+        ],
         flexibleSpace: ValueListenableBuilder<bool>(
           valueListenable: _titleShown,
           builder: (context, shown, _) => AnimatedContainer(

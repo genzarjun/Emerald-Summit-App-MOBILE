@@ -65,9 +65,6 @@ class _SessionRosterViewState extends State<SessionRosterView> {
   /// happens to their team.
   List<RosterEntry> _everyone = const [];
 
-  /// Who organizers removed, or null while `fetch_session_removals` fails
-  /// (session_participant_removal.sql not run), which hides Remove too.
-  List<SessionRemoval>? _removals;
   bool _busy = false;
 
   @override
@@ -84,23 +81,10 @@ class _SessionRosterViewState extends State<SessionRosterView> {
     try {
       final roster =
           await attendanceRepository.fetchSessionRoster(widget.session.id);
-      List<SessionRemoval>? removals;
-      try {
-        removals =
-            await attendanceRepository.fetchSessionRemovals(widget.session.id);
-      } catch (_) {
-        removals = null;
-      }
       if (!mounted) return;
       final types = widget.types;
       setState(() {
         _everyone = roster;
-        _removals = removals
-            ?.where((r) =>
-                types == null ||
-                r.participationType == null ||
-                types.contains(r.participationType))
-            .toList();
         _roster = types == null
             ? roster
             : roster.where((e) => types.contains(e.participationType)).toList();
@@ -155,8 +139,8 @@ class _SessionRosterViewState extends State<SessionRosterView> {
         title: Text('Remove $who?'),
         content: Text(
           'They\'ll be taken off "${widget.session.title}" and get a notice '
-          'saying an organizer removed them. They can\'t sign up for it '
-          'again unless someone allows them back.$teamNote',
+          'saying an organizer removed them. They can sign up again later if '
+          'they want to.$teamNote',
         ),
         actions: [
           TextButton(
@@ -197,62 +181,6 @@ class _SessionRosterViewState extends State<SessionRosterView> {
     if (!mounted) return;
     setState(() => _busy = false);
     await _load();
-  }
-
-  /// Lets a removed person sign up again.
-  Future<void> _allowBack(SessionRemoval r) async {
-    final who = r.name.isEmpty ? r.email : r.name;
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
-    try {
-      await attendanceRepository.allowBackToSession(
-          widget.session.id, r.userId);
-      messenger.showSnackBar(SnackBar(
-          content: Text('$who can sign up for this track again')));
-    } catch (_) {
-      messenger.showSnackBar(
-          SnackBar(content: Text("Couldn't allow $who back. Try again.")));
-    }
-    if (!mounted) return;
-    setState(() => _busy = false);
-    await _load();
-  }
-
-  /// The Removed list at the bottom of the roster.
-  List<Widget> _removedSection(ThemeData theme) {
-    final removals = _removals;
-    if (removals == null || removals.isEmpty) return const [];
-    return [
-      Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-        color: theme.colorScheme.surfaceContainer,
-        child: Row(
-          children: [
-            Icon(Icons.person_off_outlined,
-                size: 20, color: theme.colorScheme.error),
-            const SizedBox(width: 12),
-            Text('Removed', style: theme.textTheme.titleSmall),
-          ],
-        ),
-      ),
-      for (final r in removals)
-        ListTile(
-          title: Text(r.name.isEmpty ? r.email : r.name),
-          subtitle: Text([
-            ?r.participationType?.chipLabel,
-            if (r.removedBy != null) 'Removed by ${r.removedBy}',
-            if (r.removedAt != null)
-              MaterialLocalizations.of(context)
-                  .formatShortMonthDay(r.removedAt!),
-          ].join(' · ')),
-          trailing: OutlinedButton(
-            onPressed: _busy ? null : () => _allowBack(r),
-            child: const Text('Allow back'),
-          ),
-        ),
-    ];
   }
 
   /// Splits the roster into project groups (teams, then solo projects, by
@@ -395,7 +323,7 @@ class _SessionRosterViewState extends State<SessionRosterView> {
           ),
         const Divider(height: 1),
         Expanded(
-          child: _roster.isEmpty && (_removals?.isEmpty ?? true)
+          child: _roster.isEmpty
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(32),
@@ -416,7 +344,6 @@ class _SessionRosterViewState extends State<SessionRosterView> {
                           if (i > 0) const Divider(height: 1),
                           _entryTile(theme, _roster[i]),
                         ],
-                        ..._removedSection(theme),
                       ],
                     )
                   : ListView(
@@ -429,7 +356,6 @@ class _SessionRosterViewState extends State<SessionRosterView> {
                             _entryTile(theme, g.members[i]),
                           ],
                         ],
-                        ..._removedSection(theme),
                       ],
                     ),
         ),
@@ -465,7 +391,7 @@ class _SessionRosterViewState extends State<SessionRosterView> {
           // Latest copy, so the sheet reflects an attendance toggle.
           entry: _roster.firstWhere((r) => r.userId == e.userId,
               orElse: () => e),
-          onRemove: _removals == null || _busy ? null : () => _remove(e)),
+          onRemove: _busy ? null : () => _remove(e)),
     );
   }
 }
@@ -509,7 +435,12 @@ class _RosterGroup {
   }
 
   factory _RosterGroup.solo(RosterEntry e) => _RosterGroup(
-        title: (e.projectName ?? '').isEmpty ? 'Untitled project' : e.projectName!,
+        // Solo work has no name where the track doesn't ask for one.
+        title: (e.projectName ?? '').isNotEmpty
+            ? e.projectName!
+            : e.name.isNotEmpty
+            ? e.name
+            : e.email,
         icon: Icons.person_outline,
         members: [e],
         detail: 'Solo',

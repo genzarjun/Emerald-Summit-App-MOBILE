@@ -156,7 +156,8 @@ class PushService {
   Future<void> _save(String token) async {
     final user = authService.currentUser?.id;
     if (!_signedIn || (token == _savedToken && user == _savedFor)) return;
-    await deviceTokensRepository.register(token, _platform);
+    // Not saved (offline): the next time the app comes back tries again.
+    if (!await deviceTokensRepository.register(token, _platform)) return;
     _savedToken = token;
     _savedFor = user;
   }
@@ -183,11 +184,9 @@ class PushService {
   /// the bell's list, which opens the session or post from there.
   void _onTap(RemoteMessage m) {
     if (!_signedIn) return;
-    if (m.data['kind'] == 'announcement') {
-      rootTab.value = kNewsTabIndex;
-      return;
-    }
-    final open = openNotifications;
+    final open = m.data['kind'] == 'announcement'
+        ? openNews
+        : openNotifications;
     if (open == null) {
       _pendingTap = m;
       return;
