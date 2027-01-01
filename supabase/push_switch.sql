@@ -34,6 +34,10 @@ declare
   v_rows    jsonb := '[]';
   -- The rolling admin notice that pushes at most once per admin per 30 minutes.
   v_limited constant text := 'Problem with the Google Sheet';
+  -- Notes about a teammate at an exhibit: up to 6 pushes per person in 10
+  -- minutes. Adding and removing a track over and over makes a new one each
+  -- time, and the bell always has the latest.
+  v_away    constant text[] := array['A teammate will be away', 'A teammate is free again'];
 begin
   select * into cfg from private.push_config where id;
   -- With pushes paused nobody is in push_audience(), so v_rows stays empty.
@@ -51,7 +55,12 @@ begin
      and not (n.kind = 'notice' and n.title = v_limited and exists (
            select 1 from private.push_cooldowns c
             where c.user_id = n.user_id and c.key = n.title
-              and c.sent_at > now() - interval '30 minutes'));
+              and c.sent_at > now() - interval '30 minutes'))
+     and not (n.title = any (v_away) and (
+           select count(*) from public.notification_log l
+            where l.user_id = n.user_id and l.channel = 'push'
+              and l.status <> 'skipped' and l.title = any (v_away)
+              and l.at > now() - interval '10 minutes') >= 6);
 
   begin
     perform private.log_pushes(

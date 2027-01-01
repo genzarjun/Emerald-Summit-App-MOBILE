@@ -474,7 +474,7 @@ begin
     'is_owner', v_team.owner_id = auth.uid(),
     'max_team_size', v_max,
     'members', coalesce((
-      select jsonb_agg(coalesce(nullif(p.full_name, ''), p.email)
+      select jsonb_agg(coalesce(nullif(btrim(p.full_name), ''), 'A teammate')
                        order by r.created_at, r.user_id)
         from public.registrations r
         join public.profiles p on p.id = r.user_id
@@ -482,7 +482,7 @@ begin
     'member_details', coalesce((
       select jsonb_agg(jsonb_build_object(
                          'id', r.user_id,
-                         'name', coalesce(nullif(p.full_name, ''), p.email),
+                         'name', coalesce(nullif(btrim(p.full_name), ''), 'A teammate'),
                          'is_owner', r.user_id = v_team.owner_id)
                        order by r.created_at, r.user_id)
         from public.registrations r

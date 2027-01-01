@@ -20,7 +20,8 @@ language sql stable security definer set search_path = public as $$
     'profile', (
       select (to_jsonb(p) - 'details')
              || jsonb_build_object('details', coalesce(p.details, '{}'::jsonb)
-                    - array['phone', 'student_id', 'school', 'grade', 'emergency_contact', 'emergency_phone'])
+                    - array['phone', 'student_id', 'school', 'grade', 'emergency_contact', 'emergency_phone',
+                            'parent_name', 'parent_phone', 'parent_email'])
         from public.profiles p where p.id = p_user),
     'registrations', coalesce((
       select jsonb_agg(

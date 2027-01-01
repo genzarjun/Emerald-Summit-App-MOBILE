@@ -1861,7 +1861,9 @@ test/widget_test.dart       Widget tests
     (joined / left / removed on `registrations`, new owner on `teams`). A trigger
     deletes a team when its last registration leaves, and — as a backstop for
     account deletion — promotes the earliest-joined member if the owner
-    vanishes without a hand-off.
+    vanishes without a hand-off. A wrong code counts the same in `find_team`,
+    `register_for_session` and `update_my_registration`: after 10 in 15 minutes
+    they say to wait (`too_many_tries`; the last two from SUPABASE.md step 103).
     [teams_setup.sql](supabase/teams_setup.sql),
     [teams_ownership_setup.sql](supabase/teams_ownership_setup.sql),
     [team_size_limits.sql](supabase/team_size_limits.sql),
@@ -3368,7 +3370,10 @@ has it too since Nov 14, 2026; see below.
   - **Backend: live.** `supabase/delete_my_account.sql` (the
     website keeps a copy in `scripts/`). It deletes only the caller's
     `auth.users` row; the foreign keys decide what goes with it, and any
-    reference with no `ON DELETE` rule makes the whole delete fail.
+    reference with no `ON DELETE` rule makes the whole delete fail. So does a
+    trigger that writes the person's id while they are being deleted: until
+    SUPABASE.md step 103 is run, someone on a team with others gets "Couldn't
+    delete your account", because the notice to their teammates named them.
   - The App Store and Google Play both require apps that create accounts to
     let people delete them.
   - **Future programs checkbox** (Dec 26, 2026; EAF approved the wording. Live

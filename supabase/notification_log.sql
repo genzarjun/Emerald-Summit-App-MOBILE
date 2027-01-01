@@ -158,7 +158,7 @@ as $$
                 then 'No phone signed in to the app'
               when p.notifications_enabled is false
                 then 'Push notifications are off in their Profile'
-              else 'At most one push every 30 minutes for this notice'
+              else 'This notice has a limit on how often it pushes'
          end,
          l.user_id, l.announcement_id, l.source, l.source_id
     from public.notification_log l

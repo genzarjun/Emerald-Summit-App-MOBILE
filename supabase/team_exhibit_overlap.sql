@@ -516,10 +516,19 @@ begin
           and v_sess.ask_project_name then
       return jsonb_build_object('outcome', 'project_name_required');
     elsif v_pmode = 'join' then
+      -- Ten wrong codes in 15 minutes and they wait, as in find_team. Raised,
+      -- not returned: an app that doesn't know an outcome reads it as done.
+      if (select count(*) from private.team_code_misses
+           where user_id = v_uid
+             and missed_at > now() - interval '15 minutes') >= 10 then
+        raise exception 'too_many_tries'
+          using hint = 'That''s a lot of codes that didn''t match. Wait 15 minutes and try again.';
+      end if;
       select * into v_team from public.teams
        where code = public.normalize_team_code(p_team_code)
        for update;
       if not found then
+        insert into private.team_code_misses (user_id) values (v_uid);
         return jsonb_build_object('outcome', 'team_not_found');
       elsif v_team.session_id <> p_session_id then
         return jsonb_build_object('outcome', 'team_wrong_session');
@@ -723,10 +732,19 @@ begin
         return jsonb_build_object('outcome', 'project_name_required');
       end if;
     when 'join' then
+      -- Ten wrong codes in 15 minutes and they wait, as in find_team. Raised,
+      -- not returned: an app that doesn't know an outcome reads it as done.
+      if (select count(*) from private.team_code_misses
+           where user_id = v_uid
+             and missed_at > now() - interval '15 minutes') >= 10 then
+        raise exception 'too_many_tries'
+          using hint = 'That''s a lot of codes that didn''t match. Wait 15 minutes and try again.';
+      end if;
       select * into v_team from public.teams
        where code = public.normalize_team_code(p_team_code)
        for update;
       if not found then
+        insert into private.team_code_misses (user_id) values (v_uid);
         return jsonb_build_object('outcome', 'team_not_found');
       elsif v_team.session_id <> p_session_id then
         return jsonb_build_object('outcome', 'team_wrong_session');
@@ -907,7 +925,8 @@ begin
   if not found then
     return null;
   end if;
-  select coalesce(nullif(full_name, ''), email) into v_name
+  -- Never their email: teammates only ever see names.
+  select nullif(btrim(full_name), '') into v_name
     from public.profiles where id = old.user_id;
   v_name := coalesce(v_name, 'A teammate');
   -- They left on their own (or their account was deleted) vs. were removed.
@@ -929,11 +948,11 @@ begin
          || case when v_gap is null then '' else format(
               ' Nobody left on your team will be at your exhibit from %s, so '
               || 'someone needs to change plans.', v_gap) end,
-         -- created_by is only ever the acting user (null for e.g. an account
-         -- deletion): it references auth.users, so naming a user who's being
-         -- deleted would block the deletion.
+         -- created_by is the acting user, or null once their account is gone: it
+         -- references auth.users, so naming someone who is deleting their own
+         -- account would block the deletion.
          'Emerald Summit', 'Personal', false, v_sess.discipline_id,
-         v_actor, r.user_id
+         (select u.id from auth.users u where u.id = v_actor), r.user_id
     from public.registrations r
    where r.team_id = old.team_id
      and r.user_id <> old.user_id
@@ -1076,5 +1095,8 @@ AS $function$
      and not private.exhibit_overlap_ok(pe.user_id, p_session_id, s2.id)
    order by pe.user_id, public.schedule_time(s2.start_time), s2.id;
 $function$;
+
+-- The resolver is for the dashboard only (schedule_conflict_resolver.sql).
+revoke all on function public.resolve_schedule_conflicts(boolean) from public, anon, authenticated;
 
 commit;

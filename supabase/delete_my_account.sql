@@ -73,6 +73,11 @@ begin
      and not exists (select 1 from public.test_accounts t
                       where lower(btrim(t.email)) = lower(btrim(u.email)));
 
+  -- Two send records have no foreign key to the account, so they are cleared
+  -- here.
+  delete from public.broadcast_emails where user_id = uid;
+  delete from public.one_time_emails where user_id = uid;
+
   delete from auth.users where id = uid;
 end;
 $$;

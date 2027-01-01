@@ -134,7 +134,8 @@ language sql stable security definer set search_path = public as $$
     'profile', (
       select (to_jsonb(p) - 'details')
              || jsonb_build_object('details', coalesce(p.details, '{}'::jsonb)
-                    - array['phone', 'student_id', 'school', 'grade', 'emergency_contact', 'emergency_phone'])
+                    - array['phone', 'student_id', 'school', 'grade', 'emergency_contact', 'emergency_phone',
+                            'parent_name', 'parent_phone', 'parent_email'])
         from public.profiles p where p.id = p_user),
     'registrations', coalesce((
       select jsonb_agg(
@@ -197,8 +198,10 @@ revoke all on function private.bug_report_snapshot(uuid) from public, anon, auth
 -- (2026-11-14) lose them too. Does nothing on a re-run.
 update public.bug_reports
    set snapshot = jsonb_set(snapshot, '{profile,details}',
-         (snapshot #> '{profile,details}') - array['school', 'grade', 'emergency_contact', 'emergency_phone'])
- where snapshot #> '{profile,details}' ?| array['school', 'grade', 'emergency_contact', 'emergency_phone'];
+         (snapshot #> '{profile,details}') - array['school', 'grade', 'emergency_contact', 'emergency_phone',
+                            'parent_name', 'parent_phone', 'parent_email'])
+ where snapshot #> '{profile,details}' ?| array['school', 'grade', 'emergency_contact', 'emergency_phone',
+                            'parent_name', 'parent_phone', 'parent_email'];
 
 -- 4. Sending a report --------------------------------------------------------------
 create or replace function public.submit_bug_report(

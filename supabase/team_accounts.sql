@@ -82,8 +82,8 @@ create or replace function private.team_photo_ok(p_url text, p_folder text)
 returns boolean language sql immutable as $$
   select p_url is null
       or p_url ~ '^/team/[A-Za-z0-9._-]+$'
-      or (p_folder is null and p_url like '%/storage/v1/object/public/team_photos/%')
-      or (p_folder is not null and p_url like '%/storage/v1/object/public/team_photos/' || p_folder || '/%');
+      or (p_folder is null and starts_with(p_url, 'https://dgrskmykbkvphnaasfzl.supabase.co/storage/v1/object/public/team_photos/'))
+      or (p_folder is not null and starts_with(p_url, 'https://dgrskmykbkvphnaasfzl.supabase.co/storage/v1/object/public/team_photos/' || p_folder || '/'));
 $$;
 
 -- 4. The public list (Team page, discipline Team tabs) ----------------------------

@@ -212,8 +212,9 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     leaves (solo, switching teams, or unregistering); *"X was removed from your
     team"* to the other members when the owner removes someone; and *"You're
     now the owner"* to whoever takes over a team. Silent while a session is
-    being deleted or when the last member leaves. Notices set `created_by` only
-    to the acting user, so account deletions are never blocked. Safe to re-run.
+    being deleted or when the last member leaves. Notices set `created_by`
+    to the acting user, or null once that account is gone (step 103), so account
+    deletions are never blocked. Safe to re-run.
 34. `supabase/session_delete_admin_only.sql` — splits the sessions write
     policy so **only admins can delete sessions**; session-editing volunteers
     keep insert + update. Safe to re-run.
@@ -978,6 +979,18 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     2026, after a trial there in an undone transaction: signed-out and
     signed-in reads work, their changes and deletes are refused, and so are a
     one-digit hour and an end before its start.)*
+103. `supabase/checkup_fixes.sql`: **fixes from the Dec 31, 2026 checkup.**
+    Someone on a team with others can delete their account again (the notices
+    to their teammates stopped it), deleting also clears their send records, a
+    teammate with no name shows as "A teammate", joining with a code stops after
+    10 wrong ones in 15 minutes, exhibit notes push at most 6 times in 10
+    minutes, and a Team photo has to be one of ours. Replaces 12 live functions
+    and edits no rows. Needs steps 98 to 101. Paste the whole file into the SQL
+    editor and run it; the query at its end checks it. Works with every version
+    of the app and the website. Safe to re-run. *(**Not run on the live database
+    yet.** Tested Dec 31, 2026 in a local Postgres made from the live tables,
+    functions and triggers: 21 checks, run twice, plus deleting an account as a
+    team member, an owner, the last one on a team, solo and as a volunteer.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',

@@ -97,7 +97,7 @@ begin
      where r.user_id = v_user and r.session_id = v_uuid;
     if found then
       if p_person is not null then
-        select coalesce(nullif(btrim(p.full_name), ''), p.email) into v_name
+        select coalesce(nullif(btrim(p.full_name), ''), 'A teammate') into v_name
           from public.registrations r
           join public.profiles p on p.id = r.user_id
          where r.team_id = v_team.id and r.user_id = p_person;
@@ -112,7 +112,7 @@ begin
           'members', (
             select jsonb_agg(jsonb_build_object(
                      'id', r.user_id,
-                     'name', coalesce(nullif(btrim(p.full_name), ''), p.email),
+                     'name', coalesce(nullif(btrim(p.full_name), ''), 'A teammate'),
                      'is_owner', r.user_id = v_team.owner_id)
                      order by r.created_at, r.user_id)
               from public.registrations r

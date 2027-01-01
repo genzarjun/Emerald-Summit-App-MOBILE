@@ -37,7 +37,8 @@ begin
   if not found then
     return null;
   end if;
-  select coalesce(nullif(full_name, ''), email) into v_name
+  -- Never their email: teammates only ever see names.
+  select nullif(btrim(full_name), '') into v_name
     from public.profiles where id = old.user_id;
   v_name := coalesce(v_name, 'A teammate');
   -- They left on their own (or their account was deleted) vs. were removed.
@@ -53,11 +54,11 @@ begin
            else format('%s was removed from your team "%s" for "%s".',
                        v_name, v_team.project_name, v_sess.title)
          end,
-         -- created_by is only ever the acting user (null for e.g. an account
-         -- deletion): it references auth.users, so naming a user who's being
-         -- deleted would block the deletion.
+         -- created_by is the acting user, or null once their account is gone: it
+         -- references auth.users, so naming someone who is deleting their own
+         -- account would block the deletion.
          'Emerald Summit', 'Personal', false, v_sess.discipline_id,
-         v_actor, r.user_id
+         (select u.id from auth.users u where u.id = v_actor), r.user_id
     from public.registrations r
    where r.team_id = old.team_id
      and r.user_id <> old.user_id
@@ -95,7 +96,8 @@ begin
            || 'can remove members or hand the team over.',
            new.project_name, v_sess.title),
     'Emerald Summit', 'Personal', false, v_sess.discipline_id,
-    auth.uid(), new.owner_id);
+    -- Null once the previous owner's account is gone (they deleted it).
+    (select u.id from auth.users u where u.id = auth.uid()), new.owner_id);
   return null;
 end;
 $$;

@@ -100,7 +100,8 @@ begin
   end if;
   select * into v_team from public.teams where id = new.team_id;
   select * into v_sess from public.sessions where id = new.session_id;
-  select coalesce(nullif(full_name, ''), email, 'Someone') into v_joiner
+  -- Never their email: teammates only ever see names.
+  select nullif(btrim(full_name), '') into v_joiner
     from public.profiles where id = new.user_id;
 
   insert into public.announcements

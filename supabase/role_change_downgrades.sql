@@ -67,7 +67,7 @@ begin
       select * into v_team from public.teams where id = r.team_id;
       if v_team.owner_id = p_user then
         -- Same pick as cleanup_empty_team: the teammate who joined first.
-        select coalesce(nullif(p.full_name, ''), p.email) into v_next
+        select coalesce(nullif(btrim(p.full_name), ''), 'A teammate') into v_next
           from public.registrations o
           join public.profiles p on p.id = o.user_id
          where o.team_id = r.team_id and o.user_id <> p_user
