@@ -6,18 +6,25 @@ import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../backend/service_locator.dart';
+import '../models/keynote.dart';
 import '../models/models.dart';
 import '../models/people.dart';
 import '../theme.dart';
 import '../widgets/expert_card.dart';
 import '../widgets/home_about_sections.dart';
+import '../widgets/story_cards.dart';
 import '../widgets/summit_logo.dart';
 import '../widgets/team_card.dart';
+import 'web_story_screen.dart';
+
+/// The Summit's date, from the backend once it has loaded.
+String get _date =>
+    formatDayLong(appState.summitStatus.date ?? DateTime(2027, 1, 23));
 
 /// The Summit '27 date line, as the website shows it. The hours come from the
 /// day's shared times, and are left out until those load.
 String get summit27DateLine => [
-  'Saturday, January 23, 2027',
+  _date,
   ?summitHours(appState.dayBlocks),
   'Emerald High School, Dublin, CA',
 ].join(' · ');
@@ -52,7 +59,8 @@ void openSummit27(BuildContext context, {int tab = 0}) {
 }
 
 /// Home's Summit '27 section (the bottom bar is full): a header that opens
-/// the Keynote, and a tile for each of its four parts.
+/// the page, a tile for each of its four parts, and EAF over the years. The
+/// Keynote tile goes straight to the speaker's page.
 class Summit27Card extends StatelessWidget {
   const Summit27Card({super.key});
 
@@ -79,43 +87,49 @@ class Summit27Card extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => openSummit27(context),
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Row(
-                    children: [
-                      const SummitLogo(size: 48),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Semantics(
-                              header: true,
-                              child: const Text(
-                                "Summit '27",
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
+              Semantics(
+                button: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => openSummit27(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      children: [
+                        const SummitLogo(size: 48),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: const Text(
+                                  "Summit '27",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Saturday, January 23, 2027 · Emerald High',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: .8),
-                                fontSize: 13,
+                              const SizedBox(height: 2),
+                              ListenableBuilder(
+                                listenable: appState,
+                                builder: (context, _) => Text(
+                                  '$_date · Emerald High',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: .8),
+                                    fontSize: 13,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const Icon(Icons.chevron_right, color: Colors.white),
-                    ],
+                        const Icon(Icons.chevron_right, color: Colors.white),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -128,12 +142,20 @@ class Summit27Card extends StatelessWidget {
                     children: [
                       for (var col = 0; col < 2; col++) ...[
                         if (col > 0) const SizedBox(width: 10),
-                        Expanded(child: _PartTile(index: row * 2 + col)),
+                        Expanded(
+                          child: ListenableBuilder(
+                            listenable: appState,
+                            builder: (context, _) =>
+                                _PartTile(index: row * 2 + col),
+                          ),
+                        ),
                       ],
                     ],
                   ),
                 ),
               ],
+              const SizedBox(height: 10),
+              const YearsTile(),
             ],
           ),
         ),
@@ -150,36 +172,44 @@ class _PartTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, title, line) = Summit27Card._parts[index];
-    return Material(
-      color: Colors.white.withValues(alpha: .1),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
+    // Once there is a speaker, the Keynote tile says who and opens their page.
+    final keynote = index == 0 ? Keynote.of(appState.dayBlocks) : null;
+    return Semantics(
+      button: true,
+      child: Material(
+        color: Colors.white.withValues(alpha: .1),
         borderRadius: BorderRadius.circular(14),
-        onTap: () => openSummit27(context, tab: index),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: Colors.white, size: 22),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          // The page tells one speaker's story, so it opens only for them.
+          onTap: () => keynote?.known ?? false
+              ? openWebStory(context, WebStory.keynote, from: context)
+              : openSummit27(context, tab: index),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: Colors.white, size: 22),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                line,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: .75),
-                  fontSize: 12,
+                const SizedBox(height: 2),
+                Text(
+                  keynote?.speaker ?? line,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .75),
+                    fontSize: 12,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -214,6 +244,10 @@ class _Summit27ScreenState extends State<Summit27Screen>
     value: widget.intro ? 0 : 1,
   );
   final _logoKey = GlobalKey();
+
+  /// Keeps the page as it is when the intro around it goes, so nothing on it
+  /// starts again.
+  final _pageKey = GlobalKey();
   Rect? _logoTarget;
   bool _landed = false;
 
@@ -305,6 +339,21 @@ class _Summit27ScreenState extends State<Summit27Screen>
     );
   }
 
+  /// The line under a tab's name, as on the website.
+  Widget _lead(String text) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Text(
+        text,
+        style: theme.textTheme.bodyLarge?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          height: 1.45,
+        ),
+      ),
+    );
+  }
+
   Widget _teamTab() {
     final theme = Theme.of(context);
     final accent = theme.colorScheme.primary;
@@ -322,6 +371,7 @@ class _Summit27ScreenState extends State<Summit27Screen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _lead('Meet the students and organizers behind Emerald Summit ’27.'),
         for (final (section, members) in sections) ...[
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 10),
@@ -339,13 +389,44 @@ class _Summit27ScreenState extends State<Summit27Screen>
   }
 
   Widget _tabBody() => switch (_tab) {
-    0 => _comingSoon("This year's keynote speaker will be announced soon."),
+    0 => ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) {
+        final keynote = Keynote.of(appState.dayBlocks);
+        if (keynote == null) {
+          return _comingSoon(
+            "This year's keynote speaker will be announced soon.",
+          );
+        }
+        // The card's own entrance waits for the intro to clear.
+        return AnimatedBuilder(
+          animation: _intro,
+          builder: (context, _) => KeynoteCard(
+            keynote: keynote,
+            dateLabel: _date,
+            play: _intro.value >= .74,
+          ),
+        );
+      },
+    ),
     1 => const SponsorsSection(showTitle: false),
-    2 => ExpertList(
-      experts: _experts,
-      accent: Theme.of(context).colorScheme.primary,
-      error: _expertsError,
-      emptyText: 'Expert profiles coming soon, stay tuned!',
+    2 => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _lead(
+          'Industry professionals, educators and mentors give their time to '
+          'work with students in the tracks. Meet the experts at Emerald '
+          'Summit ’27.',
+        ),
+        ExpertList(
+          experts: _experts,
+          accent: Theme.of(context).colorScheme.primary,
+          error: _expertsError,
+          emptyText:
+              'Our experts will show up here as they sign up for tracks. '
+              'Check back soon.',
+        ),
+      ],
     ),
     _ => _teamTab(),
   };
@@ -354,6 +435,7 @@ class _Summit27ScreenState extends State<Summit27Screen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final page = Scaffold(
+      key: _pageKey,
       appBar: AppBar(),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -504,7 +586,9 @@ class _Summit27ScreenState extends State<Summit27Screen>
                 rect: logo,
                 child: Opacity(
                   opacity: _logoTarget == null ? rise * (1 - fly) : rise,
-                  child: SummitLogo(size: logo.width),
+                  // Scaled, not resized: a new size each frame would load the
+                  // picture again and leave the circle blank.
+                  child: const FittedBox(child: SummitLogo(size: 120)),
                 ),
               ),
             ],

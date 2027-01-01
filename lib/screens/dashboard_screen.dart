@@ -3,13 +3,16 @@ import 'dart:math';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../data/sample_data.dart';
 import '../models/models.dart';
+import '../models/pacific_time.dart';
 import '../theme.dart';
 import '../widgets/account_banners.dart';
+import '../widgets/archie_says.dart';
 import '../widgets/home_day.dart';
 import 'summit27_screen.dart';
 import '../widgets/home_about_sections.dart';
@@ -32,7 +35,7 @@ class DashboardScreen extends StatelessWidget {
     // same pattern in profile_screen.dart), so a schedule/catalog/announcement
     // change repaints it. A single outer ListenableBuilder with const children
     // wouldn't — Flutter skips rebuilding identical const widgets.
-    return Scaffold(
+    final body = Scaffold(
       body: RefreshIndicator(
         onRefresh: () async {
           await appState.loadCatalog();
@@ -45,7 +48,10 @@ class DashboardScreen extends StatelessWidget {
             bottom: MediaQuery.paddingOf(context).bottom,
           ),
           children: const [
-            _Header(),
+            AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle.light,
+              child: _Header(),
+            ),
             SizedBox(height: 16),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
@@ -56,7 +62,10 @@ class DashboardScreen extends StatelessWidget {
             SizedBox(height: 20),
             YourDayCard(),
             SizedBox(height: 24),
-            Summit27Card(),
+            AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle.light,
+              child: Summit27Card(),
+            ),
             SizedBox(height: 28),
             DisciplinesRow(),
             SizedBox(height: 24),
@@ -73,6 +82,12 @@ class DashboardScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+    // No app bar here to set the clock's color. The dark parts set it to
+    // white as they pass under it.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: statusBarOver(Theme.of(context)),
+      child: body,
     );
   }
 }
@@ -250,11 +265,7 @@ class _SummitCountdownState extends State<_SummitCountdown> {
       for (final s in appState.allSessions) s.startMinutes,
     ].where((m) => m >= 6 * 60);
     final first = starts.isEmpty ? 8 * 60 : starts.reduce(min);
-    return DateTime(
-      date.year,
-      date.month,
-      date.day,
-    ).add(Duration(minutes: first));
+    return pacificMoment(date, first);
   }
 
   @override
@@ -278,7 +289,7 @@ class _SummitCountdownState extends State<_SummitCountdown> {
           child: Semantics(
             label:
                 '$days days, $hours hours, $minutes minutes until the '
-                'summit',
+                'Summit',
             excludeSemantics: true,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -895,7 +906,7 @@ class _LinksCard extends StatelessWidget {
     (
       icon: Icons.camera_alt,
       label: 'Instagram',
-      url: 'https://www.instagram.com/emeraldsummit27?stkn=MzRlODBiNWFlZA==',
+      url: 'https://www.instagram.com/emeraldsummit27',
     ),
     (
       icon: Icons.mail_outline,
