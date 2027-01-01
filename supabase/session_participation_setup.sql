@@ -283,7 +283,7 @@ begin
       format('An admin/volunteer changed the session timing of "%s", and now '
              || 'that overlaps with "%s" session. Please adjust your schedule '
              || 'accordingly.', v_sess.title, r.other_title),
-      'Summit Admin', 'Personal', false,
+      'Summit Organizer', 'Personal', false,
       v_sess.discipline_id, auth.uid(), r.user_id);
     v_count := v_count + 1;
   end loop;

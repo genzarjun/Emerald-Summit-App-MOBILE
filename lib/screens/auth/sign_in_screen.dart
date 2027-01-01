@@ -283,7 +283,7 @@ class _SignInScreenState extends State<SignInScreen> {
     ),
     const SizedBox(height: 8),
     Text(
-      'New or coming back?\nPick one and you’re in.',
+      'Sign in or create an account.',
       textAlign: TextAlign.center,
       style: theme.textTheme.bodyLarge?.copyWith(
         color: theme.colorScheme.onSurfaceVariant,

@@ -149,8 +149,8 @@ class HowTheSummitWorks extends StatelessWidget {
                           theme,
                           Icons.person_outline,
                           'Participate',
-                          'Take part in the activity, present your project, '
-                              'and engage.',
+                          'Take part in the activity and present your '
+                              'project.',
                         ),
                         _join(
                           theme,

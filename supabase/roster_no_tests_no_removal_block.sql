@@ -83,7 +83,7 @@ begin
     (title, body, author, audience, pinned, discipline_id, created_by,
      target_user_id)
   values (
-    'Removed from a session',
+    'Removed from a track',
     format('An organizer removed you from "%s", so it''s no longer on your '
            || 'schedule. If you think this was a mistake, contact the Summit '
            || 'team.', v_sess.title),

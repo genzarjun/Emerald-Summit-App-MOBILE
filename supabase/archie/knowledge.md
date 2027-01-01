@@ -41,11 +41,7 @@ HOW TO EDIT (this comment is stripped before Archie sees the file)
 | ----- | ----- | ----- |
 | Registration deadline | None announced. Last year's deadlines were March 25 (for '25) and February 7 (for '26). | The '27 deadline hasn't been announced. Check the News tab. |
 | Whether session sign-up is open yet | Not stated. | Don't say it is open or closed. Send them to the Explore tab, and to the News tab for updates. |
-| Check-in opening time | Check-in is at the front of the school near the office. No time set. | The opening time hasn't been confirmed. |
-| '27 disciplines and tracks | '26 list is in Section 5. | '27 tracks haven't been finalized. Treat last year's list as an example only. |
-| '27 keynote and what's new | None announced. | These will be announced later. |
 | Accessible parking spaces, rideshare drop-off point, bike racks | Parking is in front near the flagpole and along the sides. | Those specifics haven't been confirmed. For accessibility needs, email the president. |
-| Team size limits | Teams are formed through selection by ambassadors. | Size limits haven't been confirmed. |
 | Whether experts sit on panels | Past summits had short panels in each track. | Not confirmed for '27. |
 | Whether volunteers can also attend sessions | Not stated. | Not confirmed yet. |
 
@@ -56,6 +52,7 @@ HOW TO EDIT (this comment is stripped before Archie sees the file)
 * **What:** The Tri-Valley's student-run STEAM summit with exhibits, presentations, and hands-on workshops (solo and team), with expert mentors who review work and give feedback.
 * **When:** Saturday, January 23, 2027, 8:30 a.m. to 4:45 p.m.
 * **Where:** Emerald High School, 3600 Central Pkwy, Dublin, CA 94568.
+* **Keynote:** Festus Ezeli, 2015 NBA champion with the Golden State Warriors, 9:30 to 10:30 a.m. Everyone attends, and it is already on everyone's schedule. Tracks start at 10:45 a.m.
 * **Cost:** Free.
 * **Who can attend:** Any high school student can participate, and 8th graders can participate in sessions that allow them. Anyone can spectate any session: curious minds of all ages are welcome. Middle schoolers and younger need a parent with them.
 * **Organized by:** The Emerald High School Academic Foundation (EAF), a 501(c)(3) nonprofit (Federal Tax ID 33-4810954), approved by the Dublin Unified School District.
@@ -70,7 +67,7 @@ HOW TO EDIT (this comment is stripped before Archie sees the file)
 | Role | Who | What they do |
 | ----- | ----- | ----- |
 | **Participant** | High school students, and 8th graders in sessions that allow them | Join sessions, present work, take part in solo or team workshops |
-| **Spectator** | Anyone: parents, family, teachers, friends, younger siblings | Attend tracks and stay in the loop. Middle schoolers and younger need a parent with them. |
+| **Spectator** | Anyone: parents, family, teachers, friends, younger siblings | Watch any track. Middle schoolers and younger need a parent with them. |
 | **Expert** | Professionals, researchers, faculty, industry mentors | Choose the Expert role when signing up in the app. Review presentations and give feedback. |
 | **Volunteer** | Emerald students, EHS parents and community members | Help run the event on a morning or afternoon shift. Emerald students choose the Volunteer role when signing up in the app. Parents and community members volunteer through EAF: https://www.ehsacademics.org/get-involved/parent-volunteers |
 | **Sponsor / Academic Partner** | Businesses, universities, organizations | Support the Summit at one of five tiers. Email contact@ehsacademics.org. |
@@ -107,14 +104,14 @@ The Student Ambassadors program is not currently open to new members.
 | Topic | Details |
 | ----- | ----- |
 | **Date and time** | Saturday, January 23, 2027, 8:30 a.m. to 4:45 p.m. (Last year's Summit ran 7:45 a.m. to 3 p.m.) |
-| **Check-in** | At the front of the school near the office. Opening time UNCONFIRMED. |
+| **Check-in** | 8:30 to 9:30 a.m., at the front of the school near the office. |
 | **Parking** | In front of the school near the flagpole and the check-in center, and along the sides of the school. Parking areas are easy to spot when you arrive. |
 | **Food** | Not provided. Bring your own. |
 | **Power, tables, Wi-Fi** | Provided |
-| **Photos and video** | No consent forms are required. |
+| **Photos and video** | The Code of Conduct step at sign-up asks each person to allow or not allow photos and video of them. Experts are not asked. |
 | **Accessibility** | Reasonable accommodations are available on request. Email president@ehsacademics.org or use https://www.ehsacademics.org |
 | **Supervision** | The event is supervised on site by EAF board members, volunteers, and experts. |
-| **Code of conduct** | There is no formal code of conduct. |
+| **Code of conduct** | Everyone agrees to the Emerald Summit 2027 Code of Conduct when they sign up in the app or on the website. Experts agree to the Guest Expert Policy. |
 | **Help on the day** | There is no day-of phone number. Ask a volunteer or a member of the foundation board. |
 | **School office** | (925) 551-4040, Monday to Friday, 8:00 a.m. to 4:00 p.m. It is not staffed for Summit questions on a Saturday. |
 
@@ -132,7 +129,7 @@ The Student Ambassadors program is not currently open to new members.
 
 ## 5. Disciplines and tracks (last year's list, for reference)
 
-These are from Summit '26. The '27 list is UNCONFIRMED. Always make clear this is last year's list.
+The '27 tracks are in the live app data and the Explore tab. Use those. The list below is from Summit '26, for questions about last year. Always make clear it is last year's list.
 
 * **TechVerse:** Computer Science (exhibits, presentations, AI Playground); Engineering (exhibits, presentations, CADathon, Robothon, Product Design)
 * **BioSphere:** Psychology, Genetics, Health Sciences, presentations
@@ -148,7 +145,7 @@ These are from Summit '26. The '27 list is UNCONFIRMED. Always make clear this i
 ## 6. Workshops, feedback, and certificates
 
 * All tracks are workshops. They can be solo or team-based.
-* Teams are formed through selection by ambassadors. Team size limits are UNCONFIRMED.
+* To start a team, a participant creates one while registering for the track and shares its code. Teammates enter the code when they register. Each track has its own team size limit, shown in that step, and some tracks are solo only.
 * Experts review presentations and give feedback.
 * The Summit is not a competition. Names like CADathon and Robothon are workshop tracks.
 * Participants receive a certificate for participating. No other awards have been announced.
@@ -255,10 +252,10 @@ So you have time to use what you learn. The feedback you get at the Summit leave
 No. Present your idea or project, where it stands so far, and your next steps, then get feedback and advice from experts. Use it as a stepping stone for Capstone, PLTW, or the March and April competitions, or for a passion project.
 
 **Why doesn't the Summit give out awards?**
-Awards would only tell you who won. You'd lose the feedback: what you did well, where you can improve, and whether your plan needs to change. The Summit is about learning and meeting experts and peers. Every participant gets a certificate of participation.
+Awards would only tell you who won. You'd lose the raw feedback: what you did well, where you can improve, and whether your roadmap needs a pivot. The Summit is about learning and meeting experts and peers. Every participant gets a certificate of participation.
 
 **What will I take away from the Summit?**
-Personal feedback from industry professionals, educators, and mentors on what you did well and where to go next, new connections across schools and disciplines, and a clearer sense of direction for your project. Families and guests get to see interdisciplinary learning in action.
+Feedback from industry professionals, educators, and mentors on what you did well and where to go next. You'll also meet students from other schools and disciplines. Families and guests get to see what students have been working on.
 
 **Do I have to go to a Tri-Valley school?**
 No. It's open to all high school students who want to take part. Past attendance has come mostly from Tri-Valley schools.
@@ -285,7 +282,7 @@ Yes, in the app.
 Yes, as long as sessions don't overlap. Teams at the TechVerse exhibits are the one exception.
 
 **How do teams work?**
-Workshops can be solo or team-based. Teams are formed through selection by ambassadors. Team size limits are not confirmed.
+Create a team while registering for a track, then share its code. Teammates enter the code when they register for the same track. Each track has its own team size limit, and some are solo only.
 
 **Can I just come to watch?**
 Yes. Join as a Spectator.
@@ -306,13 +303,13 @@ Yes. Experts review presentations and give feedback.
 Participants receive a certificate for participating. No other awards have been announced.
 
 **What tracks will there be in '27?**
-Not confirmed yet. Last year's list is in Section 5.
+The '27 tracks are in the Explore tab, by discipline. Times and rooms can still change.
 
 **Is there a keynote speaker?**
-Past summits had one (Dr. Bernard Kress in '26, Sabeer Bhatia in '25). The '27 lineup hasn't been announced.
+Yes. Festus Ezeli, 2015 NBA champion with the Golden State Warriors, speaks from 9:30 to 10:30 a.m. He has opened two schools, hosts the podcast *Rebuilding the Beast* and is an analyst for NBC Sports and ESPN. Past speakers were Dr. Bernard Kress in '26 and Sabeer Bhatia in '25.
 
 **Where do I check in?**
-At the front of the school near the office. The opening time isn't confirmed yet.
+At the front of the school near the office, from 8:30 to 9:30 a.m.
 
 **Where do I park?**
 In front of the school near the flagpole and the check-in center, or along the sides of the school. If the front fills up, park along the sides.

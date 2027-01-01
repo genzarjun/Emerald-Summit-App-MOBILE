@@ -180,14 +180,14 @@ begin
       (title, body, author, audience, pinned, discipline_id, created_by,
        target_user_id, session_id)
     values (
-      'You''re managing a session',
+      'You''re managing a track',
       format('You have been assigned to manage "%s" in %s.',
-             v_sess.title, coalesce(v_disc, 'the summit'))
+             v_sess.title, coalesce(v_disc, 'the Summit'))
         || case when cardinality(v_lines) > 0
-             then ' You can only do one thing at a time, so an admin took this off '
+             then ' You can only do one thing at a time, so an organizer took this off '
                   || 'your day: ' || array_to_string(v_lines, '; ') || '.'
              else '' end,
-      'Summit Admin', 'Personal', false,
+      'Summit Organizer', 'Personal', false,
       v_sess.discipline_id, auth.uid(), p_user_id, p_session_id);
   end if;
 

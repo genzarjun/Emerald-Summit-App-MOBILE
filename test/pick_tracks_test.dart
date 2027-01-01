@@ -313,8 +313,8 @@ void main() {
         expect(find.text('Which discipline interests you most?'), findsOne);
         expect(
           find.textContaining(
-            'Participate: Take part in the activity, present your project, '
-            'and engage.',
+            'Participate: Take part in the activity and present your '
+            'project.',
           ),
           findsOne,
         );

@@ -69,10 +69,10 @@ begin
     (title, body, author, audience, pinned, discipline_id, created_by,
      target_user_id, session_id)
   values (
-    'You''re managing a session',
+    'You''re managing a track',
     format('You have been assigned to manage "%s" in %s.',
-           v_sess.title, coalesce(v_disc, 'the summit')),
-    'Summit Admin', 'Personal', false,
+           v_sess.title, coalesce(v_disc, 'the Summit')),
+    'Summit Organizer', 'Personal', false,
     v_sess.discipline_id, auth.uid(), p_user_id, p_session_id);
 
   return jsonb_build_object('outcome', 'assigned');
@@ -112,16 +112,16 @@ begin
    where target_user_id = p_user_id
      and (session_id = p_session_id
           or (session_id is null
-              and title = 'You''re managing a session'
+              and title in ('You''re managing a session', 'You''re managing a track')
               and body like '%"' || coalesce(v_sess.title, '') || '"%'));
 
   insert into public.announcements
     (title, body, author, audience, pinned, discipline_id, created_by, target_user_id)
   values (
-    'Session assignment removed',
+    'You''re no longer managing a track',
     format('You''re no longer managing "%s" in %s.',
-           coalesce(v_sess.title, 'a session'), coalesce(v_disc, 'the summit')),
-    'Summit Admin', 'Personal', false,
+           coalesce(v_sess.title, 'a track'), coalesce(v_disc, 'the Summit')),
+    'Summit Organizer', 'Personal', false,
     v_sess.discipline_id, auth.uid(), p_user_id);
 end;
 $$;

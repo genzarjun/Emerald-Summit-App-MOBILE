@@ -167,8 +167,8 @@ begin
   values (
     'Removed from a team',
     format('The owner of "%s" removed you from their team for "%s". You''re '
-           || 'still registered for the session — open it to add your '
-           || 'project details, or to go solo or join another team.',
+           || 'still registered for the track. Open it to add your '
+           || 'project details, go solo or join another team.',
            v_team.project_name, v_sess.title),
     'Emerald Summit', 'Personal', false, v_sess.discipline_id, v_uid,
     p_user_id);

@@ -191,7 +191,7 @@ begin
   insert into public.notifications (user_id, kind, title, body, session_id)
   select people.user_id, 'reminder',
          'Coming up at ' || to_char(v_day + s.start_time::time, 'FMHH12:MI AM') || ': ' || s.title,
-         'Your session starts within the hour.',
+         'Your track starts within the hour.',
          s.id
     from public.sessions s
     join (

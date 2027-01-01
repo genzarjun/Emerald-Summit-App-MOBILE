@@ -96,8 +96,8 @@ stays put on Ask Archie and for screen-reader users.
   The three website sections are static text and links, no backend
   ([lib/widgets/home_about_sections.dart](lib/widgets/home_about_sections.dart),
   matching the website's `src/components/home/AboutSections.tsx`):
-  - **Support EAF** (the Summit logo beside the text): "This Emerald Summit
-    App is brought to you 100% built by students and free for all to use.",
+  - **Support EAF** (the Summit logo beside the text): "This app is 100%
+    built by students and free for everyone to use.",
     EAF's support for student-initiated projects, "Please consider
     supporting EAF and its mission.", and **Donate** (EAF's Zeffy form,
     https://www.zeffy.com/en-US/donation-form/be-the-catalyst-for-learning-and-discovery,
@@ -1622,8 +1622,11 @@ specific, short sentences; no em dashes (use a period, comma, colon, or
 parentheses); no filler like "seamless", "unlock", "You're all set!" or
 "Oops!"; sentence case. The [avoid-ai-writing](https://github.com/conorbronsdon/avoid-ai-writing)
 Claude Code plugin defines the patterns, and `/checkup` enforces them (below).
-As of October 2026 about 30 on-screen strings still contain em dashes; the
-first `/checkup` runs clean them up.
+On Jan 1, 2027 all on-screen text in the app and on the website, Archie's facts
+and the notices the database writes were read against the owner's
+`/never-write-like-ai` skill; check new text the same way. The Code of Conduct,
+the policies, people's own bios, quotes and lines the owner wrote stay as they
+are. The notices need `supabase/notice_wording.sql` (SUPABASE.md step 104).
 
 ## Email design
 Every email the Summit sends looks like the "Pick your tracks" email from Dec
@@ -2566,7 +2569,7 @@ eight schools, the sponsorship address). Tick an item off here when it lands.
     - **Skip for now** is always there. While registration is closed the step
       only says so. Changing role later does not bring it back.
     - **How the Summit works** explains the choice in step 2 ("Participate:
-      Take part in the activity, present your project, and engage." and
+      Take part in the activity and present your project." and
       "Spectate: Watch and follow along. No project needed."), with a person
       and an eye in the picture. Experts and spectators don't see
       that part, since they have no such choice.
@@ -3371,9 +3374,9 @@ has it too since Nov 14, 2026; see below.
     website keeps a copy in `scripts/`). It deletes only the caller's
     `auth.users` row; the foreign keys decide what goes with it, and any
     reference with no `ON DELETE` rule makes the whole delete fail. So does a
-    trigger that writes the person's id while they are being deleted: until
-    SUPABASE.md step 103 is run, someone on a team with others gets "Couldn't
-    delete your account", because the notice to their teammates named them.
+    trigger that writes the person's id while they are being deleted: the notice
+    to their teammates did that until SUPABASE.md step 103 (run Jan 1, 2027), and
+    anyone on a team with others got "Couldn't delete your account".
   - The App Store and Google Play both require apps that create accounts to
     let people delete them.
   - **Future programs checkbox** (Dec 26, 2026; EAF approved the wording. Live
@@ -3651,10 +3654,9 @@ has it too since Nov 14, 2026; see below.
     be edited. With no profile name, sending says "Add your name in your
     profile before sending a report."
   - Expert pending screen: "Your expert account is pending approval", then
-    "To help ensure a trusted and safe experience for our students, every
-    expert registration is reviewed by the Emerald Summit organizing team."
-    and "Once your account is approved, you'll be able to access the app and
-    participate as an Expert." The button is **Sign up with a different
+    "To keep students safe, the organizers check every expert who signs up."
+    and "Once your account is approved, you can use the app as an expert."
+    (shortened Jan 1, 2027). The button is **Sign up with a different
     role**. The contact email (pending screen and the declined-request
     dialog) is now `support@ehsacademics.org` instead of
     `nysha.singhal@ehsacademics.org`. The role-change note says "pending

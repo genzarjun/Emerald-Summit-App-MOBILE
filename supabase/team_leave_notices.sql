@@ -92,7 +92,7 @@ begin
      target_user_id)
   values (
     'You''re now a team owner',
-    format('You''re now the owner of "%s" for "%s". From the session page you '
+    format('You''re now the owner of "%s" for "%s". On the track''s page you '
            || 'can remove members or hand the team over.',
            new.project_name, v_sess.title),
     'Emerald Summit', 'Personal', false, v_sess.discipline_id,

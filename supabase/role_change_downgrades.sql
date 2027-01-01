@@ -181,10 +181,10 @@ begin
     insert into public.announcements
       (title, body, author, audience, pinned, discipline_id, created_by,
        target_user_id)
-    select case when v_count = 1 then 'A session lost a manager'
-                else 'Sessions lost a manager' end,
+    select case when v_count = 1 then 'A track lost a manager'
+                else 'Tracks lost a manager' end,
            format('%s changed from %s to %s, so they no longer manage %s. '
-                  || 'Assign someone else on the session''s Volunteers tab.',
+                  || 'Assign someone else on the track''s Volunteers tab.',
                   v_name, public.role_label(old.role),
                   public.role_label(new.role), v_sessions),
            'Emerald Summit', 'Personal', false, null, new.id, a.id

@@ -289,9 +289,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             style: theme.textTheme.headlineSmall),
         const SizedBox(height: 6),
         Text(
-          _askName
-              ? 'Your name and role personalize the rest of setup.'
-              : 'Your role personalizes the rest of setup.',
+          'The next questions depend on your role.',
           style: theme.textTheme.bodyMedium
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
@@ -463,8 +461,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         const SizedBox(height: 6),
         Text(
           fields.isEmpty
-              ? "You're all set. No extra details needed for this role."
-              : 'Just a couple of role-specific details.',
+              ? "There's nothing else to fill in for this role."
+              : 'A few questions for this role.',
           style: theme.textTheme.bodyMedium
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
@@ -558,7 +556,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   width: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Text(_editing ? 'Save role' : 'Finish & enter the app'),
+              : Text(_editing ? 'Save role' : 'Finish and open the app'),
         ),
       ],
     );

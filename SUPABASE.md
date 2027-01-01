@@ -987,10 +987,19 @@ permissions, rooms, session assignments, and attendance). Run these in order,
     minutes, and a Team photo has to be one of ours. Replaces 12 live functions
     and edits no rows. Needs steps 98 to 101. Paste the whole file into the SQL
     editor and run it; the query at its end checks it. Works with every version
-    of the app and the website. Safe to re-run. *(**Not run on the live database
-    yet.** Tested Dec 31, 2026 in a local Postgres made from the live tables,
+    of the app and the website. Safe to re-run. *(**Run on the live database Jan 1,
+    2027**; the query at its end came back all true. Tested Dec 31, 2026 in a local Postgres made from the live tables,
     functions and triggers: 21 checks, run twice, plus deleting an account as a
     team member, an owner, the last one on a team, solo and as a volunteer.)*
+104. `supabase/notice_wording.sql`: **the notices people get say "track" and
+    "organizer"**, like the app and the website ("You're managing a track", "Your
+    track starts within the hour."). Some still said "session" and "admin", and
+    one had an em dash. Replaces 12 live functions with only those words changed,
+    edits no rows. Needs step 103. Paste the whole file into the SQL editor and
+    run it. Safe to re-run. *(**Not run on the live database yet.** Tested Jan 1,
+    2027 in a local Postgres made from the live tables and functions: run twice
+    after step 103, its 21 checks again, and assigning and unassigning a
+    volunteer, which clears a notice with the old title too.)*
 
 `session-reminders` cron job (Dec 20, 2026, run by hand, not in a file):
 `select cron.schedule('session-reminders', '*/5 * * * *',

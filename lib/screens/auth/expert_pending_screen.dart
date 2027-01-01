@@ -108,11 +108,9 @@ class _ExpertPendingScreenState extends State<ExpertPendingScreen>
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'To help ensure a trusted and safe experience for our '
-                    'students, every expert registration is reviewed by the '
-                    'Emerald Summit organizing team.\n\nOnce your account is '
-                    "approved, you'll be able to access the app and "
-                    'participate as an Expert.',
+                    'To keep students safe, the organizers check every expert '
+                    'who signs up.\n\nOnce your account is approved, you can '
+                    'use the app as an expert.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyLarge,
                   ),

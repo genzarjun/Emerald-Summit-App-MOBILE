@@ -214,11 +214,11 @@ extension SummitRoleX on SummitRole {
 
   String get blurb => switch (this) {
         SummitRole.participant =>
-          'Build your schedule and follow your Summit day.',
-        SummitRole.expert => 'Evaluate tracks and join panel discussions to '
-            'share insights with attendees.',
-        SummitRole.parentSpectator => 'Attend tracks and stay in the loop. '
-            'Curious minds of all ages are welcome.',
+          'Take part in tracks and get feedback from experts.',
+        SummitRole.expert =>
+          'Give students feedback and join panel discussions.',
+        SummitRole.parentSpectator =>
+          'Watch any track. Curious minds of all ages are welcome.',
         SummitRole.volunteer => 'Parent and student volunteers.',
         SummitRole.admin => 'Manage the Summit, announcements, and content.',
       };

@@ -30,7 +30,7 @@ begin
   insert into public.announcements
     (title, body, author, audience, pinned, discipline_id, created_by,
      target_user_id)
-  select 'Session cancelled',
+  select 'Track cancelled',
          format('"%s" (%s%s) has been cancelled, so it was removed from your '
                 || 'schedule.',
                 old.title, v_when,

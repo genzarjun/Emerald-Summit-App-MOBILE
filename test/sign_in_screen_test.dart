@@ -125,7 +125,10 @@ void main() {
       expect(find.text('Continue with email'), findsOneWidget);
       // The email box is right here, not on a step of its own.
       expect(find.widgetWithText(TextField, 'Your email'), findsOneWidget);
-      for (final gone in ['LinkedIn', 'Sign up', 'Sign in', 'Participant']) {
+      // One line says the same buttons do both; neither is a choice.
+      expect(find.text('Sign in or create an account.'), findsOneWidget);
+      expect(find.textContaining('Sign in'), findsOneWidget);
+      for (final gone in ['LinkedIn', 'Sign up', 'Participant']) {
         expect(find.textContaining(gone), findsNothing);
       }
       // Dismissing Apple's or Google's sheet leaves the buttons working.

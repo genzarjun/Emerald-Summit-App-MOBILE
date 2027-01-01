@@ -96,10 +96,10 @@ begin
   insert into public.announcements
     (title, body, author, audience, pinned, discipline_id, created_by, target_user_id)
   values (
-    'You''re managing a session',
+    'You''re managing a track',
     format('You have been assigned to manage "%s" in %s.',
-           v_sess.title, coalesce(v_disc, 'the summit')),
-    'Summit Admin', 'Personal', false,
+           v_sess.title, coalesce(v_disc, 'the Summit')),
+    'Summit Organizer', 'Personal', false,
     v_sess.discipline_id, auth.uid(), p_user_id);
 
   return jsonb_build_object('outcome', 'assigned');

@@ -16,7 +16,7 @@
 --  2. A trigger sets author from the poster's profile name on every insert
 --     that comes straight from the API. Inserts made inside SECURITY DEFINER
 --     functions (which run as the function owner, not `authenticated`) keep
---     the author they chose, e.g. 'Summit Admin'.
+--     the author they chose, e.g. 'Summit Organizer'.
 
 -- 1. Insert policy --------------------------------------------------------------
 drop policy if exists "Managers insert announcements" on public.announcements;
@@ -53,7 +53,7 @@ begin
     from public.profiles where id = auth.uid();
   new.author := coalesce(
     v_name,
-    case when v_role = 'admin' then 'Summit Admin' else 'Summit Volunteer' end);
+    case when v_role = 'admin' then 'Summit Organizer' else 'Summit Volunteer' end);
   return new;
 end;
 $$;

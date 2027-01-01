@@ -884,8 +884,8 @@ begin
   values (
     'Removed from a team',
     format('The owner of "%s" removed you from their team for "%s". You''re '
-           || 'still registered for the session — open it to add your '
-           || 'project details, or to go solo or join another team.',
+           || 'still registered for the track. Open it to add your '
+           || 'project details, go solo or join another team.',
            v_team.project_name, v_sess.title)
       || case when v_other is null then '' else format(
            ' Your exhibit overlaps with %s on your day, which only works with '

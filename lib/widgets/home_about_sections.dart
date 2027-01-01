@@ -179,8 +179,8 @@ class SupportEafSection extends StatelessWidget {
                     const SizedBox(width: 14),
                     Expanded(
                       child: Text(
-                        'This Emerald Summit App is brought to you 100% built '
-                        'by students and free for all to use.',
+                        'This app is 100% built by students and free for '
+                        'everyone to use.',
                         style: body,
                       ),
                     ),
@@ -189,10 +189,8 @@ class SupportEafSection extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(
                   'Emerald Academic Foundation (EAF) supports '
-                  'student-initiated projects, like this app, along with '
-                  'several others that bring opportunities to students '
-                  'across areas, ultimately empowering leadership, '
-                  'student-initiative, and collaboration.',
+                  'student-initiated projects like this app, along with '
+                  'several others.',
                   style: body,
                 ),
                 const SizedBox(height: 10),
@@ -661,21 +659,18 @@ const List<HomeFaq> homeFaqs = [
     a: [
       "Awards would only tell you who won. You'd lose the raw feedback: what "
           'you did well, where you can improve, and whether your roadmap '
-          'needs a pivot. The Summit is about learning, picking up knowledge, '
-          'and meeting experts and peers, so collaborate, share ideas, and '
-          'grow. Every participant does receive a certificate of '
-          'participation.',
+          'needs a pivot. The Summit is about learning and meeting experts '
+          'and peers. Every participant gets a certificate of participation.',
     ],
     link: null,
   ),
   (
     q: 'What will I take away from the Summit?',
     a: [
-      'Personal feedback from industry professionals, educators, and mentors '
-          'on what you did well and where to go next, new connections across '
-          'schools and disciplines, and a clearer sense of direction for your '
-          'project. Families and guests get to see interdisciplinary learning '
-          'in action.',
+      'Feedback from industry professionals, educators, and mentors on what '
+          "you did well and where to go next. You'll also meet students from "
+          'other schools and disciplines. Families and guests get to see what '
+          'students have been working on.',
     ],
     link: null,
   ),
@@ -720,8 +715,7 @@ const List<HomeFaq> homeFaqs = [
           'walks you through the required Be A Mentor sign-up. You can also '
           'sign up as an Expert to lead a track.',
       'Professionals and subject-matter experts: sign up as an Expert in '
-          'this app to lead a track, share your knowledge, and give students '
-          'feedback.',
+          'this app to lead a track and give students feedback.',
       'Questions about any of these? Email $_contactEmail.',
     ],
     link: (label: 'Parent Volunteering page', url: _eafVolunteerUrl),

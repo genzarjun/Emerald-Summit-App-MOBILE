@@ -116,7 +116,7 @@ begin
   select 'New co-organizer',
          format('%s is now helping you manage "%s".',
                 coalesce(v_new, 'A volunteer'), v_sess.title),
-         'Summit Admin', 'Personal', false, v_sess.discipline_id,
+         'Summit Organizer', 'Personal', false, v_sess.discipline_id,
          new.assigned_by, sv.user_id
     from public.session_volunteers sv
    where sv.session_id = new.session_id

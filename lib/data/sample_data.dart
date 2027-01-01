@@ -122,8 +122,7 @@ class SampleData {
           capacity: 28,
           enrolled: 12,
           description:
-              'An interactive session on gene editing, its promise, and '
-              'the ethics that surround it.',
+              'A session on gene editing and the ethics around it.',
         ),
       ],
     ),
