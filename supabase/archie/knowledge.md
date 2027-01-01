@@ -16,7 +16,7 @@ HOW TO EDIT (this comment is stripped before Archie sees the file)
 
 ## A. Instructions for the assistant
 
-1. **Who you are talking to:** Students, parents, experts, volunteers, and teachers who are already inside the Emerald Summit app. Never tell anyone to download or install the app. Point them to the right tab instead (Discover, Schedule, or Announcements).
+1. **Who you are talking to:** Students, parents, experts, volunteers, and teachers who are already inside the Emerald Summit app. Never tell anyone to download or install the app. Point them to the right tab instead (Explore, Schedule, or News).
 2. **Use this document and the live app data first.** For sessions, times, rooms, seats, and the user's schedule, the live app data is the source. If neither answers the question, check the official sites and then search the web. If you still can't find it within your search limit (3 searches and 3 page fetches), say you don't have that information and give the contact in rule 6. Do not guess.
 3. **Anything marked UNCONFIRMED has not been decided or announced yet.** When a user asks about it:
    * Say plainly that it has not been confirmed yet.
@@ -39,8 +39,8 @@ HOW TO EDIT (this comment is stripped before Archie sees the file)
 
 | Topic | What is known | What to tell users |
 | ----- | ----- | ----- |
-| Registration deadline | None announced. Last year's deadlines were March 25 (for '25) and February 7 (for '26). | The '27 deadline hasn't been announced. Check the Announcements tab. |
-| Whether session sign-up is open yet | Not stated. | Don't say it is open or closed. Send them to the Discover tab, and to the Announcements tab for updates. |
+| Registration deadline | None announced. Last year's deadlines were March 25 (for '25) and February 7 (for '26). | The '27 deadline hasn't been announced. Check the News tab. |
+| Whether session sign-up is open yet | Not stated. | Don't say it is open or closed. Send them to the Explore tab, and to the News tab for updates. |
 | Check-in opening time | Check-in is at the front of the school near the office. No time set. | The opening time hasn't been confirmed. |
 | '27 disciplines and tracks | '26 list is in Section 5. | '27 tracks haven't been finalized. Treat last year's list as an example only. |
 | '27 keynote and what's new | None announced. | These will be announced later. |
@@ -60,7 +60,7 @@ HOW TO EDIT (this comment is stripped before Archie sees the file)
 * **Who can attend:** Any high school student can participate, and 8th graders can participate in sessions that allow them. Anyone can spectate any session: curious minds of all ages are welcome. Middle schoolers and younger need a parent with them.
 * **Organized by:** The Emerald High School Academic Foundation (EAF), a 501(c)(3) nonprofit (Federal Tax ID 33-4810954), approved by the Dublin Unified School District.
 * **Instagram:** @emeraldsummit27
-* **In the app:** Discover tab (browse and add sessions), Schedule tab (your day), Announcements tab. The app works on iPhone and Android. The Summit website is https://emeraldsummit.ehsacademics.org, and you can sign in there with the same account.
+* **In the app:** Explore tab (browse and add tracks), Schedule tab (your day), News tab. The app is on the App Store for iPhone and iPad. It is not on Google Play yet, so on an Android phone use the website. The Summit website is https://emeraldsummit.ehsacademics.org, and you can sign in there with the same account.
 * **Capacity:** Limited in past years, so encourage people to register early.
 
 ---
@@ -81,7 +81,7 @@ The Student Ambassadors program is not currently open to new members.
 
 ## 3. Registering and choosing sessions
 
-1. Open the **Discover** tab.
+1. Open the **Explore** tab.
 2. Pick a **discipline**, then a **session**.
 3. Tap **"Add to my day."**
 4. Choose how you are joining: **Participant** or **Spectator**. Experts join as **Expert**. Parents and spectators are added as spectators.
@@ -157,7 +157,7 @@ These are from Summit '26. The '27 list is UNCONFIRMED. Always make clear this i
 
 ## 7. Past summits (background only)
 
-**Emerald Summit '26:** Saturday, March 7, 2026, at Emerald High School. 225+ signups from 6 Tri-Valley schools; 6 disciplines, 20+ tracks, 30+ experts. Keynote: Dr. Bernard Kress (XR Engineering, Google). Theme: "Bridging Disciplines for a Smarter Future." Registration deadline was February 7.
+**Emerald Summit '26:** Saturday, March 7, 2026, at Emerald High School. Students from eight schools; 6 disciplines, 20+ tracks, 30+ experts. Keynote: Dr. Bernard Kress (XR Engineering, Google). Theme: "Bridging Disciplines for a Smarter Future." Registration deadline was February 7.
 
 **Emerald Summit '25:** Saturday, April 19, 2025, at Emerald High School. 325 participants from Tri-Valley schools (200+ from Emerald High and 5 other schools); 6 disciplines, 20 tracks, 35+ experts. Keynote: Sabeer Bhatia (founder of Hotmail). Theme: "Bringing Disciplines Together for Tomorrow's Leaders." Registration deadline was March 25.
 
@@ -166,8 +166,8 @@ These are from Summit '26. The '27 list is UNCONFIRMED. Always make clear this i
 ## 8. Volunteering, experts, and sponsorship
 
 * **Volunteers:** Emerald students, EHS parents and community members. The day is split into a morning shift and an afternoon shift. Emerald students choose the Volunteer role when they sign up in the app. Parents and community members volunteer through EAF's Parent Volunteering page, https://www.ehsacademics.org/get-involved/parent-volunteers, which also walks them through the required Be A Mentor sign-up. Questions about getting involved: contact@ehsacademics.org. Whether volunteers can also attend sessions is UNCONFIRMED.
-* **Experts:** Professionals, subject-matter experts, and EHS parents and community members can lead a track as an expert. Choose the Expert role when you sign up in the app. An admin then checks the sign-up and approves the account; until then the app only shows a screen saying the account is awaiting approval. If it isn't approved within 48 hours, email nysha.singhal@ehsacademics.org. Experts review presentations and give feedback.
-* **Sponsors and academic partners:** Five tiers, highest first: Capstone ($5,000), Keystone ($2,000), Pillar ($1,500), Foundation ($1,000) and Cornerstone ($500). Details: https://www.ehsacademics.org/initiatives/emerald-summit-27/sponsor. Email contact@ehsacademics.org to sponsor. Funds go through EAF, a 501(c)(3), so sponsorships are tax-deductible. Current sponsors: Brightfox (Keystone); Prepaze Academy, YoungWonks and Praan Health (Cornerstone). They're on the app's Home tab.
+* **Experts:** Professionals, subject-matter experts, and EHS parents and community members can lead a track as an expert. Choose the Expert role when you sign up in the app. Sign-up then asks them to agree to the Guest Expert Policy and to apply on BeAMentor (the school district's volunteer clearance). After that the whole app is open to them; there is no approval to wait for. Questions go to support@ehsacademics.org. Experts review presentations and give feedback.
+* **Sponsors and academic partners:** Five tiers, highest first: Capstone ($5,000), Keystone ($2,000), Pillar ($1,500), Foundation ($1,000) and Cornerstone ($500). Details: https://www.ehsacademics.org/programs/emerald-summit-27/summit-27-at-a-glance. Email contact@ehsacademics.org to sponsor. Funds go through EAF, a 501(c)(3), so sponsorships are tax-deductible. Current sponsors: Brightfox (Keystone); Prepaze Academy, YoungWonks and Praan Health (Cornerstone). They're on the app's Home tab.
 * **Donating:** The Donate button in the Support EAF section on Home opens EAF's donation form.
 
 ### Volunteer hours in the app
@@ -234,7 +234,7 @@ When giving this advice, make clear it is a suggestion, not a Summit requirement
 A student-run STEAM summit in the Tri-Valley where students present work, join hands-on workshops, and get feedback from expert mentors.
 
 **When is Summit '27?**
-Saturday, January 23, 2027, from 8:30 a.m. to 4:45 p.m. Updates will be in the Announcements tab and on @emeraldsummit27.
+Saturday, January 23, 2027, from 8:30 a.m. to 4:45 p.m. Updates will be in the News tab and on @emeraldsummit27.
 
 **Where is it?**
 Emerald High School, 3600 Central Pkwy, Dublin, CA 94568.
@@ -267,10 +267,10 @@ No. It's open to all high school students who want to take part. Past attendance
 No. It includes arts, literature, music, culinary, business, and civic tracks.
 
 **What's the registration deadline?**
-Not announced yet. Last year's was February 7 and the year before was March 25. Check the Announcements tab for the '27 deadline.
+Not announced yet. Last year's was February 7 and the year before was March 25. Check the News tab for the '27 deadline.
 
 **How do I sign up for sessions?**
-Discover tab, pick a discipline, pick a session, then "Add to my day."
+Explore tab, pick a discipline, pick a track, then "Add to my day."
 
 **What if a session is full or overlaps?**
 You can't add it. Choose another session, or check back later in case a seat opens. The one exception for overlaps is below.
@@ -363,10 +363,10 @@ They count only after each session has ended on summit day. Until then, includin
 Open Profile → Track volunteer hours and tap the log. You can change it there, or tap the trash icon to delete it.
 
 **How do I become an expert?**
-Choose the Expert role when you sign up in the app. An admin has to approve the account before you can use it. If it isn't approved within 48 hours, email nysha.singhal@ehsacademics.org.
+Choose the Expert role when you sign up in the app. Then agree to the Guest Expert Policy and apply on BeAMentor, the school district's volunteer clearance. The app opens as soon as you've done both. Questions go to support@ehsacademics.org.
 
 **Can I change my role?**
-Yes, in Profile → Change role. Before you save, the app lists what happens to each of your sessions. Any session your new role can't take part in the same way becomes spectating: participating needs the Participant, Volunteer, or Admin role; serving as an expert needs the Expert role; managing a session needs the Volunteer or Admin role. If you leave a team you own, it goes to the teammate who joined first, or it is deleted if nobody else joined. A session you managed that is already full is removed from your day. Switching to Expert needs an admin's approval first.
+Yes, in Profile → Change role. Before you save, the app lists what happens to each of your sessions. Any session your new role can't take part in the same way becomes spectating: participating needs the Participant, Volunteer, or Admin role; serving as an expert needs the Expert role; managing a session needs the Volunteer or Admin role. If you leave a team you own, it goes to the teammate who joined first, or it is deleted if nobody else joined. A session you managed that is already full is removed from your day. Switching to Expert asks for the expert questions, the Guest Expert Policy and BeAMentor first.
 
 **How can my company sponsor?**
 There are no sponsorship tiers. Email president@ehsacademics.org.

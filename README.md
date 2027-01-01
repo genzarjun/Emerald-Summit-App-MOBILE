@@ -1133,13 +1133,17 @@ primary-colored.
   volunteers are never asked. Edit profile shows the same field
   (`UserProfile.formFields`). *(Other per-subtype onboarding questions are a
   planned refinement, see Roadmap.)*
-- **Expert approval.** Anyone can *pick* Expert, but the account starts
+- **Expert approval (older accounts only).** Since Nov 2026 an expert gets in by
+  agreeing to the Guest Expert Policy and ticking BeAMentor (see **Expert
+  BeAMentor clearance**), and organizers **Verify** them later; the app has had
+  no **Decline** button since Dec 19, 2026. What follows still holds for accounts
+  from before that. Anyone can *pick* Expert, but the account starts
   **pending** and the app shows only an **Awaiting approval** screen
   ([expert_pending_screen.dart](lib/screens/auth/expert_pending_screen.dart)):
   their name, expertise and email; *"If your account isn't approved within 48
-  hours, email us at nysha.singhal@ehsacademics.org"* (tap to email); **Check
-  again** (also re-checks when the app returns to the foreground); **Sign up as
-  something else** (reopens the role picker); and Sign out. Switching to
+  hours, email us at support@ehsacademics.org"* (tap to email); **Check
+  again** (also re-checks when the app returns to the foreground); **Sign up with
+  a different role** (reopens the role picker); and Sign out. Switching to
   Expert from **Change role** lands on that screen right away.
   - **How admins find out:** one rolling personal notice per admin,
     *"Experts waiting for approval"* with the current count (*"2 experts are
@@ -2226,31 +2230,66 @@ can read them.
   opens its tab in Summit '27.
 - They are not tracks: no seat, nothing saved per person, and the track count,
   booked time and participating limit leave them out (`scheduleEntries`).
-- The Calendar on Explore draws every row as a band.
+- The Summit Schedule on Explore draws every row as a band.
 - **The Summit's hours** ("8:30 AM to 4:45 PM" on Summit '27) are worked out
   from the same rows, from the start of check-in to the end of closing
   (`summitHours`; the website's has the same name). Archie's copy is written in
   [knowledge.md](supabase/archie/knowledge.md): change it by hand and upload it.
 
-### Website changes to bring into the app (to-do)
-Still open: redeploying `archie-chat` (see **Archie and the FAQ**), and the
-Nov 22 and Nov 23 items at the top of the list. (Archie's edited knowledge file
-was uploaded on Dec 27, 2026.) Everything else
-below landed in the app on Nov 14, 2026 and is ticked, with a note where the
-app does it differently from the website. Checked against the website on
-Nov 14, 2026: everything else the website does, the app does too, apart from
-the website-only list at the end. Tick an item off here when it lands.
+### The website's 3D pages, inside the app
+**The keynote reveal** and **EAF over the years** open inside the app
+(Dec 31, 2026). They are the website's own pages (`/keynote` and
+`/past-summits`) in a web view, so the scroll, the camera and every animation
+are the same ones, and an edit to the website's page is in the app at once.
 
-- [ ] **The keynote speaker's card (Dec 30, 2026).** The website's Summit '27
+- **Where to tap.** Home's Summit '27 section: the **Keynote** tile opens the
+  keynote reveal, and the wide **EAF over the years** tile at the bottom, where
+  the campus builds as you scroll, opens the other. The Keynote tab on the
+  Summit '27 page also has the speaker's card with **Meet Festus**. Who the
+  keynote is comes from `summit_day_blocks`. If it names someone else, the card
+  shows that name and nothing of his, and the tile goes to the Summit '27 page.
+- **How it opens** ([web_story_screen.dart](lib/screens/web_story_screen.dart)).
+  A circle grows from the button, with the page's first picture already in
+  it (`assets/images/story/`), so there is never a blank screen. The page loads
+  behind. When it says it is drawn, the picture fades into the live page and
+  the page plays its entrance.
+- **What the app tells the page:** `in-app=1`, the phone's insets and the
+  Light / Dark setting, nothing about the person. In that mode the website
+  hides its menu and footer and leaves room for the app's close button.
+- **What the page tells the app** (the `SummitApp` channel): `ready`, `failed`,
+  `tick` (a light tap at each year), `explore`, `covered` and `uncovered` (a
+  photo is open). Anything else is ignored. Only the page itself can load
+  there; the flyer and the map credit open in the browser, and every other
+  address is refused.
+- **Offline, or after 25 seconds,** it says the page didn't load, with
+  **Try again**.
+- **To work on it with a local website:**
+  `flutter run --dart-define=STORY_ORIGIN=http://localhost:5173`.
+- **The opening pictures** are screenshots of the website's first frame for
+  each time of day. If that first view changes on the website, take them again,
+  or the fade will jump.
+- The website half is in the website README, **The pages inside the app**. An
+  app build with these pages needs that website version live.
+
+### Website changes to bring into the app (to-do)
+**Every item below is in the app as of Dec 31, 2026** (the checkup that day
+closed the last eleven), apart from the website-only list at the end. Still
+open, and not app code: redeploying `archie-chat` and uploading the edited
+[knowledge.md](supabase/archie/knowledge.md) (how experts get in, last year's
+eight schools, the sponsorship address). Tick an item off here when it lands.
+
+- [x] **The keynote speaker's card (Dec 30, 2026).** The website's Summit '27
   Keynote tab shows this year's speaker in place of "Coming soon": his
   headshot (`public/keynote/portrait.jpg` in the website repo), his name, his
-  roles and the time, with a button to the full page (`/keynote`). The app's
-  Keynote subtab still says "Coming soon".
-- [ ] **Switch role during sign-up (Dec 29, 2026).** Every question after the
+  roles and the time, with a button to the full page (`/keynote`). In the app since
+  Dec 31, 2026, along with the full page itself; see **The website's 3D pages,
+  inside the app**.
+- [x] **Switch role during sign-up (Dec 29, 2026).** Every question after the
   first now says "Signing up as an expert" (or a participant, a volunteer, a
   spectator) under the progress bar, with **Switch role** beside it. It opens
   the role question with their role ticked; keeping the same role goes back to
-  the question they were on. In the app the back arrow is the only way there.
+  the question they were on. The app has it
+  since Dec 31, 2026 (`_switchRole` in `archie_onboarding_screen.dart`).
   The website's landing page also has four sign-up buttons (Participant,
   Expert, Volunteer, Spectator) that choose the role before signing in, so the
   role question is skipped, and under them **Become a parent volunteer** (EAF's
@@ -2270,25 +2309,24 @@ the website-only list at the end. Tick an item off here when it lands.
   2026).** Google, Apple or email; no role cards, no Sign in or Sign up, no
   LinkedIn login. In the app since build 1.0.1+17; see **Accounts & sign-in**
   and **Archie sign-up** above.
-- [ ] **"Experience EAF" button on the landing page (Dec 26, 2026).** Beside
+- [x] **"Experience EAF" button on the landing page (Dec 26, 2026).** Beside
   Get started and Get the app; it opens the website's EAF over the years page
-  (next item). The app has no such page, so there's nothing to add unless it
-  links to it.
-- [ ] **Past Summits is now "EAF over the years" (Dec 25, 2026).** Same
+  (next item). The app opens the same page from Home since Dec 31,
+  2026; see **The website's 3D pages, inside the app**.
+- [x] **Past Summits is now "EAF over the years" (Dec 25, 2026).** Same
   address (`/past-summits`), new name in the nav, and a new page: one 3D
   flight around the school while it is built, past photos from Summit '25
   and '26 and what EAF did in between. On a computer the cursor turns the
   view left and right. The '26 sign-ups number came off the
   page and out of the FAQ answer (it now says last year's Summit drew
-  students from eight schools). The app has no such page. If it ever links
-  to it, use the new name.
-- [ ] **The 3D campus is the real school now (Dec 25, 2026).** The website's
+  students from eight schools). In the app since Dec 31, 2026,
+  under the same name.
+- [x] **The 3D campus is the real school now (Dec 25, 2026).** The website's
   EAF over the years page and the landing page's previous-years panel show a
   detailed 3D Emerald High (every building, the stadium, the real streets
-  and homes around it) in place of the rough blocks. The app has neither
-  page, so there is nothing to change today; if one is added, show the
-  website's page in a web view rather than rebuilding the model, and keep
-  the "Map data © OpenStreetMap contributors" credit it needs. The picture
+  and homes around it) in place of the rough blocks. The app shows
+  the website's own page in a web view (Dec 31, 2026), with the "Map data ©
+  OpenStreetMap" credit on its Home button. The picture
   in shared links (`share.jpg`) was redrawn to match. The lot behind the
   lockers is bare dirt, kept for a pool; the school has no ball field.
 - [x] **Expert verification lists who stopped at BeAMentor (Dec 22, 2026).**
@@ -2309,7 +2347,7 @@ the website-only list at the end. Tick an item off here when it lands.
   "Only you can see your card", the BeAMentor screen). Done in the app the
   same day: `expert_approvals_screen.dart`, `ExpertDashboardRow.cleared` in
   `people.dart`, `PeopleRepository.setBeamentorCleared`.
-- [ ] **No Removed list; removed people can sign up again; no test accounts
+- [x] **No Removed list; removed people can sign up again; no test accounts
   on rosters (Dec 20, 2026).** The website's session roster dropped the
   **Removed** section and **Allow back**, and the Remove dialog now ends
   "They can sign up again later if they want to." instead of "They can't
@@ -2317,9 +2355,8 @@ the website-only list at the end. Tick an item off here when it lands.
   [roster_no_tests_no_removal_block.sql](supabase/roster_no_tests_no_removal_block.sql)
   drops the block trigger and empties `session_removals`, and
   `fetch_session_roster` leaves out test accounts, so the app gets both
-  backend changes already. To do in the app: remove the Removed list and
-  `_allowBack` from `session_roster_screen.dart`, and change the dialog
-  text there.
+  backend changes already. Done in the app on Dec 31, 2026: the list, **Allow
+  back** and the code behind them are gone, and the dialog has the new ending.
 - [x] **One expert card everywhere, no See more popup (Dec 19, 2026).** On
   the website the expert card is now the same on the Experts page, a
   discipline's Experts tab and track pages: photo, name, title, company,
@@ -2338,7 +2375,7 @@ the website-only list at the end. Tick an item off here when it lands.
 - [x] **Track page button says Add to my day (Dec 19, 2026).** The button is
   plain **Add to my day** again; the chooser it opens keeps the track in its
   title ("Add Drama and Improv Fireside Chat to my day").
-- [ ] **Team track links open a track, never a choice of slots (Dec 19,
+- [x] **Team track links open a track, never a choice of slots (Dec 19,
   2026).** On the website a Team bio's track link opens Part 1, or Part 2
   once Part 1 is full (the earliest slot with a seat left), instead of a
   "Choose the track you would like to explore" screen. Admins now pick the
@@ -2347,7 +2384,9 @@ the website-only list at the end. Tick an item off here when it lands.
   Wherever the app opens a track from a person (Team profiles, volunteers),
   it should do the same: go straight to Part 1, or Part 2 if Part 1 is full.
   Website: `teamTrackDestination` and `expandAffiliations` in
-  `src/models/teamLinks.ts`.
+  `src/models/teamLinks.ts`. In the app since Dec 31, 2026: the tiles, and the
+  track and discipline names inside a bio (`teamMentions` and `teamTextParts` in
+  `people.dart`).
 - [x] **Wording on tracks, sign-up and the Experts tab (Dec 19, 2026).**
   The website's track page button and the Add to my day chooser's title now
   name the track ("Add <track name> to my day"). On a spectate-only track
@@ -2762,12 +2801,12 @@ the website-only list at the end. Tick an item off here when it lands.
   schedule. You can add it again later if seats are left.") with **Keep it**
   and **Remove**. The app removes from the track page only, so this matters if
   the app adds a remove control to My Day.
-- [ ] **Switching to expert asks for everything sign-up does (Nov 22,
+- [x] **Switching to expert asks for everything sign-up does (Nov 22,
   2026).** On the website, Change role to Expert now opens one page with the
   expert's questions, the headshot (with Connect LinkedIn) and the Guest Expert
   Policy, then BeAMentor. Before, the page you were on could redirect to the
-  policy alone, skipping the headshot. Check the app's Change role to Expert
-  asks for the headshot. The website also added **Back** to each step: Change role's
+  policy alone, skipping the headshot. The app does the same since
+  Dec 31, 2026 (`HeadshotField`, optional when changing role). The website also added **Back** to each step: Change role's
   **Continue** no longer saves the role; the new role's details page saves it
   on its own **Continue**, so that page's **Back** returns with nothing changed.
   BeAMentor's **Back** returns to the expert details, and its Sign out moved
@@ -3568,7 +3607,7 @@ has it too since Nov 14, 2026; see below.
     `src/pages/ExpertApprovalsPage.tsx`, `src/models/beamentor.ts`). Until
     then, `fetch_expert_requests()` misses experts who ticked BeAMentor,
     because their status is already `approved`.
-- [ ] **LinkedIn for experts** (website, Nov 21, 2026; no longer a way to log
+- [x] **LinkedIn for experts** (website, Nov 21, 2026; no longer a way to log
   in since Dec 26, 2026, on both). The expert photo field has **Connect
   LinkedIn** (`linkIdentity`) and **Use LinkedIn photo** once it's connected.
   The photo is downloaded from LinkedIn and uploaded to `expert_photos`,
@@ -3576,9 +3615,9 @@ has it too since Nov 14, 2026; see below.
   bio.
   - Backend: none (provider settings only, with manual linking on).
   - App: done for the sign-up headshot (Dec 26, 2026; see **LinkedIn photo**
-    above). Still to do: the same button in Edit profile (website:
-    `src/components/ExpertPhotoInput.tsx` and `importLinkedInPhoto` in
-    `src/services/auth.ts`).
+    above). Edit profile and Change role have it since
+    Dec 31, 2026, from one shared widget
+    ([headshot_field.dart](lib/widgets/headshot_field.dart)).
 - [x] **Tracks in each discipline's description order** (website, Nov 20,
   2026, from Akhil's branch). A discipline's tracks are no longer listed
   purely by start time: they're grouped the way the discipline's description
@@ -3596,7 +3635,7 @@ has it too since Nov 14, 2026; see below.
     `src/models/trackOrder.ts`, tests in
     `src/models/__tests__/trackOrder.test.ts`) and use it wherever the app
     lists a discipline's sessions, instead of sorting by `start_time`.
-- [ ] **Registration, account and expert wording** (website PR #18 from
+- [x] **Registration, account and expert wording** (website PR #18 from
   badrandumbs, Nov 21, 2026). The website changed these labels and messages:
   - "Discover" is now **Explore** in the sidebar and phone tab bar (it was
     "Explore & Register" for a few hours on Nov 21), and the "Browse
@@ -3623,6 +3662,7 @@ has it too since Nov 14, 2026; see below.
     `expert_pending_screen.dart` (`contactEmail`, wording, button) (website:
     `src/components/AppShell.tsx`, `src/components/ReportDialog.tsx`,
     `src/components/ExpertStatus.tsx`, `src/components/DeleteAccountDialog.tsx`).
+    Checked line by line on Dec 31, 2026: all in the app.
 - [x] **Explore: no New discipline, no icon above a discipline's name**
   (website, Nov 21, 2026). The website removed the admins' **New
   discipline** button and dialog from Explore, and the discipline icon
@@ -3728,16 +3768,15 @@ has it too since Nov 14, 2026; see below.
     `src/components/verse/SharedSessionForm.tsx`,
     `src/components/session/RegistrationForm.tsx`, `SessionView.tsx`,
     `SessionRoster.tsx`).
-- [ ] **Summit logo home link on discipline and track pages** (website,
+- [x] **Summit logo home link on discipline and track pages** (website,
   Nov 22, 2026). Discipline pages and track pages are full screen with no
   sidebar, so next to **Back** at the top there is now a pill with the
   Summit logo and **Emerald Summit ’27** that goes to the Home dashboard
   (`/home`, not the landing page, since Nov 23).
   - Backend: none.
-  - App: the discipline and session screens already sit inside the bottom
-    bar, so Home is one tap away; add the same logo pill to their top bar
-    only if the full-screen discipline view hides the bar (website:
-    `src/components/verse/SummitHomeLink.tsx`).
+  - App: both screens cover the bottom bar, so they have it since Dec 31, 2026
+    ([summit_home_link.dart](lib/widgets/summit_home_link.dart)). A track's
+    bar is fuller, so on a phone it shows just the logo.
 - [x] **Faster close on the discipline portal** (website, Nov 22, 2026).
   Closing a discipline (Back or Escape) shrinks the circle in 300ms with an
   ease-out, `cubic-bezier(0.16, 1, 0.3, 1)`, instead of 420ms with an
@@ -4379,6 +4418,33 @@ Claude Code tooling for keeping the codebase in shape. Lives in
   (`supabase link --project-ref dgrskmykbkvphnaasfzl`; link state in
   `supabase/.temp/`, gitignored). Schema dumps (`db pull` / `db dump`) need
   Docker, which isn't installed yet.
+
+### Checkup on Dec 31, 2026 (app and website)
+Every changed file in both, the most connected unchecked ones, and both products
+side by side. What changed in the app, apart from the to-do items above:
+
+- **Answers could be lost.** Finishing sign-up, or changing role, wrote the
+  phone's copy of the profile over the saved one. Every save now goes through
+  `AppState.saveAnswers`, which starts from the backend's latest copy and
+  changes only what the form asked.
+- **Times are California times** on any phone (`pacific_time.dart`): the
+  countdown, Up next, Your day, volunteer hours.
+- **"No tracks yet" no longer shows when the tracks failed to load.** Home and
+  Schedule say so, with **Try again**.
+- **Signing out always clears the phone,** offline too, and a second account on
+  the same phone starts clean.
+- **Registration closed** greys out Add to my day and says why, before the form.
+- **The Summit Schedule** lays tracks out like the website: TechVerse's computer
+  science on the left and engineering on the right, and a fireside chat over the
+  exhibit behind it (`calendar_layout.dart`).
+- **The clock at the top of the phone** could be white on Home's pale background.
+- **VoiceOver** reads the Summit '27 tiles and schedule blocks as buttons, and a
+  discipline's name once.
+- iPad: three disciplines across on Home, not two.
+
+565 tests pass and `flutter analyze` is clean. Both 3D pages were opened
+on an iPhone simulator and on an iPad one, upright and sideways, and the
+keynote with no connection.
 
 ## Deploy to TestFlight
 See [TESTFLIGHT.md](TESTFLIGHT.md). Bundle ID: `org.ehsacademics.summit`.
