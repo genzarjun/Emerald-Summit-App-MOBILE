@@ -4442,7 +4442,7 @@ side by side. What changed in the app, apart from the to-do items above:
   discipline's name once.
 - iPad: three disciplines across on Home, not two.
 
-565 tests pass and `flutter analyze` is clean. Both 3D pages were opened
+567 tests pass and `flutter analyze` is clean. Both 3D pages were opened
 on an iPhone simulator and on an iPad one, upright and sideways, and the
 keynote with no connection.
 
@@ -4454,13 +4454,16 @@ account to the school's: **Emerald High School Academic Foundation**, Team ID
 `VLP4K2U3Z4`. To Apple it's a new app with a new ID, so it installs beside the
 old one and testers need a new invite.
 
+- **Build 1.0.4+21** (uploaded Dec 31, 2026) has the keynote reveal and EAF over
+  the years inside the app, Switch role during sign-up, and everything under
+  **Checkup on Dec 31, 2026**. Both pages were opened in it from the live website
+  before the upload. Not submitted for App Review yet. The "What's new" text is in
+  [APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md).
 - **Build 1.0.3+20** (uploaded Dec 28, 2026) reads the day's shared times from
   the database, so the Calendar has the right keynote, lunch and closing times,
   puts the 9:30 keynote on everyone's My Day and Home, and gives the Summit's
-  hours as 8:30 AM to 4:30 PM. Submitted for App Review as version 1.0.3 on
-  Dec 28, 2026. Build 19, uploaded the same day, still says 9 AM to 5 PM: skip
-  it. The "What's new" text is in
-  [APP_STORE_LISTING.md](store-assets/APP_STORE_LISTING.md).
+  hours as 8:30 AM to 4:30 PM. In the App Store since Dec 29, 2026. Build 19,
+  uploaded the same day, still says 9 AM to 5 PM: skip it.
 - **Build 1.0.2+18** (uploaded Dec 27, 2026) lets a team at a TechVerse exhibit
   add a track at the same time, puts Report on Team cards and team projects,
   and shows the future programs checkbox when someone deletes their account. In
